@@ -1149,6 +1149,29 @@
   background: rgba(239, 68, 68, 0.15);
 }
 
+/* Action buttons of the event cards: the same hover for all of them, each one in its own color (white on the cards
+   already done). !important because their colors are inline */
+.event-card-actions > .action-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+}
+
+.event-card-actions > button:hover:not(:disabled),
+.event-card-actions > button:focus-visible {
+  background: color-mix(in srgb, currentColor 24%, transparent) !important;
+  border-color: color-mix(in srgb, currentColor 55%, transparent) !important;
+}
+
+/* Delete turns red, except on the colored cards, where red would not be seen */
+.event-card-actions > .action-icon-btn.delete:hover {
+  color: var(--danger) !important;
+}
+
+.flat-positive-card .event-card-actions > .action-icon-btn.delete:hover {
+  color: var(--text-white) !important;
+}
+
 /* Modals Form Styling */
 .modal-card {
   background: var(--bg-card);

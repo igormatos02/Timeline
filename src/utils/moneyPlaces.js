@@ -2,6 +2,14 @@ import { GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
 
 const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
+/** Places below zero: the wallet and each space of the account (current account and pockets), as { name, value }. */
+export function negativePlaces(summary, { walletName, generalName }) {
+  return [
+    { name: walletName, value: cents(summary.available) },
+    ...summary.spaces.map((space) => ({ name: space.id === GENERAL_SPACE_KEY ? generalName : space.name, value: cents(space.balance) }))
+  ].filter(({ value }) => value < 0);
+}
+
 /**
  * "Where is the money", from computeMoneySummary: the total, the wallet and the account, and the spaces of the account.
  * - percent: part of the total, null when a place is negative (the parts would not add up to 100)

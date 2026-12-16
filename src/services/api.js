@@ -284,6 +284,18 @@ export async function fetchTimeboard(timeboardId) {
   return res.json();
 }
 
+// Real balances of a month (month closing): { wallet, account }, or null when the month was not checked
+async function monthCheckRequest(timeboardId, month, options) {
+  const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/month-checks/${month}`, { ...options, headers: getHeaders() });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || res.statusText);
+  }
+  return res.json();
+}
+export const fetchMonthCheck = (timeboardId, month) => monthCheckRequest(timeboardId, month);
+export const saveMonthCheck = (timeboardId, month, values) => monthCheckRequest(timeboardId, month, { method: 'PUT', body: JSON.stringify(values) });
+
 // Audit log of a timeboard (admins): changes to money already recorded, newest first
 export async function fetchAuditLog(timeboardId) {
   const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/audit`, { headers: getHeaders() });

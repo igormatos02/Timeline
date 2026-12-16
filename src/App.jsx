@@ -40,8 +40,11 @@ import { useTimeboardPersons } from './app/hooks/useTimeboardPersons.js';
 import { useTimeboardsBootstrap } from './app/hooks/useTimeboardsBootstrap.js';
 import AppHubView from './app/AppHubView.jsx';
 import PlatformHome from './components/landing/PlatformHome.jsx';
+import { WifiOff } from 'lucide-react';
 import StartDateNotice from './app/StartDateNotice.jsx';
-import { needsAccountingStart } from '../shared/finance/accountingStart.js';
+import BoardNotice from './app/BoardNotice.jsx';
+import NegativeBalanceNotice from './app/NegativeBalanceNotice.jsx';
+import { accountingStartMonthOf, needsAccountingStart } from '../shared/finance/accountingStart.js';
 import ProductPlansPage from './components/plans/ProductPlansPage.jsx';
 import { useAppRoute, ProductPage } from './app/routes.js';
 import { productOfTimeboardType } from '../shared/config/products.js';
@@ -238,11 +241,13 @@ export default function App() {
     fetchEventsForVisiblePeriod,
     focusedMonthRef,
     handleLoadMoreFuture,
+    hasLoadFailed,
     isLoadingSystem,
     ledger,
     loadAllFuture,
     loadedFutureYears,
     refreshTimelines,
+    retryLoad,
     scrollYBeforeModalRef
   } = useBoardDataLoading({
     activeFinancialTab,
@@ -415,6 +420,7 @@ export default function App() {
     handleRequestDeletePocket,
     handleSavePocket,
     isPocketModalOpen,
+    hasPocketsFailed,
     loadPockets,
     pockets,
     selectedPocketForEdit,
@@ -772,6 +778,29 @@ export default function App() {
 
       {/* Condominium without accounting start date */}
       {isMissingStartDate && <StartDateNotice canEdit={can(timeboardRole, Capability.MANAGE)} onOpenSettings={openStartDateSettings} />}
+
+      {/* One notice at a time: with data missing, the balances cannot be trusted */}
+      {!isLoadingSystem && (hasLoadFailed || hasPocketsFailed) && (
+        <BoardNotice
+          icon={WifiOff}
+          text={t('boardNotice.loadFailed')}
+          actionLabel={t('boardNotice.retry')}
+          onAction={() => {
+            if (hasLoadFailed) retryLoad();
+            if (hasPocketsFailed) loadPockets();
+          }}
+        />
+      )}
+      {!isLoadingSystem && !hasLoadFailed && !hasPocketsFailed && !isMissingStartDate && can(timeboardRole, Capability.MANAGE) && (
+        <NegativeBalanceNotice
+          timelines={activeTimeboardTimelines}
+          events={computedEvents}
+          ledgerRows={ledgerRows}
+          pockets={pockets}
+          fromMonth={accountingStartMonthOf(activeTimeboard)}
+          onOpenSettings={openStartDateSettings}
+        />
+      )}
 
       {/* Main Layout Area */}
       <AppMainArea

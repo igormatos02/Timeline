@@ -14,9 +14,12 @@ import { createT } from '../../../../shared/i18n/index.js';
 import { requireCapability } from '../middleware/requireCapability.js';
 import { rateLimit, RateLimitRule } from '../middleware/rateLimit.js';
 import { auditService } from '../../../application/services/AuditService.js';
+import { MonthCheckService } from '../../../application/services/MonthCheckService.js';
+import { monthCheckRepository } from '../../../infrastructure/database/supabase/SupabaseMonthCheckRepository.js';
 import { Capability } from '../../../../shared/permissions.js';
 
 const t = createT('en');
+const monthCheckService = new MonthCheckService({ repository: monthCheckRepository });
 
 // Invitations send e-mails: limited per account
 const sendInviteLimit = rateLimit({ ...RateLimitRule.SEND_INVITE, message: t('backend.validation.tooManyAttempts'), keyOf: (req) => req.user?.id });
@@ -230,6 +233,24 @@ timeboardsRouter.get('/:id/audit', requireCapability(Capability.MANAGE), async (
     res.json(await auditService.list(req.params.id));
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/timeboards/:id/month-checks/:month — real balances typed for the closing of the month (null = none)
+timeboardsRouter.get('/:id/month-checks/:month', requireCapability(Capability.PRINT), async (req, res) => {
+  try {
+    res.json(await monthCheckService.get(req.params.id, req.params.month));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
+  }
+});
+
+// PUT /api/timeboards/:id/month-checks/:month — admins: { wallet, account }, null for what was not checked
+timeboardsRouter.put('/:id/month-checks/:month', requireCapability(Capability.MANAGE), async (req, res) => {
+  try {
+    res.json(await monthCheckService.save(req.params.id, req.params.month, req.body, { userId: req.user?.id }));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 

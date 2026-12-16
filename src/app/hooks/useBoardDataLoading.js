@@ -17,6 +17,9 @@ export function useBoardDataLoading({
   timelines
 }) {
   const [isLoadingSystem, setIsLoadingSystem] = useState(true);
+  // The last answer of the board failed or came without the events: what is on screen may be incomplete
+  const [hasLoadFailed, setHasLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   // Ledger sums and the events read together with them (useBoardLedger)
   const [ledger, setLedger] = useState(null);
   // Years ahead that are in memory (null = nothing loaded yet)
@@ -37,6 +40,7 @@ export function useBoardDataLoading({
 
   // Events and ledger always together, in the same tick
   const applyEvents = React.useCallback((timeboardId, { events, ledgerRows, futureYears }) => {
+    setHasLoadFailed(!events);
     if (!events) return;
     setRawEvents(events);
     setLedger({ timeboardId, rows: ledgerRows, events });
@@ -51,6 +55,7 @@ export function useBoardDataLoading({
       return !board || Boolean(board.events);
     } catch (e) {
       console.error('Error fetching events for period:', e);
+      setHasLoadFailed(true);
       return false;
     }
   }, [activeTimeboardId, applyEvents, loadWanted]);
@@ -60,6 +65,7 @@ export function useBoardDataLoading({
     if (!activeTimeboardId) return;
     let isMounted = true;
     setIsLoadingSystem(true);
+    setHasLoadFailed(false);
 
     (async () => {
       try {
@@ -83,6 +89,7 @@ export function useBoardDataLoading({
         }
       } catch (err) {
         console.error('Error fetching timelines for timeboard:', err.message);
+        if (isMounted) setHasLoadFailed(true);
       } finally {
         if (isMounted) {
           setIsLoadingSystem(false);
@@ -91,7 +98,9 @@ export function useBoardDataLoading({
     })();
 
     return () => { isMounted = false; };
-  }, [activeTimeboardId]);
+  }, [activeTimeboardId, loadAttempt]);
+
+  const retryLoad = React.useCallback(() => setLoadAttempt((attempt) => attempt + 1), []);
 
   const refreshTimelines = React.useCallback(async () => {
     try {
@@ -103,6 +112,7 @@ export function useBoardDataLoading({
       return board.timelines;
     } catch (e) {
       console.error('Error refreshing timelines:', e);
+      setHasLoadFailed(true);
     }
   }, [activeTimeboardId, applyEvents, loadWanted, setTimelines]);
 
@@ -124,11 +134,13 @@ export function useBoardDataLoading({
     fetchEventsForVisiblePeriod,
     focusedMonthRef,
     handleLoadMoreFuture,
+    hasLoadFailed,
     isLoadingSystem,
     ledger,
     loadAllFuture,
     loadedFutureYears,
     refreshTimelines,
+    retryLoad,
     scrollYBeforeModalRef
   };
 }

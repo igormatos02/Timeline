@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, startTransiti
 import { Capability, can } from '../shared/permissions.js';
 import { format } from 'date-fns';
 import Navbar from './components/Navbar';
+import { BoardHorizonProvider } from './context/BoardHorizonContext.jsx';
 import { LedgerProvider } from './context/LedgerContext.jsx';
 import { PermissionsProvider } from './context/PermissionsContext.jsx';
 import { TimeboardProvider } from './context/TimeboardContext.jsx';
@@ -239,6 +240,8 @@ export default function App() {
     handleLoadMoreFuture,
     isLoadingSystem,
     ledger,
+    loadAllFuture,
+    loadedFutureYears,
     refreshTimelines,
     scrollYBeforeModalRef
   } = useBoardDataLoading({
@@ -246,7 +249,6 @@ export default function App() {
     activeTimeboardId,
     activeTimelineId,
     futureHorizonYears,
-    pastHorizonYears,
     setActiveFinancialTab,
     setActiveTimelineId,
     setFutureHorizonYears,
@@ -451,10 +453,8 @@ export default function App() {
     deletingEvent,
     editingEvent,
     fetchEventsForVisiblePeriod,
-    futureHorizonYears,
     handleOpenAmortizationModal,
     handleOpenWithdrawalModal,
-    pastHorizonYears,
     refreshTimelines,
     scrollYBeforeModalRef,
     setDeletingEvent,
@@ -752,6 +752,7 @@ export default function App() {
   return (
     <PermissionsProvider role={timeboardRole} isReadOnly={isIndividualRole}>
     <LedgerProvider rows={ledgerRows}>
+    <BoardHorizonProvider loadedFutureYears={loadedFutureYears} loadAllFuture={loadAllFuture}>
     <TimeboardProvider timeboardType={activeTimeboard?.type} headerDefaultState={activeTimeboard?.headerDefaultState} pockets={pockets} baseFeeAmount={activeTimeboard?.baseFeeAmount ?? null}>
     <>
     <div className="app-container">
@@ -945,6 +946,7 @@ export default function App() {
     </div>
     </>
     </TimeboardProvider>
+    </BoardHorizonProvider>
     </LedgerProvider>
     </PermissionsProvider>
   );

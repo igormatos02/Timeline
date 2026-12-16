@@ -18,10 +18,8 @@ export function useEventCrudActions({
   deletingEvent,
   editingEvent,
   fetchEventsForVisiblePeriod,
-  futureHorizonYears,
   handleOpenAmortizationModal,
   handleOpenWithdrawalModal,
-  pastHorizonYears,
   refreshTimelines,
   scrollYBeforeModalRef,
   setDeletingEvent,
@@ -333,9 +331,9 @@ export function useEventCrudActions({
       // The optimistic change was not saved: reload the real state from the server and tell the user
       console.error('Error updating event directly:', err);
       showToast(t('common.updateFailed', { message: err?.message || '' }), 'error');
-      await fetchEventsForVisiblePeriod(pastHorizonYears, futureHorizonYears, true);
+      await fetchEventsForVisiblePeriod();
     }
-  }, [refreshTimelines, showToast, t, fetchEventsForVisiblePeriod, pastHorizonYears, futureHorizonYears]);
+  }, [refreshTimelines, showToast, t, fetchEventsForVisiblePeriod]);
 
   // Updates an event in the local state only (the change was already saved elsewhere), so cards re-render at once
   const handlePatchEventLocal = useCallback((eventId, patch) => {

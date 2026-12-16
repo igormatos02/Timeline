@@ -1316,7 +1316,8 @@ function VerticalTimeline({
     userInteractedRef.current = false;
     const next = shownFutureMonths + FUTURE_MONTHS_STEP;
     setShownFutureMonths(next);
-    if (next > Math.max(1, futureHorizonYears) * 12) onLoadMoreFuture?.();
+    // One year ahead of what is shown, so the next click does not wait
+    if (next >= Math.max(1, futureHorizonYears) * 12) onLoadMoreFuture?.();
   }, [shownFutureMonths, setShownFutureMonths, futureHorizonYears, onLoadMoreFuture]);
 
   // The new months enter above: keep the months already shown at the same place on the screen. The new rows get

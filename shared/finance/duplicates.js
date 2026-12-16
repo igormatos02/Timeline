@@ -1,5 +1,6 @@
 import { addMonths, format, parseISO } from 'date-fns';
 import { ACCOUNT_OUTFLOW_TYPES, EventPeriodicity, EventRecurrence, EventType, InvestmentEventCategory, PocketTransferKind, TimelineType, isCancelledStatus, isWalletTimelineType, normalizeRecurrence, normalizeTimelineType } from '../enums/index.js';
+import { ownTimelineIdOf } from './timelineOwnership.js';
 
 // What the copy keeps. Anything else (status, payment date, receipt number, notes, ids) belongs to the original
 const COPIED_FIELDS = Object.freeze([
@@ -19,7 +20,6 @@ const isAccountMovement = (ev) => {
 };
 
 const isCashMovement = (ev) => !ev.isWithdrawal && CASH_TYPES.includes(ev.eventType);
-const ownTimelineIdOf = (ev) => ev.timelineId || ev.timeline_id || ev.timelineOriginId || null;
 
 /**
  * One-time movements of the cash wallet, the expenses and the account can be duplicated into another month.

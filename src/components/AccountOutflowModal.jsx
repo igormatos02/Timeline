@@ -33,6 +33,7 @@ import {
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { generateUUID } from '../utils/uuid.js';
+import { outflowTimelineId } from '../../shared/finance/timelineOwnership.js';
 import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
 
 // Outflows of the account: withdrawal (back to the available money), expense paid by the account, transfer
@@ -291,8 +292,7 @@ export default function AccountOutflowModal({
       isAutomatic: !isWithdrawal && isAutomatic,
       status: isEditing && initialData?.status ? initialData.status : (isCompleted ? settledStatus : pendingStatus),
       isCompleted: isEditing && initialData ? Boolean(initialData.isCompleted) : isCompleted,
-      // A copy stays in the timeline of the original, even when made from the balance
-      timelineId: (isDuplicate && initialData.timelineId) || timeline?.id || initialData?.timelineId || null,
+      timelineId: outflowTimelineId({ movement: initialData, activeTimeline: timeline, timelines: allTimelines }),
       updateScope: isSeriesEdit ? updateScope : undefined
     };
     if (isDuplicate) {

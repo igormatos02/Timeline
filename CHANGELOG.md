@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.24.0](https://github.com/igormatos02/Timeline/compare/v0.23.1...v0.24.0) (2026-12-16)
+
+
+### Features
+
+* check the month with the bank, warn about negative balances and failed loads ([845e11d](https://github.com/igormatos02/Timeline/commit/845e11d94ab4b50acde9b32fe141edf26832a074))
+
 ### [0.23.1](https://github.com/igormatos02/Timeline/compare/v0.23.0...v0.23.1) (2026-12-16)
 
 

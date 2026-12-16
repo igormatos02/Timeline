@@ -43,9 +43,9 @@ export class SupabaseLedgerRepository {
     }
   }
 
-  /** Every entry of a timeboard: [{ event_id, occurrence_date, kind, amount }]. */
+  /** Every entry of a timeboard: [{ event_id, occurrence_date, kind, amount, is_external, pocket_id, target_pocket_id }]. */
   async entriesOfBoard(timeboardId) {
-    return this._all(() => supabase.from('ledger_entries').select('event_id, occurrence_date, kind, amount')
+    return this._all(() => supabase.from('ledger_entries').select('event_id, occurrence_date, kind, amount, is_external, pocket_id, target_pocket_id')
       .eq('timeboard_id', String(timeboardId)).order('event_id').order('occurrence_date'));
   }
 

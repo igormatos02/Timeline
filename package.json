@@ -23,7 +23,8 @@
     "release:major": "standard-version --release-as major",
     "prepare": "husky",
     "plan:set": "node --env-file=server/.env server/scripts/setPlan.js",
-    "email:stats": "node --env-file=server/.env server/scripts/emailStats.js"
+    "email:stats": "node --env-file=server/.env server/scripts/emailStats.js",
+    "test": "vitest run"
   },
   "standard-version": {
     "types": [
@@ -90,6 +91,7 @@
     "husky": "^9.1.7",
     "oxlint": "^1.75.0",
     "standard-version": "^9.5.0",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "vitest": "^4.1.12"
   }
 }

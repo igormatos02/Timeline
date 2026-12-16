@@ -32,3 +32,6 @@ server/.env
 # Temporary backups
 *.old
 *.bak
+
+# Local rollback data from conversion scripts
+server/scripts/pocket-conversion-rollback-*.json

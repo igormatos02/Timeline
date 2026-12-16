@@ -1,5 +1,8 @@
 # AGENTS.md - Chrono Timeline Project
 
+## Working Rules Skill (ALWAYS USE)
+At the start of every task in this repository, load the `timeline-rules` skill (`.claude/skills/timeline-rules/SKILL.md`) and follow it. If your tool does not support skills, read the file directly.
+
 ## Project Overview
 Financial timeline management application for tracking income, expenses, investments, and loans.
 
@@ -69,6 +72,7 @@ shared/
 - `npm run dev:client` - Start frontend only
 - `npm run build` - Build for production
 - `npm run lint` - Run oxlint
+- `npm test` - Run the Vitest tests (also runs before every push)
 - `npm run seed` - Seed database
 - `npm run release` - Bump version (standard-version: feat->minor, fix->patch) + CHANGELOG + git tag vX.Y.Z
 - `npm run release:minor` - Force minor bump

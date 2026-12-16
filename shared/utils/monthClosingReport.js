@@ -105,6 +105,7 @@ ${DOCUMENT_TABLE_STYLES}
         .tile.main { border: 2px solid ${PrintTheme.ink}; }
         .tile-label { font-size: 11px; font-weight: 700; color: ${PrintTheme.inkMuted}; }
         .tile-value { font-size: 20px; font-weight: 800; white-space: nowrap; }
+        .tile-opening { font-size: 11px; color: ${PrintTheme.inkMuted}; }
         .block { margin-bottom: 24px; }
         .block-title { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 8px; break-after: avoid; }
         .legend { display: flex; gap: 16px; font-size: 11px; margin-bottom: 10px; }
@@ -143,7 +144,7 @@ ${DOCUMENT_TABLE_STYLES}
           </div>
 
           <div class="tiles">${[[account, closing.account], [wallet, closing.wallet], [tk('total'), closing.total]].map(([name, place], index) => `
-            <div class="tile${index === 2 ? ' main' : ''}"><div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div></div>`).join('')}
+            <div class="tile${index === 2 ? ' main' : ''}"><div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div><div class="tile-opening">${tk('opening')}: ${formatCurrency(place.opening)}</div></div>`).join('')}
           </div>
 
           <div class="block">
@@ -153,14 +154,6 @@ ${DOCUMENT_TABLE_STYLES}
               ${places.map(([name, place]) => `
               <div class="flow-row"><div class="flow-name">${escapeHtml(name)}</div><div class="flow-bars">${bar('income', place.income)}${bar('outflows', place.outflows)}</div></div>`).join('')}
             </div>
-            <table class="charges-table">
-              <thead><tr>
-                <th>${tk('place')}</th><th class="num">${tk('opening')}</th><th class="num">${tk('income')}</th><th class="num">${tk('outflows')}</th><th class="num">${tk('balance')}</th>
-              </tr></thead>
-              <tbody>${places.map(([name, place], index) => `
-                <tr${index === 2 ? ' class="total-row"' : ''}><td>${escapeHtml(name)}</td><td class="num">${formatCurrency(place.opening)}</td><td class="num">${formatCurrency(place.income)}</td><td class="num">${formatCurrency(place.outflows)}</td><td class="num strong">${formatCurrency(place.balance)}</td></tr>`).join('')}
-              </tbody>
-            </table>
             <div class="note">${escapeHtml(tk('transfersNote', { wallet, account }))}</div>
           </div>
 

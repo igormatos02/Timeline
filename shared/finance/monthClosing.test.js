@@ -39,6 +39,12 @@ describe('closing of a month', () => {
     expect(total.balance).toBe(1774.8);
   });
 
+  it('an initial value of zero is never a negative zero', () => {
+    const { wallet, total } = computeMonthClosing({ events: [event('a', '2026-10-01', 0.1), event('b', '2026-10-02', 0.2)], timelineTypeMap: types, month: '2026-10' });
+
+    expect([wallet.opening, total.opening].map((value) => Object.is(value, 0))).toEqual([true, true]);
+  });
+
   it('the total leaves out the money that only changed place', () => {
     expect(closing().total).toEqual({ opening: 1150, income: 707.1, outflows: 82.3, balance: 1774.8 });
   });

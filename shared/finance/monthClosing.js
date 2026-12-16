@@ -3,7 +3,8 @@ import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView, sumMonthlyFlows }
 import { classifyMovement, isActiveMovement } from './movements.js';
 import { computeMoneySummary } from './moneySummary.js';
 
-const round = (value) => Math.round((Number(value) || 0) * 100) / 100;
+// `+ 0` turns the -0 of a rounded float error into 0 (it would print as "-0,00 €")
+const round = (value) => Math.round((Number(value) || 0) * 100) / 100 + 0;
 const INCOME_CATEGORIES = new Set(Object.values(IncomeEventCategory));
 
 /** What names a row of the category tables: an income or expense category, or a kind of movement without one. */

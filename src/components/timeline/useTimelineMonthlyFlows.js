@@ -32,18 +32,19 @@ export function useTimelineMonthlyFlows({
     });
   }, [timelineEvents, effectiveTimelines, timelines, selectedTimelineIds, selectedEntityId, timeline.type, inactiveTimelineIdSet, computeFromMonth]);
 
-  // Per-month values shown by the month badges (money back from withdrawals counts as income of the month)
+  // Per-month values shown by the month badges (money back from withdrawals counts as income of the month). Planned =
+  // what was entered in the month, even when it was paid in another one
   const monthMapOf = useCallback((pick) => {
     const map = new Map();
     monthlyFlows.forEach((entry, key) => map.set(key, pick(entry)));
     return map;
   }, [monthlyFlows]);
-  const monthExpensesTotalMap = useMemo(() => monthMapOf((e) => e.projected.expensesFromAvailable), [monthMapOf]);
-  const monthLoansTotalMap = useMemo(() => monthMapOf((e) => e.projected.installments), [monthMapOf]);
-  const monthIncomeTotalMap = useMemo(() => monthMapOf((e) => e.projected.income + e.projected.allWithdrawals), [monthMapOf]);
-  const monthInvestmentsTotalMap = useMemo(() => monthMapOf((e) => e.projected.savingsNet), [monthMapOf]);
-  const monthInvestmentsDeductionsMap = useMemo(() => monthMapOf((e) => e.projected.depositsInternal), [monthMapOf]);
-  const monthInvestmentsExternalMap = useMemo(() => monthMapOf((e) => e.projected.depositsExternal - (e.projected.allWithdrawals - e.projected.withdrawals)), [monthMapOf]);
+  const monthExpensesTotalMap = useMemo(() => monthMapOf((e) => e.scheduled.expensesFromAvailable), [monthMapOf]);
+  const monthLoansTotalMap = useMemo(() => monthMapOf((e) => e.scheduled.installments), [monthMapOf]);
+  const monthIncomeTotalMap = useMemo(() => monthMapOf((e) => e.scheduled.income + e.scheduled.allWithdrawals), [monthMapOf]);
+  const monthInvestmentsTotalMap = useMemo(() => monthMapOf((e) => e.scheduled.savingsNet), [monthMapOf]);
+  const monthInvestmentsDeductionsMap = useMemo(() => monthMapOf((e) => e.scheduled.depositsInternal), [monthMapOf]);
+  const monthInvestmentsExternalMap = useMemo(() => monthMapOf((e) => e.scheduled.depositsExternal - (e.scheduled.allWithdrawals - e.scheduled.withdrawals)), [monthMapOf]);
   const monthExpensesRealizedMap = useMemo(() => monthMapOf((e) => e.realized.expensesFromAvailable), [monthMapOf]);
   const monthLoansRealizedMap = useMemo(() => monthMapOf((e) => e.realized.installments), [monthMapOf]);
   const monthIncomeRealizedMap = useMemo(() => monthMapOf((e) => e.realized.income + e.realized.allWithdrawals), [monthMapOf]);

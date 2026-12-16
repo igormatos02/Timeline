@@ -111,7 +111,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
         >
           <Layers size={11} />
           <span>{t('timeline.subpartsCount', { count: event.breakdownItems.length })}</span>
-          {!isLockedPositive && !isCancelled && (
+          {canEdit && !isLockedPositive && !isCancelled && (
             <span style={{ fontSize: '0.65rem', opacity: 0.85 }}>{isDesmembramentoExpanded ? '▲' : '▼'}</span>
           )}
         </span>

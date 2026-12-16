@@ -6,6 +6,7 @@ import { BoardHorizonProvider } from './context/BoardHorizonContext.jsx';
 import { LedgerProvider } from './context/LedgerContext.jsx';
 import { PermissionsProvider } from './context/PermissionsContext.jsx';
 import { TimeboardProvider } from './context/TimeboardContext.jsx';
+import { closedUntilOf } from '../shared/finance/closedMonths.js';
 
 // Heavy modals are lazy-loaded so they do not bloat the initial bundle
 import {
@@ -150,6 +151,12 @@ export default function App() {
     } catch (e) { }
     return null;
   });
+
+  // A month was closed or reopened: every list of timeboards keeps the new last closed month
+  const handleClosedUntilChange = useCallback((timeboardId, closedUntil) => {
+    const patch = (list) => list.map((tb) => (tb.id === timeboardId ? { ...tb, closedUntil } : tb));
+    [setTimeboards, setMyTimeboards, setSharedTimeboards].forEach((setList) => setList(patch));
+  }, []);
 
   // Effect: Handle Pending Invite for Logged-In User — accepted by its code (any account holding the code)
   // or, for older links, by the invited e-mail of the logged-in account
@@ -761,7 +768,7 @@ export default function App() {
     <PermissionsProvider role={timeboardRole} isReadOnly={isIndividualRole}>
     <LedgerProvider rows={ledgerRows}>
     <BoardHorizonProvider loadedFutureYears={loadedFutureYears} loadAllFuture={loadAllFuture}>
-    <TimeboardProvider timeboardType={activeTimeboard?.type} headerDefaultState={activeTimeboard?.headerDefaultState} pockets={pockets} baseFeeAmount={activeTimeboard?.baseFeeAmount ?? null}>
+    <TimeboardProvider timeboardType={activeTimeboard?.type} headerDefaultState={activeTimeboard?.headerDefaultState} pockets={pockets} baseFeeAmount={activeTimeboard?.baseFeeAmount ?? null} closedUntil={closedUntilOf(activeTimeboard)} onClosedUntilChange={handleClosedUntilChange}>
     <>
     <div className="app-container">
       {/* Navbar */}

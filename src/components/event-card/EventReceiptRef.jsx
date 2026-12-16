@@ -10,6 +10,7 @@ export default function EventReceiptRef({ onPositiveCard }) {
   const {
     accountOperation,
     canEditPaymentDate,
+    canEditReceipt,
     event,
     getProposedReceiptNumber,
     isCancelled,
@@ -46,10 +47,11 @@ export default function EventReceiptRef({ onPositiveCard }) {
   const paymentDate = isCompleted && !isCancelled ? (event.receiptDate || event.date) : null;
   // The receipt number can be added or changed at any time (same rules as the receipt modal)
   // Money moved between the wallet and the bank, or out of a closed pocket, has no receipt: only its date
-  const canManageReceiptNumber = Boolean(paymentDate) && canEditPaymentDate
+  const canManageReceiptNumber = Boolean(paymentDate) && canEditReceipt
     && Boolean(saveReceiptNumber) && !isWalletBankMovement && !isPocketClosingTransfer;
   const canAddReceiptNumber = !hasReceiptNumber && canManageReceiptNumber;
   const canChangeReceiptNumber = hasReceiptNumber && canManageReceiptNumber;
+  // Without a number yet, the next free one is proposed as soon as it is known
   const openReceiptNumberPopover = (e, initialValue) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
@@ -58,6 +60,7 @@ export default function EventReceiptRef({ onPositiveCard }) {
     setReceiptNumberError('');
     setIsReceiptDateOpen(false);
     setIsReceiptNumberOpen((open) => !open);
+    if (!initialValue) getProposedReceiptNumber?.(event)?.then((number) => setReceiptNumberDraft((draft) => draft || String(number || '')));
   };
   if (!hasReceiptNumber && !paymentDate) {
     if (isCancelled) return null;
@@ -148,7 +151,7 @@ export default function EventReceiptRef({ onPositiveCard }) {
           type="button"
           ref={receiptNumberAnchorRef}
           title={t('receipt.addNumberHint')}
-          onClick={(e) => openReceiptNumberPopover(e, getProposedReceiptNumber?.(event))}
+          onClick={(e) => openReceiptNumberPopover(e, null)}
           style={{
             display: 'inline-flex',
             alignItems: 'center',

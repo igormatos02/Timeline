@@ -8,6 +8,9 @@ import { differenceInCalendarMonths, format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
 import { Calendar, Clock, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
+import MonthLockButton from './MonthLockButton.jsx';
+import { useTimeboard } from '../../context/TimeboardContext.jsx';
+import { isInClosedMonth } from '../../../shared/finance/closedMonths.js';
 import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
 import MonthProjectionBadges from '../MonthProjectionBadges.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -84,6 +87,7 @@ export default function TimelineMonthView({
   timelines,
   todayDate
 }) {
+  const { closedUntil } = useTimeboard();
 
 
   // Pre-calculate chronological running cumulative metrics
@@ -153,7 +157,8 @@ export default function TimelineMonthView({
         const isCurrentMonth = currentMonthKey === monthKeyStr;
         const isFutureMonth = monthKeyStr > currentMonthKey;
         // Future months of the balance only show the forecast: nothing is added there
-        const onAddToMonth = isViewOnlyInTimeline(monthKeyStr, timeline.type, currentMonthKey) ? undefined : onAddEventForDate;
+        const isClosedMonth = isFinancialTimeline && isInClosedMonth(monthKeyStr, closedUntil);
+        const onAddToMonth = isClosedMonth || isViewOnlyInTimeline(monthKeyStr, timeline.type, currentMonthKey) ? undefined : onAddEventForDate;
         const monthTitleStr = format(mGroup.monthDate, 'MMMM yyyy', { locale: dateLocale });
         const hasEvents = mGroup.events.length > 0;
 
@@ -184,7 +189,8 @@ export default function TimelineMonthView({
         const monthFlowsEntry = monthlyFlows?.get(monthKeyStr);
         const monthRowFlows = {
           view: monthFlowView,
-          projected: getMonthRowFlows(monthFlowsEntry?.projected, monthFlowView),
+          projected: getMonthRowFlows(monthFlowsEntry?.scheduled, monthFlowView),
+          settled: getMonthRowFlows(monthFlowsEntry?.settled, monthFlowView),
           realized: getMonthRowFlows(monthFlowsEntry?.realized, monthFlowView)
         };
 
@@ -363,6 +369,16 @@ export default function TimelineMonthView({
                         >
                           <Printer size={14} />
                         </button>
+                      )}
+
+                      {isFinancialTimeline && (
+                        <MonthLockButton
+                          timeboardId={activeTimeboard?.id}
+                          month={monthKeyStr}
+                          label={monthTitleStr}
+                          startMonth={computeFromMonth}
+                          isActionable={Boolean(onOpenMonthClosing) && isBalancoView && !isNotComputedMonth}
+                        />
                       )}
 
                       <AddEventButton

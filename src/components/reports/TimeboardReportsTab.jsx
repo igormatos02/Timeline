@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileWarning, Printer, Check, CalendarCheck, ReceiptText } from 'lucide-react';
-import { format, parseISO, subMonths, addMonths, endOfMonth, setMonth } from 'date-fns';
+import { format, parseISO, subMonths, endOfMonth, setMonth } from 'date-fns';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import {
   EventType,
@@ -10,9 +10,7 @@ import {
   ReportType,
   ReportGroupBy,
   ClosingPeriod,
-  TimeboardType,
   TimelineType,
-  isWalletTimelineType,
   AccountMovementType,
   getAccountMovementType,
   normalizeTimelineType,
@@ -21,13 +19,13 @@ import {
   isPositiveStatus,
   isLoanTimelineType
 } from '../../enums/index.js';
-import { buildDebtorsReportHtml, buildClosingReportHtml, buildReceiptRegisterHtml } from '../../utils/receiptGenerator.js';
+import { buildDebtorsReportHtml, buildReceiptRegisterHtml } from '../../utils/receiptGenerator.js';
 import * as api from '../../services/api.js';
-import { computeClosingReport } from '../../utils/closingReport.js';
-import { getLoanMetrics } from '../../utils/loanCalculations.js';
-import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
+import { boardClosingHtml, computeBoardClosing } from '../../utils/boardClosing.js';
+import { recalculateLoanState } from '../../utils/loanCalculations.js';
+import { accountingStartMonthOf, markNotComputed } from '../../../shared/finance/accountingStart.js';
+import { closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
-import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 
 const REPORTS = [
   { id: ReportType.DEBTORS, icon: FileWarning },
@@ -71,11 +69,6 @@ const getPersonName = (person) => person?.personName || person?.person_name || p
 export default function TimeboardReportsTab({ timeboard, timelines = [], events = [], pockets = [], persons = [], currentUser }) {
   const { t, language, dateLocale } = useTranslation();
   const [selectedReport, setSelectedReport] = useState(null);
-  // A closing includes what is expected in the 12 months after it: all the future is loaded before printing one
-  const { isAllFutureLoaded, loadAllFuture } = useBoardHorizon();
-  useEffect(() => {
-    if (selectedReport === ReportType.CLOSINGS) loadAllFuture();
-  }, [selectedReport, loadAllFuture]);
   const [period, setPeriod] = useState(HistoryPeriod.LAST_6_MONTHS);
   const [groupBy, setGroupBy] = useState(ReportGroupBy.TIMELINE);
   const [printHtml, setPrintHtml] = useState('');
@@ -115,48 +108,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     return Array.from({ length: lastYear - firstYear + 1 }, (_, index) => lastYear - index);
   }, [events, boardTimelines]);
 
-  // "Where is my money" of a closing (shared engine): positions at the end of the period (available, savings,
-  // debts, from the calculation start) and flows during the period (received, spent, transferred...)
-  const buildMoneySummary = (fromDate, toDate) => {
-    const timelineTypeMap = new Map(boardTimelines.map((tl) => [String(tl.id), tl.type]));
-    const incomeTimeline = boardTimelines.find((tl) => isWalletTimelineType(tl.type));
-    const accountTimeline = boardTimelines.find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
-    const rawComputeFrom = String(timeboard?.computeFrom || timeboard?.compute_from || '');
-    const computeFromMonth = rawComputeFrom && !rawComputeFrom.startsWith('1900-01') ? rawComputeFrom.substring(0, 7) : null;
-    const asOfMonth = toDate.substring(0, 7);
-    const eventsUpToDate = events.filter((ev) => ev?.date && ev.date <= toDate);
-    const loans = boardTimelines
-      .filter((tl) => isLoanTimelineType(tl.type))
-      .map((loanTimeline) => getLoanMetrics(loanTimeline, eventsUpToDate));
-    const common = {
-      events,
-      timelineTypeMap,
-      pockets,
-      asOfMonth,
-      horizonMonth: format(addMonths(parseISO(toDate), 12), 'yyyy-MM'),
-      loans
-    };
-    const positions = computeMoneySummary({
-      ...common,
-      fromMonth: computeFromMonth,
-      initialAvailable: Number(incomeTimeline?.initialValue ?? incomeTimeline?.initial_value ?? 0),
-      initialSavings: Number(accountTimeline?.initialValue ?? accountTimeline?.initial_value ?? 0)
-    });
-    const flows = computeMoneySummary({ ...common, fromMonth: fromDate ? fromDate.substring(0, 7) : computeFromMonth });
-    return {
-      ...positions,
-      received: flows.received,
-      spentFromAvailable: flows.spentFromAvailable,
-      spentViaSavings: flows.spentViaSavings,
-      transferred: flows.transferred,
-      withdrawn: flows.withdrawn,
-      putIntoSavingsInternal: flows.putIntoSavingsInternal,
-      putIntoSavingsExternal: flows.putIntoSavingsExternal,
-      loanPaid: flows.loanPaid
-    };
-  };
-
-  // Period chosen in the closing filters (closings and register of receipts)
+  // Period chosen in the filters of the register of receipts
   const closingRange = () => {
     let fromDate;
     let toDate;
@@ -180,18 +132,36 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     return { fromDate, toDate, periodLabel };
   };
 
+  // Closing: the same calculation and document as the one of the month header. A month, a year (the current one up to
+  // this month) or everything up to a month
+  const currentMonth = todayStr.substring(0, 7);
+  const chosenMonth = `${closingYear}-${String(closingMonth + 1).padStart(2, '0')}`;
+  const closingOf = {
+    [ClosingPeriod.MONTH]: { periodFrom: chosenMonth, month: chosenMonth },
+    [ClosingPeriod.YEAR]: { periodFrom: `${closingYear}-01`, month: closingYear === Number(currentMonth.substring(0, 4)) ? currentMonth : `${closingYear}-12` },
+    [ClosingPeriod.GENERAL]: { periodFrom: null, month: chosenMonth }
+  }[closingPeriod];
+  const startMonth = accountingStartMonthOf(timeboard);
+  const canPrintClosing = closingOf.month <= currentMonth && (!startMonth || closingOf.month >= startMonth);
+
   const buildClosingsHtml = () => {
-    const { fromDate, toDate, periodLabel } = closingRange();
-    const report = computeClosingReport({
-      events,
-      timelines: boardTimelines,
-      pockets,
-      fromDate,
-      toDate,
-      isCondoflow: timeboard?.type === TimeboardType.CONDOFLOW,
-      t
-    });
-    return buildClosingReportHtml({ timeboard, currentUser, periodLabel, report, moneySummary: buildMoneySummary(fromDate, toDate), language, t });
+    const { month } = closingOf;
+    // Nothing exists before the start of the calculation: a period that begins earlier opens with the initial values
+    const periodFrom = closingOf.periodFrom && startMonth && closingOf.periodFrom < startMonth ? startMonth : closingOf.periodFrom;
+    const timelineTypes = new Map(boardTimelines.map((tl) => [String(tl.id), tl.type]));
+    const boardEvents = boardTimelines.filter((tl) => isLoanTimelineType(tl.type)).reduce(
+      (list, loanTimeline) => recalculateLoanState(loanTimeline, list),
+      markNotComputed(events, timeboard, timelineTypes)
+    );
+    const periodTitles = {
+      [ClosingPeriod.MONTH]: t('monthClosing.titleMonth', { month: closingMonthLabel(month, language) }),
+      [ClosingPeriod.YEAR]: t('monthClosing.titleYear', { year: closingYear }),
+      [ClosingPeriod.GENERAL]: null
+    };
+    return boardClosingHtml(
+      computeBoardClosing({ timelines: boardTimelines, events: boardEvents, pockets, month, periodFrom, fromMonth: startMonth }),
+      { timeboard, persons, month, periodTitle: periodTitles[closingPeriod], currentUser, language, t }
+    );
   };
 
   const debtorTimelines = useMemo(
@@ -394,10 +364,11 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     </div>
   );
 
-  const renderClosingFilters = () => (
+  // Month and year; only the register of receipts goes up to a day
+  const renderClosingFilters = (hasUntilDate) => (
     <>
       {renderSegmented(t('timeboardSettings.reports.closings.typeLabel'), CLOSING_PERIOD_OPTIONS, closingPeriod, setClosingPeriod, (opt) => t(`timeboardSettings.reports.closings.periods.${opt}`))}
-      {closingPeriod === ClosingPeriod.MONTH && renderPicker(
+      {(closingPeriod === ClosingPeriod.MONTH || (closingPeriod === ClosingPeriod.GENERAL && !hasUntilDate)) && renderPicker(
         t('timeboardSettings.reports.closings.monthLabel'),
         <select className="form-input" style={pickerStyle} value={closingMonth} onChange={(e) => setClosingMonth(Number(e.target.value))}>
           {MONTH_INDEXES.map((index) => (
@@ -405,13 +376,13 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
           ))}
         </select>
       )}
-      {closingPeriod !== ClosingPeriod.GENERAL && renderPicker(
+      {(closingPeriod !== ClosingPeriod.GENERAL || !hasUntilDate) && renderPicker(
         t('timeboardSettings.reports.closings.yearLabel'),
         <select className="form-input" style={pickerStyle} value={closingYear} onChange={(e) => setClosingYear(Number(e.target.value))}>
           {closingYears.map((year) => <option key={year} value={year}>{year}</option>)}
         </select>
       )}
-      {closingPeriod === ClosingPeriod.GENERAL && renderPicker(
+      {closingPeriod === ClosingPeriod.GENERAL && hasUntilDate && renderPicker(
         t('timeboardSettings.reports.closings.untilDateLabel'),
         <input type="date" className="form-input" style={pickerStyle} value={closingUntilDate} onChange={(e) => setClosingUntilDate(e.target.value)} />
       )}
@@ -492,14 +463,14 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
                       {renderTimelinePicker()}
                     </>
                   )}
-                  {(id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && renderClosingFilters()}
+                  {(id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && renderClosingFilters(id === ReportType.RECEIPTS)}
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
                     onClick={handlePrint}
                     disabled={
-                      (id === ReportType.CLOSINGS && !isAllFutureLoaded) ||
-                      ((id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && closingPeriod === ClosingPeriod.GENERAL && !closingUntilDate) ||
+                      (id === ReportType.CLOSINGS && !canPrintClosing) ||
+                      (id === ReportType.RECEIPTS && closingPeriod === ClosingPeriod.GENERAL && !closingUntilDate) ||
                       (id === ReportType.DEBTORS && selectedDebtorTimelineIds.length === 0)
                     }
                     style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}

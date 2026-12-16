@@ -1,3 +1,4 @@
+import { closedMonthService } from './ClosedMonthService.js';
 import { pocketRepository } from '../../infrastructure/database/supabase/SupabasePocketRepository.js';
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
 import { eventRepository as financialEventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
@@ -18,6 +19,11 @@ export class PocketService {
     return pocketRepository.getAll();
   }
 
+  async _timeboardOf(pocket) {
+    if (!pocket) return null;
+    return pocket.timeboardId || pocket.timeboard_id || (await timelineRepository.getById(pocket.timelineId || pocket.timeline_id))?.timeboardId || null;
+  }
+
   async getPocketById(id) {
     return pocketRepository.getById(id);
   }
@@ -36,6 +42,8 @@ export class PocketService {
         console.warn('Could not resolve timeboardId from timeline in createPocket:', e.message);
       }
     }
+
+    if (Number(data.initialValue ?? data.initial_value ?? 0) !== 0) await closedMonthService.assertNoClosedMonths(timeboardId);
 
     // Target is optional: a pocket without target is stored with target_value 0
     const rawHasTarget = data.hasTarget !== undefined ? data.hasTarget : data.has_target;
@@ -83,11 +91,17 @@ export class PocketService {
     if (payload.dateClosed !== undefined) payload.dateClosed = payload.dateClosed;
     else if (payload.date_closed !== undefined) payload.date_closed = payload.date_closed;
 
+    const initialValue = payload.initialValue ?? payload.initial_value;
+    if (initialValue !== undefined) {
+      const pocket = await pocketRepository.getById(id);
+      if (Number(initialValue || 0) !== Number(pocket?.initialValue ?? pocket?.initial_value ?? 0)) await closedMonthService.assertNoClosedMonths(await this._timeboardOf(pocket));
+    }
     return pocketRepository.update(id, payload);
   }
 
   async deletePocket(id) {
     if (!id) return false;
+    await closedMonthService.assertNoClosedMonths(await this._timeboardOf(await pocketRepository.getById(id)));
     await financialEventRepository.deleteByPocketId(id);
     return pocketRepository.delete(id);
   }

@@ -5,9 +5,10 @@ import { GENERAL_SPACE_KEY } from './savingsSpaces.js';
 /**
  * Balances from the ledger entries alone (one per movement already done, with its kind): no series, no statuses.
  * They must give the same as financialPosition.js and savingsSpaces.js do for the movements done.
- * An entry: { occurrence_date, kind, amount, is_external, pocket_id, target_pocket_id }
+ * An entry: { occurrence_date, paid_on (the day the money counts on; none = the occurrence date), kind, amount, is_external, pocket_id, target_pocket_id }
  */
-const monthOf = (entry) => String(entry.occurrence_date).substring(0, 7);
+const dueMonthOf = (entry) => String(entry.occurrence_date).substring(0, 7);
+const monthOf = (entry) => String(entry.paid_on || entry.occurrence_date).substring(0, 7);
 const spaceOf = (id) => (id ? String(id) : GENERAL_SPACE_KEY);
 
 // Effect of each kind on the available money and on the account
@@ -27,7 +28,7 @@ const availableEffect = (entry) => (
 );
 
 /**
- * Entries added up per month, kind and space: the same shape as an entry (dated on the 1st), so every function here
+ * Entries added up per month (the due one and the paid one), kind and space: the same shape as an entry (dated on the 1st), so every function here
  * takes either of them. Sums that end at zero are left out.
  */
 export function groupLedgerEntries(entries = []) {
@@ -35,7 +36,7 @@ export function groupLedgerEntries(entries = []) {
   entries.forEach((entry) => {
     const { kind } = entry;
     const row = {
-      occurrence_date: `${monthOf(entry)}-01`, kind, is_external: Boolean(entry.is_external),
+      occurrence_date: `${dueMonthOf(entry)}-01`, paid_on: `${monthOf(entry)}-01`, kind, is_external: Boolean(entry.is_external),
       pocket_id: entry.pocket_id || null, target_pocket_id: entry.target_pocket_id || null
     };
     const key = Object.values(row).join('|');
@@ -61,7 +62,7 @@ export function currentLedgerRows({ rows, events }, currentEvents, timelineTypes
 export function ledgerPosition(entries = [], { fromMonth = null, asOfMonth }) {
   const sumOf = (kind, isExternal = null) => entries
     .filter((entry) => entry.kind === kind && (isExternal === null || Boolean(entry.is_external) === isExternal))
-    .filter((entry) => (!fromMonth || monthOf(entry) >= fromMonth) && monthOf(entry) <= asOfMonth)
+    .filter((entry) => (!fromMonth || dueMonthOf(entry) >= fromMonth) && monthOf(entry) <= asOfMonth)
     .reduce((sum, entry) => sum + Number(entry.amount), 0);
   const income = sumOf(MovementKind.INCOME);
   const expensesFromAvailable = sumOf(MovementKind.EXPENSE);
@@ -101,7 +102,7 @@ export function ledgerMonths(entries = []) {
 /** Available money at the end of a month: initial value + movements done since `fromMonth` (null = from the beginning). */
 export function ledgerAvailable(entries = [], { initial = 0, fromMonth = null, upToMonth }) {
   return entries
-    .filter((entry) => (!fromMonth || monthOf(entry) >= fromMonth) && monthOf(entry) <= upToMonth)
+    .filter((entry) => (!fromMonth || dueMonthOf(entry) >= fromMonth) && monthOf(entry) <= upToMonth)
     .reduce((sum, entry) => sum + availableEffect(entry), Number(initial) || 0);
 }
 

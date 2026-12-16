@@ -55,13 +55,12 @@ export default function ReceiptModal({
 
   if (!isOpen) return null;
 
-  const handlePrint = () => {
+  // onPrint stores what is printed first; false = it could not be stored, so nothing is printed
+  const handlePrint = async () => {
+    if (onPrint && (await onPrint()) === false) return;
     if (iframeRef.current && iframeRef.current.contentWindow) {
       iframeRef.current.contentWindow.focus();
       iframeRef.current.contentWindow.print();
-    }
-    if (onPrint) {
-      onPrint();
     }
   };
 

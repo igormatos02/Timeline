@@ -7,6 +7,7 @@ import { loanContractRepository } from '../../infrastructure/database/supabase/S
 import { todoRepository } from '../../infrastructure/database/supabase/SupabaseTodoRepository.js';
 import { diaryRepository } from '../../infrastructure/database/supabase/SupabaseDiaryRepository.js';
 import { followupRepository } from '../../infrastructure/database/supabase/SupabaseFollowupRepository.js';
+import { closedMonthService } from './ClosedMonthService.js';
 import { financialEventService } from './FinancialEventService.js';
 import { projectEvents } from '../../domain/services/ProjectionEngine.js';
 import {
@@ -267,6 +268,10 @@ export class TimelineService {
   async updateTimeline(id, updates) {
     // Balance, wallet and savings keep their fixed palette: a color sent by the client is replaced by it
     const timeline = await timelineRepository.getById(id);
+    const initialValue = updates.initialValue ?? updates.initial_value;
+    if (initialValue !== undefined && Number(initialValue || 0) !== Number(timeline?.initialValue || 0)) {
+      await closedMonthService.assertNoClosedMonths(timeline?.timeboardId);
+    }
     const fixedColor = getFixedTimelineColor(updates.type || timeline?.type);
     return timelineRepository.update(id, fixedColor ? { ...updates, color: fixedColor } : updates);
   }
@@ -286,6 +291,8 @@ export class TimelineService {
       String(e.timeline_id) === String(id) ||
       String(e.timeline_origin_id) === String(id)
     );
+
+    await closedMonthService.assertClearable(timeline.timeboardId, timelineEvents);
 
     const eventIds = new Set();
     timelineEvents.forEach((e) => {
@@ -342,6 +349,7 @@ export class TimelineService {
     if (!timeline) throw new Error(t('backend.validation.timelineNotFound'));
 
     const events = await eventRepository.getAll({ timelineId });
+    await closedMonthService.assertClearable(timeline.timeboardId, events);
 
     // Statuses belong to the events being cleared: remove them too (by timeline and by event / series ids)
     const statusIds = [...new Set(events.flatMap((ev) => [ev.id, ev.eventId]).filter(Boolean).map(String))];

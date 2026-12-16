@@ -7,5 +7,8 @@ export const AuditAction = Object.freeze({
   REVERT_TO_PENDING: 'revert_to_pending',
   CANCEL: 'cancel',
   REACTIVATE: 'reactivate', // a cancelled movement is pending again
-  CORRECT: 'correct' // a movement already done gets the right data
+  CORRECT: 'correct', // a movement already done gets the right data
+  CHANGE_PAYMENT_DATE: 'change_payment_date', // a movement already done was paid on another day
+  CLOSE_MONTH: 'close_month', // the month and the ones before it are locked
+  REOPEN_MONTH: 'reopen_month'
 });

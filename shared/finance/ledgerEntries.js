@@ -1,5 +1,5 @@
 import { MovementKind } from '../enums/index.js';
-import { classifyMovement, isActiveMovement } from './movements.js';
+import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
 
 const text = (value) => (value ? String(value) : null);
 
@@ -15,6 +15,7 @@ export function ledgerEntriesFor(occurrences, timelineTypes = new Map()) {
     .filter(({ movement }) => movement.isEffective && !movement.isReference && movement.kind !== MovementKind.NON_FINANCIAL)
     .map(({ ev, movement }) => ({
       occurrence_date: String(ev.date).substring(0, 10),
+      paid_on: moneyDateOf(ev),
       timeboard_id: ev.timeboardId || ev.timeboard_id,
       timeline_id: text(ev.timelineId || ev.timelineOriginId),
       kind: movement.kind,

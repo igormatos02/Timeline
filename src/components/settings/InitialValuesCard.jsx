@@ -55,7 +55,7 @@ export default function InitialValuesCard({ timeboardId, timelines = [], pockets
       showToast(t('initialValues.saved'));
     } catch (err) {
       console.error('Error saving the initial values:', err);
-      showToast(t('initialValues.saveFailed'));
+      showToast(err.code === api.MONTH_CLOSED ? err.message : t('initialValues.saveFailed'), 'error');
     } finally {
       // Read again also after a failure: some of the values may be saved already
       try {

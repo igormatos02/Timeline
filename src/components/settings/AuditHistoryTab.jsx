@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync } from 'lucide-react';
+import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync, CalendarClock, Lock, LockOpen } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { AuditAction, EventPeriodicity, TimelineColor } from '../../enums/index.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
@@ -15,7 +15,10 @@ const ACTION_STYLE = {
   [AuditAction.REACTIVATE]: { icon: RotateCcw, color: TimelineColor.SUCCESS },
   [AuditAction.REVERT_TO_PENDING]: { icon: Undo2, color: TimelineColor.WARNING },
   [AuditAction.CANCEL]: { icon: Ban, color: TimelineColor.SLATE },
-  [AuditAction.CORRECT]: { icon: Wrench, color: TimelineColor.PRIMARY }
+  [AuditAction.CORRECT]: { icon: Wrench, color: TimelineColor.PRIMARY },
+  [AuditAction.CHANGE_PAYMENT_DATE]: { icon: CalendarClock, color: TimelineColor.PRIMARY },
+  [AuditAction.CLOSE_MONTH]: { icon: Lock, color: TimelineColor.PRIMARY },
+  [AuditAction.REOPEN_MONTH]: { icon: LockOpen, color: TimelineColor.WARNING }
 };
 
 const PERIODICITY_LABEL = {
@@ -30,6 +33,7 @@ const PERIODICITY_LABEL = {
 const VALUE_FIELDS = {
   amount: (value) => formatCurrency(Math.abs(Number(value || 0))),
   date: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),
+  paymentDate: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),
   seriesEnd: (value) => (value ? format(parseISO(`${value}-01`), 'MM/yyyy') : ''),
   periodicity: (value, t) => t(PERIODICITY_LABEL[value] || PERIODICITY_LABEL[EventPeriodicity.MONTHLY]),
   title: String,

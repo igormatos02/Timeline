@@ -4,7 +4,7 @@ import { createContext, useContext } from 'react';
  * Actions available to event cards without prop drilling through every timeline view.
  * - saveReceiptDate(event, 'yyyy-MM-dd'): stores the payment date of a paid / received occurrence
  * - saveReceiptNumber(event, number): stores the receipt number of an occurrence -> { ok } | { error }
- * - getProposedReceiptNumber(event): next sequential receipt number of the event's timeline
+ * - getProposedReceiptNumber(event): promise of the next free receipt number of the event's series
  * - addEventNote(event, text) / deleteEventNote(event, noteId): comments of that occurrence (year / month)
  * - correctEvent(event): "Correct" an effective movement (pre-filled form; changed in place, with a reason)
  * - duplicateEvent(event): opens a pre-filled form to repeat a one-time movement in another month

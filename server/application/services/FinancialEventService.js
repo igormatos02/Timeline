@@ -48,6 +48,7 @@ import { needsAccountingStart } from '../../../shared/finance/accountingStart.js
 import { isLockableMovement, changedLockedFields } from '../../../shared/finance/corrections.js';
 import { auditService } from './AuditService.js';
 import { receiptCodeRepository } from '../../infrastructure/database/supabase/SupabaseReceiptCodeRepository.js';
+import { receiptNumberService } from './ReceiptNumberService.js';
 import { recordedMovementService } from './RecordedMovementService.js';
 
 const t = createT('en');
@@ -653,6 +654,25 @@ export class FinancialEventService {
       throw error;
     }
     return { action: AuditAction.REVERT_TO_PENDING, previousStatus: currentStatus };
+  }
+
+  // Another payment day for what is already paid: the money may count in another month
+  async _recordPaymentDateAudit(targetEvent, targetDate, { receiptDate, receipt_date, actor = null, reason = '' }) {
+    const to = String(receiptDate || receipt_date || '').substring(0, 10);
+    if (!to || !isLockableMovement(targetEvent)) return;
+    const { occurrence, seriesId } = await recordedMovementService.load(targetEvent.id, targetDate);
+    const from = String(occurrence.receiptDate || targetDate).substring(0, 10);
+    if (!isPositiveStatus(occurrence.status) || from === to) return;
+    const cleanReason = String(reason || '').trim();
+    await auditService.record({
+      actor,
+      required: true,
+      timeboardId: targetEvent.timeboardId || targetEvent.timeboard_id,
+      action: AuditAction.CHANGE_PAYMENT_DATE,
+      event: { ...occurrence, eventId: seriesId },
+      occurrenceDate: targetDate,
+      details: { changes: [{ field: 'paymentDate', from, to }], ...(cleanReason && { reason: cleanReason }) }
+    });
   }
 
   async _recordStatusAudit(audit, { actor, targetEvent, targetDate, newStatus }) {
@@ -1271,7 +1291,7 @@ export class FinancialEventService {
     return saved;
   }
 
-  async toggleEventPayment(id, explicitStatus = null, actor = null) {
+  async toggleEventPayment(id, explicitStatus = null, actor = null, { receiptDate } = {}) {
     const rootId = String(id).includes('_') ? String(id).split('_')[0] : id;
     const dateSuffix = String(id).includes('_') ? String(id).split('_')[1] : null;
 
@@ -1329,7 +1349,8 @@ export class FinancialEventService {
     await this._syncStatus(targetDate, targetEventId, toggled.status, {
       timelineId: targetEvent.timelineId || targetEvent.timeline_id,
       timeboardId: targetEvent.timeboardId || targetEvent.timeboard_id,
-      aliases: [targetEvent.id, rootId]
+      aliases: [targetEvent.id, rootId],
+      receiptDate
     });
 
     if (targetEvent.id && !String(id).includes('_')) {
@@ -1343,7 +1364,7 @@ export class FinancialEventService {
       }
     }
 
-    return { ...targetEvent, id, date: targetDate, ...toggled };
+    return { ...targetEvent, id, date: targetDate, ...toggled, ...(receiptDate ? { receiptDate } : {}) };
   }
 
   // Adds a comment to one occurrence (year / month) of an event; other months are not affected
@@ -1407,17 +1428,10 @@ export class FinancialEventService {
       targetEvent, rootId, targetDate, newStatus: options.status, actor: options.actor || null, reason: options.reason || null
     });
 
-    // Manual receipt number: it must not be used by another receipt of the same timeline
+    // Manual receipt number: it must not be used by another receipt of the same series
     const requestedReceiptNumber = options.contYear !== undefined ? options.contYear : options.cont_year;
     if (options.checkReceiptNumber && requestedReceiptNumber) {
-      const timelineId = options.timelineId || targetEvent.timelineId || targetEvent.timeline_id;
-      const ownIds = new Set([targetEventId, targetEvent.id, rootId].filter(Boolean).map(String));
-      const [year, month] = String(targetDate || '').substring(0, 7).split('-').map(Number);
-      const rows = await financialEventStatusRepository.getAll({ ...(timelineId && { timelineId }), contYear: requestedReceiptNumber });
-      const taken = rows.some((r) => (
-        Number(r.cont_year) === Number(requestedReceiptNumber) &&
-        !(ownIds.has(String(r.event_id)) && Number(r.year) === year && Number(r.month) === month)
-      ));
+      const taken = await receiptNumberService.isTaken(targetEvent, requestedReceiptNumber, { ids: [targetEventId, targetEvent.id, rootId], date: targetDate });
       if (taken) {
         const error = new Error(`Receipt number ${requestedReceiptNumber} is already used`);
         error.code = 'RECEIPT_NUMBER_TAKEN';
@@ -1428,10 +1442,12 @@ export class FinancialEventService {
     const isReactivating = options.reason === StatusChangeReason.REACTIVATE && !isPositiveStatus(effectiveStatus) && !isCancelledStatus(effectiveStatus);
     if (isReactivating) await recordedMovementService.assertCanReactivate(targetEventId, String(targetDate).substring(0, 10));
     await this._recordStatusAudit(statusAudit, { actor: options.actor || null, targetEvent, targetDate, newStatus: effectiveStatus });
+    if (isPositiveStatus(effectiveStatus)) await this._recordPaymentDateAudit(targetEvent, targetDate, options);
     await this._syncStatus(targetDate, targetEventId, effectiveStatus, {
       isReactivating,
       aliases: isReactivating ? [targetEvent.id, rootId] : undefined,
-      timelineId: options.timelineId || targetEvent.timelineId || targetEvent.timeline_id,
+      // The event's own timeline: the app may send the one it has open (the balance)
+      timelineId: targetEvent.timelineId || targetEvent.timeline_id || options.timelineId,
       timeboardId: options.timeboardId || targetEvent.timeboardId || targetEvent.timeboard_id,
       contYear: options.contYear !== undefined ? options.contYear : options.cont_year,
       cont_year: options.cont_year !== undefined ? options.cont_year : options.contYear,

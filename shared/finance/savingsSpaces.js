@@ -1,5 +1,5 @@
 import { InvestmentEventCategory, MovementKind, isPocketTransferEvent } from '../enums/index.js';
-import { classifyMovement, isActiveMovement } from './movements.js';
+import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
 
 // Key of the account's General space (movements without a pocket)
 export const GENERAL_SPACE_KEY = 'general';
@@ -67,8 +67,9 @@ export function computeSpaceBalances({
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
     if (excludeEventId && (ev.id === excludeEventId || ev.eventId === excludeEventId)) return;
-    if (upToMonth && ev.date.substring(0, 7) > upToMonth) return;
-    if (upToDate && ev.date > upToDate) return;
+    const day = moneyDateOf(ev);
+    if (upToMonth && day.substring(0, 7) > upToMonth) return;
+    if (upToDate && day > upToDate) return;
     const movement = classifyMovement(ev, timelineTypeMap);
     if (movement.isReference) return;
     if (side === 'realized' && !movement.isEffective) return;

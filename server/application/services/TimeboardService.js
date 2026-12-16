@@ -13,6 +13,8 @@ import { getAppUrl } from '../../../shared/config/appConfig.js';
 import { productOfTimeboardType } from '../../../shared/config/products.js';
 import { TimeboardType, TimelineType, TimelineColor, TimelineStatus, EventPeriodicity, InvitationStatus, PersonRole, PersonType, PersonCategory, personCategoryOf, isMemberRole, roleRank, getFixedTimelineColor } from '../../../shared/enums/index.js';
 import { generateInviteCode, normalizeInviteCode, formatInviteCode, maskEmail, INVITE_CODE_TTL_DAYS } from '../../infrastructure/security/inviteCode.js';
+import { accountingStartMonthOf } from '../../../shared/finance/accountingStart.js';
+import { closedMonthService } from './ClosedMonthService.js';
 import { createT } from '../../../shared/i18n/index.js';
 
 const t = createT('en');
@@ -486,6 +488,10 @@ export class TimeboardService {
   async updateTimeboard(id, updates) {
     // Licenses are not timeboard fields: never taken from the app
     const { plan: _plan, planExpiresAt: _planExpiresAt, plan_expires_at: _planExpiresAtRow, ...allowed } = updates || {};
+    const computeFrom = allowed.computeFrom ?? allowed.compute_from;
+    if (computeFrom !== undefined && accountingStartMonthOf({ computeFrom }) !== accountingStartMonthOf(await timeboardRepository.getById(id))) {
+      await closedMonthService.assertNoClosedMonths(id);
+    }
     return timeboardRepository.update(id, allowed);
   }
 

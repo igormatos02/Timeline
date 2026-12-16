@@ -7,7 +7,7 @@ import { userRepository } from '../../infrastructure/database/supabase/SupabaseU
  * `required`: the entry is written before the action and a failure stops it (nothing changes without a trace).
  */
 export class AuditService {
-  async record({ actor = null, timeboardId, action, event = null, occurrenceDate = null, details = null, snapshot = null, required = false }) {
+  async record({ actor = null, timeboardId, action, event = null, entityName = null, occurrenceDate = null, details = null, snapshot = null, required = false }) {
     try {
       let userName = actor?.name || null;
       if (!userName && actor?.userId) {
@@ -22,7 +22,7 @@ export class AuditService {
         action,
         entityType: 'event',
         entityId: event?.eventId || event?.id || null,
-        entityName: event?.name || event?.title || null,
+        entityName: event?.name || event?.title || entityName,
         occurrenceDate: occurrenceDate ? String(occurrenceDate).substring(0, 10) : null,
         amount: event ? Math.abs(Number(event.amount ?? event.installmentAmount ?? 0)) : null,
         details,

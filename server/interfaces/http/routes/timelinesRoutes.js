@@ -25,7 +25,7 @@ timelinesRouter.get('/', async (req, res) => {
     res.json(timelines);
   } catch (err) {
     console.error('Error fetching timelines:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -36,7 +36,7 @@ timelinesRouter.get('/:id', async (req, res) => {
     if (!timeline) return res.status(404).json({ error: t('backend.validation.timelineNotFound') });
     res.json(timeline);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -46,7 +46,7 @@ timelinesRouter.post('/', requireCapability(Capability.MANAGE), async (req, res)
     const newTimeline = await timelineService.createTimeline(req.body);
     res.status(201).json(newTimeline);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -57,7 +57,7 @@ timelinesRouter.put('/:id', requireCapability(Capability.MANAGE), async (req, re
     if (!updated) return res.status(404).json({ error: t('backend.validation.timelineNotFound') });
     res.json(updated);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -67,7 +67,7 @@ timelinesRouter.delete('/:id', requireCapability(Capability.MANAGE), async (req,
     const deleted = await timelineService.deleteTimeline(req.params.id);
     res.json({ success: deleted });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -77,6 +77,6 @@ timelinesRouter.post('/:id/reset', requireCapability(Capability.MANAGE), async (
     const reset = await timelineService.resetTimeline(req.params.id);
     res.json({ success: reset });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });

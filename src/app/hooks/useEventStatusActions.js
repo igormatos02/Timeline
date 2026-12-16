@@ -132,7 +132,14 @@ export function useEventStatusActions({
 
     // 3. Persist to backend asynchronously in the background
     try {
-      await api.toggleEventPayment(installmentId, finalTargetStatus);
+      const saved = await api.toggleEventPayment(installmentId, finalTargetStatus);
+      // The day the money counted on (today when the month of the entry is closed) and the number of the receipt
+      if (saved?.receiptDate || saved?.contYear) {
+        const details = { receiptDate: saved.receiptDate, ...(saved.contYear && { contYear: saved.contYear, cont_year: saved.contYear }) };
+        const patch = (ev) => (ev.id === installmentId ? { ...ev, ...details } : ev);
+        setRawEvents((prev) => prev.map(patch));
+        setTimelines((prev) => prev.map((tl) => ((tl.events || []).some((ev) => ev.id === installmentId) ? { ...tl, events: tl.events.map(patch) } : tl)));
+      }
     } catch (err) {
       console.error('Error toggling payment status:', err);
       // Rollback, and say why (e.g. no permission, effective movement locked)
@@ -201,7 +208,8 @@ export function useEventStatusActions({
       await refreshTimelines();
     } catch (err) {
       console.error('Error paying up to here:', err);
-      showToast(t('toast.payUpToError'), 'error');
+      showToast(err.code === api.MONTH_CLOSED ? err.message : t('toast.payUpToError'), 'error');
+      refreshTimelines();
     } finally {
       setIsUpdatingInstallments(false);
     }

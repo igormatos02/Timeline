@@ -19,6 +19,7 @@ export class Timeboard {
     tenant = null,
     currency = 'EUR',
     computeFrom = null,
+    closedUntil = null,
     compute_from = null,
     printTemplate = null,
     print_template = null,
@@ -43,6 +44,7 @@ export class Timeboard {
     this.currency = currency;
     this.computeFrom = computeFrom || compute_from || null;
     this.compute_from = this.computeFrom;
+    this.closedUntil = closedUntil || null;
     this.printTemplate = printTemplate ?? print_template ?? null;
     this.print_template = this.printTemplate;
     this.headerDefaultState = Object.values(HeaderDefaultState).includes(headerDefaultState) ? headerDefaultState : HeaderDefaultState.COLLAPSED;

@@ -1,6 +1,7 @@
 import { recordedMovementService } from './RecordedMovementService.js';
 import { financialEventService } from './FinancialEventService.js';
 import { ledgerService } from './LedgerService.js';
+import { closedMonthService } from './ClosedMonthService.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { TimeboardType } from '../../../shared/enums/index.js';
 
@@ -37,20 +38,24 @@ export class EventService {
 
   async createEvent(eventData) {
     const service = await this.getServiceForTimeboard(eventData.timeboardId);
+    await closedMonthService.assertCreate(eventData);
     return withLedger(() => service.createEvent(eventData));
   }
 
   async updateEvent(id, updates, context = {}) {
     const service = await this.getServiceForTimeboard(updates.timeboardId);
+    await closedMonthService.assertUpdate(id, updates);
     return withLedger(() => service.updateEvent(id, updates, context));
   }
 
   async toggleEventPayment(id, explicitStatus = null, actor = null) {
-    return withLedger(() => financialEventService.toggleEventPayment(id, explicitStatus, actor));
+    const receiptDate = await closedMonthService.paymentDay(id, { status: explicitStatus });
+    return withLedger(() => financialEventService.toggleEventPayment(id, explicitStatus, actor, { receiptDate }));
   }
 
   async setEventStatus(id, options = {}) {
-    return withLedger(() => financialEventService.setEventStatus(id, options));
+    const receiptDate = await closedMonthService.paymentDay(id, options);
+    return withLedger(() => financialEventService.setEventStatus(id, { ...options, receiptDate }));
   }
 
   async addEventNote(id, options = {}) {
@@ -62,10 +67,12 @@ export class EventService {
   }
 
   async deleteEvent(id, options = {}) {
+    await closedMonthService.assertDelete(id, options);
     return withLedger(() => financialEventService.deleteEvent(id, options));
   }
 
   async correctEvent(id, options = {}) {
+    await closedMonthService.assertCorrect(id, options);
     return withLedger(() => recordedMovementService.correct(id, options));
   }
 
@@ -74,6 +81,7 @@ export class EventService {
   }
 
   async payUpTo(payload) {
+    await closedMonthService.assertPayUpTo(payload);
     return withLedger(() => financialEventService.payUpTo(payload));
   }
 }

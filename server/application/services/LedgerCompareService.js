@@ -72,7 +72,7 @@ export class LedgerCompareService {
     // Months with something done on either side, and the current one
     const movements = events.filter((ev) => !WITHOUT_MONEY.has(ev?.eventType) || Number(ev.amount || 0) !== 0);
     const done = ledgerEntriesFor(movements, timelineTypeMap);
-    const months = [...new Set([...done.map((entry) => entry.occurrence_date.substring(0, 7)), ...bookMonths.keys(), thisMonth])].sort();
+    const months = [...new Set([...done.map((entry) => entry.paid_on.substring(0, 7)), ...bookMonths.keys(), thisMonth])].sort();
     let current = null;
     months.forEach((month) => {
       const flows = appMonths.get(month)?.realized || {};

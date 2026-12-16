@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { buildReceiptHtml, computeNextReceiptNumber, computeReceiptNumber } from '../../utils/receiptGenerator.js';
+import { buildReceiptHtml } from '../../utils/receiptGenerator.js';
 import * as api from '../../services/api.js';
 import { format } from 'date-fns';
 import { ReceiptPart, TimeboardType } from '../../enums/index.js';
@@ -29,72 +29,66 @@ export function useTimelineReceipts({
     return (timelines || []).find((tl) => String(tl.id) === String(ownTimelineId)) || timeline;
   }, [timelines, timeline]);
 
-  // Advances the receipt counter (cont_year) of the given timeline after the receipt number was used
-  const advanceReceiptCounter = useCallback(async (receiptTimelineId, usedNumber) => {
-    if (!receiptTimelineId || !usedNumber) return;
-    const nextReceiptNumber = computeNextReceiptNumber(usedNumber);
-    // Keep the in-memory timelines in sync so the next receipt proposes the right number
-    [timeline, ...(timelines || [])].forEach((tl) => {
-      if (tl && String(tl.id) === String(receiptTimelineId)) {
-        tl.contYear = nextReceiptNumber;
-        tl.cont_year = nextReceiptNumber;
-      }
-    });
-    try {
-      await api.updateTimeline(receiptTimelineId, {
-        contYear: nextReceiptNumber,
-        cont_year: nextReceiptNumber
-      });
-    } catch (err) {
-      console.error('Error updating timeline cont_year after receipt:', err);
-    }
-  }, [timeline, timelines]);
+  // The open receipt written again with another number
+  const withReceiptNumber = useCallback((data, receiptNumber) => ({
+    ...data,
+    receiptNumber,
+    htmlContent: buildReceiptHtml({
+      event: data.targetEvent,
+      timeboard: activeTimeboard,
+      timeline: resolveReceiptTimeline(data.targetEvent),
+      receiptNumber,
+      currentUser,
+      obligationPerson: data.targetPerson,
+      persons,
+      language,
+      t,
+      paymentDate: data.receiptDate,
+      receiptCode: data.receiptCode,
+      parts: data.parts,
+      verifyUrl: data.verifyUrl
+    })
+  }), [activeTimeboard, currentUser, persons, language, t, resolveReceiptTimeline]);
 
+  // A payment day that moves money of a closed month needs the reason, which is written on the card
+  const failureText = useCallback((err) => (
+    err.code === 'CLOSED_DATE_REASON' ? t('monthLock.dateOnCard') : t('common.updateFailed', { message: err.message || '' })
+  ), [t]);
+
+  // Before printing: the number (and the payment date) written on the receipt is stored, so that no other receipt gets
+  // it. Returns false when the receipt must not be printed: it was not stored, or its number was taken meanwhile.
   const handleReceiptPrint = useCallback(async () => {
-    if (!receiptModalData || !receiptModalData.receiptNumber || !receiptModalData.timelineId) return;
-    const { receiptNumber, timelineId, targetEvent, receiptDate } = receiptModalData;
-
-    // Se o evento já possuía cont_year, não avança o contador da timeline
-    const hadEventContYear = Boolean(
-      (targetEvent?.contYear && targetEvent.contYear > 0) ||
-      (targetEvent?.cont_year && targetEvent.cont_year > 0)
-    );
-
-    // Salvar o receiptNumber no status do evento na tabela financial_event_status
-    if (targetEvent?.id) {
-      targetEvent.contYear = receiptNumber;
-      targetEvent.cont_year = receiptNumber;
-      if (receiptDate) targetEvent.receiptDate = receiptDate;
-      // Show the receipt number / payment date on the card right away
-      onPatchEventLocal?.(targetEvent.id, {
+    const { receiptNumber, timelineId, targetEvent, receiptDate } = receiptModalData || {};
+    if (!receiptNumber || !timelineId || !targetEvent?.id) return true;
+    const isStored = Number(targetEvent.cont_year ?? targetEvent.contYear) === Number(receiptNumber);
+    if (isStored && (!receiptDate || receiptDate === targetEvent.receiptDate)) return true;
+    try {
+      await api.setEventStatus(targetEvent.id, {
+        date: targetEvent.date,
+        status: targetEvent.status,
         contYear: receiptNumber,
         cont_year: receiptNumber,
-        ...(receiptDate ? { receiptDate } : {})
+        checkReceiptNumber: true,
+        ...(receiptDate ? { receiptDate } : {}),
+        timelineId: targetEvent.timelineId || timelineId,
+        timeboardId: activeTimeboard?.id
       });
-      try {
-        await api.setEventStatus(targetEvent.id, {
-          date: targetEvent.date,
-          status: targetEvent.status,
-          contYear: receiptNumber,
-          cont_year: receiptNumber,
-          // The printed receipt carries this payment date: keep it stored
-          ...(receiptDate ? { receiptDate } : {}),
-          timelineId: targetEvent.timelineId || timelineId,
-          timeboardId: activeTimeboard?.id
-        });
-      } catch (err) {
-        console.error('Error saving cont_year in event status:', err);
+    } catch (err) {
+      if (err.code !== 'RECEIPT_NUMBER_TAKEN' || isStored) {
+        showToast(failureText(err), 'error');
+        return false;
       }
+      const number = await api.fetchReceiptNumber(targetEvent.id).catch(() => null);
+      if (number) setReceiptModalData((prev) => (prev ? withReceiptNumber(prev, number) : prev));
+      showToast(t('receipt.numberTaken', { number: receiptNumber }), 'error');
+      return false;
     }
-
-    // Se o evento ainda NÃO tinha cont_year próprio, incrementa o contador da timeline do recibo
-    if (!hadEventContYear) {
-      await advanceReceiptCounter(timelineId, receiptNumber);
-    }
-
-    // The number is now stored on the occurrence: later changes never advance the counter
-    setReceiptModalData((prev) => (prev ? { ...prev, proposedReceiptNumber: null } : prev));
-  }, [receiptModalData, activeTimeboard, onPatchEventLocal, advanceReceiptCounter]);
+    const stored = { contYear: receiptNumber, cont_year: receiptNumber, ...(receiptDate ? { receiptDate } : {}) };
+    Object.assign(targetEvent, stored);
+    // Show the receipt number / payment date on the card right away
+    onPatchEventLocal?.(targetEvent.id, stored);
+    return true;
+  }, [receiptModalData, activeTimeboard, onPatchEventLocal, showToast, t, withReceiptNumber, failureText]);
 
   // "Enviar por email" (condominium fees): the receipt number is kept like when printing, then the server e-mails
   // the receipt link (now, or tomorrow when today's e-mail budget is used up)
@@ -102,7 +96,7 @@ export function useTimelineReceipts({
     const { targetEvent, targetPerson } = receiptModalData || {};
     if (!targetEvent?.id || !targetPerson?.id) return false;
     try {
-      await handleReceiptPrint();
+      if (!(await handleReceiptPrint())) return false;
       const result = await api.sendReceiptEmail(targetEvent.id, { date: targetEvent.date, personId: targetPerson.id, email });
       showToast(t(result?.sent ? 'receipt.sendEmailSent' : 'receipt.sendEmailQueued', { email }), 'success');
       return true;
@@ -147,9 +141,7 @@ export function useTimelineReceipts({
           htmlContent: html,
           receiptNumber,
           receiptCode: result.code,
-          verifyUrl: result.verifyUrl,
-          // Numbered by the server: printing no longer advances the counter
-          proposedReceiptNumber: result.receiptNumber ? null : prev.proposedReceiptNumber
+          verifyUrl: result.verifyUrl
         };
       });
     } catch (err) {
@@ -160,11 +152,11 @@ export function useTimelineReceipts({
   const handleOpenReceipt = useCallback((targetEvent, targetPerson) => {
     setGeneratingLabelKey('receipt.generatingReceipt');
     setIsGeneratingReceipt(true);
-    setTimeout(() => {
+    setTimeout(async () => {
       try {
         const receiptTimeline = resolveReceiptTimeline(targetEvent);
-        const receiptNumber = computeReceiptNumber(receiptTimeline, targetEvent);
-        const hasStoredNumber = Number(targetEvent?.cont_year ?? targetEvent?.contYear) > 0;
+        // The stored number, or the next free one of its series (worked out by the server)
+        const receiptNumber = Number(targetEvent?.cont_year ?? targetEvent?.contYear) || await api.fetchReceiptNumber(targetEvent.id);
         // Saved payment date of this occurrence (receipt_date), or the event date by default
         const receiptDate = targetEvent?.receiptDate || targetEvent?.date || format(new Date(), 'yyyy-MM-dd');
         const html = buildReceiptHtml({
@@ -191,14 +183,13 @@ export function useTimelineReceipts({
           // The receipt number can be changed at any time
           canEditReceiptNumber: true,
           // Receipt and stub by default; only the stub prints the administration's archive copy
-          parts: ReceiptPart.BOTH,
-          // Automatic proposal (timeline counter): saving it advances the counter, a custom number does not
-          proposedReceiptNumber: hasStoredNumber ? null : receiptNumber
+          parts: ReceiptPart.BOTH
         });
         // Condominiums: the receipt's code (QR + verification) and the number the server already gave it
         if (isCondominium && targetEvent?.id) loadReceiptCode(targetEvent, targetPerson);
       } catch (err) {
         console.error('Error generating receipt HTML:', err);
+        showToast(t('receipt.openFailed'), 'error');
       } finally {
         setIsGeneratingReceipt(false);
       }
@@ -268,11 +259,11 @@ export function useTimelineReceipts({
       onPatchEventLocal?.(targetEvent.id, { receiptDate: nextDate });
       setReceiptModalData((prev) => (prev ? { ...prev, receiptDate: nextDate } : prev));
     } catch (err) {
-      console.error('Error saving receipt date:', err);
+      showToast(failureText(err), 'error');
     }
-  }, [receiptModalData, timeline, activeTimeboard, onPatchEventLocal]);
+  }, [receiptModalData, timeline, activeTimeboard, onPatchEventLocal, showToast, failureText]);
 
-  // Receipt number changed in the receipt modal (at any time): stored on the event status; only the sequential proposal advances the counter.
+  // Receipt number changed in the receipt modal (at any time): stored on the event status; the server moves the counter.
   // Returns { error } with a translated message when it cannot be saved (e.g. number already used).
   const handleSaveReceiptNumber = useCallback(async (rawNumber) => {
     const targetEvent = receiptModalData?.targetEvent;
@@ -302,59 +293,42 @@ export function useTimelineReceipts({
     targetEvent.contYear = number;
     targetEvent.cont_year = number;
     onPatchEventLocal?.(targetEvent.id, { contYear: number, cont_year: number });
-    // Keeping the automatic number uses the timeline counter: advance it (a custom number does not)
-    if (receiptModalData.proposedReceiptNumber && Number(receiptModalData.proposedReceiptNumber) === number) {
-      await advanceReceiptCounter(receiptModalData.timelineId, number);
-    }
-    setReceiptModalData((prev) => {
-      if (!prev) return prev;
-      const html = buildReceiptHtml({
-        event: prev.targetEvent,
-        timeboard: activeTimeboard,
-        timeline,
-        receiptNumber: number,
-        currentUser,
-        obligationPerson: prev.targetPerson,
-        persons,
-        language,
-        t,
-        paymentDate: prev.receiptDate,
-        receiptCode: prev.receiptCode,
-        parts: prev.parts,
-        verifyUrl: prev.verifyUrl
-      });
-      return { ...prev, receiptNumber: number, htmlContent: html, proposedReceiptNumber: null };
-    });
+    setReceiptModalData((prev) => (prev ? withReceiptNumber(prev, number) : prev));
     return { ok: true };
-  }, [receiptModalData, timeline, activeTimeboard, currentUser, persons, language, t, onPatchEventLocal, advanceReceiptCounter]);
+  }, [receiptModalData, timeline, activeTimeboard, t, onPatchEventLocal, withReceiptNumber]);
 
-  // Payment date changed directly on the event card (ticket): store it and refresh the card at once
-  const saveReceiptDate = useCallback(async (targetEvent, nextDate) => {
+  // Payment date changed directly on the event card (ticket): store it and refresh the card at once. `reason`: needed
+  // when it moves money of a closed month
+  const saveReceiptDate = useCallback(async (targetEvent, nextDate, reason = '') => {
     if (!targetEvent?.id || !nextDate) return false;
     try {
       await api.setEventStatus(targetEvent.id, {
         date: targetEvent.date,
         status: targetEvent.status,
         receiptDate: nextDate,
+        ...(reason && { reason }),
         timelineId: targetEvent.timelineOriginId || targetEvent.timelineId || timeline?.id,
         timeboardId: activeTimeboard?.id
       });
       onPatchEventLocal?.(targetEvent.id, { receiptDate: nextDate });
       return true;
     } catch (err) {
-      console.error('Error saving receipt date from the card:', err);
+      showToast(t('common.updateFailed', { message: err.message || '' }), 'error');
       return false;
     }
-  }, [timeline, activeTimeboard, onPatchEventLocal]);
+  }, [timeline, activeTimeboard, onPatchEventLocal, showToast, t]);
 
-  // Next sequential receipt number proposed for an event without a stored one (its own timeline counter)
+  // Next free receipt number for an event without a stored one, in its own series; null when it could not be read
   const getProposedReceiptNumber = useCallback(
-    (targetEvent) => computeReceiptNumber(resolveReceiptTimeline(targetEvent), targetEvent),
-    [resolveReceiptTimeline]
+    (targetEvent) => api.fetchReceiptNumber(targetEvent.id).catch((err) => {
+      console.error('Error reading the next receipt number:', err);
+      return null;
+    }),
+    []
   );
 
   // Receipt number added directly on the event card (ticket). Same rules as the receipt modal:
-  // must be unique in the timeline, and only the proposed sequential number advances the counter.
+  // it must be unique in its series (the server moves the counter).
   // Returns { ok } or { error } with a translated message.
   const saveReceiptNumber = useCallback(async (targetEvent, rawNumber) => {
     const number = Number(rawNumber);
@@ -362,9 +336,6 @@ export function useTimelineReceipts({
       return { error: t('receipt.numberInvalid') };
     }
     const receiptTimeline = resolveReceiptTimeline(targetEvent);
-    // Only the first number of an occurrence can be the timeline's sequential proposal (which advances the counter)
-    const hadStoredNumber = Number(targetEvent.cont_year ?? targetEvent.contYear) > 0;
-    const proposedNumber = hadStoredNumber ? null : Number(computeReceiptNumber(receiptTimeline, targetEvent));
     try {
       await api.setEventStatus(targetEvent.id, {
         date: targetEvent.date,
@@ -384,11 +355,8 @@ export function useTimelineReceipts({
       };
     }
     onPatchEventLocal?.(targetEvent.id, { contYear: number, cont_year: number });
-    if (proposedNumber === number) {
-      await advanceReceiptCounter(receiptTimeline?.id, number);
-    }
     return { ok: true };
-  }, [t, resolveReceiptTimeline, timeline, activeTimeboard, onPatchEventLocal, advanceReceiptCounter]);
+  }, [t, resolveReceiptTimeline, timeline, activeTimeboard, onPatchEventLocal]);
 
   // Comments of one occurrence (year / month): stored in financial_event_notes, not on the event itself
   const addEventNote = useCallback(async (targetEvent, content) => {

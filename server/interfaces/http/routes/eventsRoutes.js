@@ -5,6 +5,7 @@ import { ledgerReadService } from '../../../application/services/LedgerReadServi
 import { meService } from '../../../application/services/MeService.js';
 import { condoNotificationService } from '../../../application/services/CondoNotificationService.js';
 import { receiptCodeService } from '../../../application/services/ReceiptCodeService.js';
+import { receiptNumberService } from '../../../application/services/ReceiptNumberService.js';
 import { PersonRole } from '../../../../shared/enums/index.js';
 import { withinFutureHorizon } from '../../../../shared/finance/futureHorizon.js';
 import { requireCapability, actorOf } from '../middleware/requireCapability.js';
@@ -44,7 +45,7 @@ eventsRouter.get('/', async (req, res) => {
     }
     res.json(events);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -65,7 +66,7 @@ eventsRouter.get('/:id', async (req, res) => {
     }
     res.json(event);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -85,7 +86,7 @@ eventsRouter.post('/pay-up-to', requireCapability(Capability.CHANGE_STATUS), asy
     const result = await eventService.payUpTo(req.body);
     res.json(result);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -96,7 +97,7 @@ eventsRouter.put('/:id', requireCapability(Capability.EDIT), async (req, res) =>
     res.json(updated);
   } catch (err) {
     // `key` / `params`: the message in the language of the screen
-    res.status(400).json({ error: err.message, code: err.code, key: err.key, params: err.params });
+    res.status(err.status || 400).json({ error: err.message, code: err.code, key: err.key, params: err.params });
   }
 });
 
@@ -107,11 +108,12 @@ eventsRouter.post('/:id/toggle-payment', requireCapability(Capability.CHANGE_STA
     const updated = await eventService.toggleEventPayment(req.params.id, req.body?.status, actorOf(req));
     // Condominiums: a received obligation gets its receipt code and number (a reverted one loses the code), and the
     // owner its receipt (when the condominium turned it on)
-    await receiptCodeService.onStatusChanged({ id: req.params.id, date: updated?.date, status: updated?.status });
+    const receipt = await receiptCodeService.onStatusChanged({ id: req.params.id, date: updated?.date, status: updated?.status });
     await condoNotificationService.onFeeStatusChanged({ id: req.params.id, date: updated?.date, status: updated?.status });
-    res.json(updated);
+    // The number given to the receipt, so that the card shows it at once
+    res.json(receipt?.receiptNumber ? { ...updated, contYear: receipt.receiptNumber, cont_year: receipt.receiptNumber } : updated);
   } catch (err) {
-    res.status(err.code === 'EVENT_LOCKED' ? 409 : 400).json({ error: err.message, code: err.code });
+    res.status(err.status || (err.code === 'EVENT_LOCKED' ? 409 : 400)).json({ error: err.message, code: err.code });
   }
 });
 
@@ -122,7 +124,7 @@ eventsRouter.post('/:id/notes', requireCapability(Capability.NOTE), async (req, 
     const note = await eventService.addEventNote(req.params.id, { date, content, timelineId, timeboardId, authorId, authorName });
     res.status(201).json(note);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -132,7 +134,7 @@ eventsRouter.delete('/notes/:noteId', requireCapability(Capability.NOTE), async 
     await eventService.deleteEventNote(req.params.noteId);
     res.status(204).end();
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -141,6 +143,8 @@ eventsRouter.post('/:id/status', requireCapability(Capability.CHANGE_STATUS), as
   try {
     const { date, status, contYear, cont_year, receiptDate, receipt_date, timelineId, timeboardId, checkReceiptNumber, reason } = req.body;
     if (deniesStatusChange(req, status)) return noPermission(res);
+    const receiptNumber = Number(contYear ?? cont_year) || null;
+    const expectedNumber = receiptNumber ? await receiptNumberService.next(req.params.id) : null;
     const result = await eventService.setEventStatus(req.params.id, {
       actor: actorOf(req),
       reason,
@@ -153,12 +157,22 @@ eventsRouter.post('/:id/status', requireCapability(Capability.CHANGE_STATUS), as
       timelineId,
       timeboardId
     });
+    if (receiptNumber) await receiptNumberService.used(req.params.id, receiptNumber, expectedNumber).catch((err) => console.warn('Receipt counter not updated:', err.message));
     await receiptCodeService.onStatusChanged({ id: req.params.id, date, status: result?.status || status });
     await condoNotificationService.onFeeStatusChanged({ id: req.params.id, date, status: result?.status || status });
     res.json(result);
   } catch (err) {
-    const httpStatus = err.code === 'RECEIPT_NUMBER_TAKEN' || err.code === 'EVENT_LOCKED' ? 409 : 400;
+    const httpStatus = err.status || (err.code === 'RECEIPT_NUMBER_TAKEN' || err.code === 'EVENT_LOCKED' ? 409 : 400);
     res.status(httpStatus).json({ error: err.message, code: err.code });
+  }
+});
+
+// GET /api/events/:id/receipt-number — next free number for the receipt of the event, in its own series
+eventsRouter.get('/:id/receipt-number', requireCapability(Capability.PRINT), async (req, res) => {
+  try {
+    res.json({ number: await receiptNumberService.next(req.params.id) });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -168,7 +182,7 @@ eventsRouter.get('/:id/receipt-code', async (req, res) => {
   try {
     res.json(await receiptCodeService.codeForOccurrence({ id: req.params.id, date: req.query.date }) || {});
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 

@@ -1,5 +1,6 @@
 import { loanContractRepository } from '../../infrastructure/database/supabase/SupabaseLoanContractRepository.js';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
+import { closedMonthService } from './ClosedMonthService.js';
 import { EventType, EventStatus } from '../../../shared/enums/index.js';
 import { createT } from '../../../shared/i18n/index.js';
 
@@ -29,6 +30,8 @@ export class LoanService {
   async amortizeLoan({ loanId, amount, date, recalculateMode = 'prazo' }) {
     const loan = await loanContractRepository.getById(loanId);
     if (!loan) throw new Error(`${t('backend.validation.loanNotFound')}: ${loanId}`);
+
+    await closedMonthService.assertDateOpen({ timeboardId: loan.timeboardId, timelineId: loan.timelineId || loan.id }, date);
 
     const amortAmount = Number(amount);
     const updatedLoanData = loan.applyAmortization ? loan.applyAmortization(amortAmount) : {

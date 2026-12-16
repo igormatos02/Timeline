@@ -7,9 +7,10 @@ import { financialEventStatusRepository } from '../../infrastructure/database/su
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
 import { personRepository } from '../../infrastructure/database/supabase/SupabasePersonRepository.js';
+import { receiptNumberService } from './ReceiptNumberService.js';
 import { eventService } from './EventService.js';
 import { EventRecurrence, PersonRole, ReceiptPart, TimeboardType, isPositiveStatus } from '../../../shared/enums/index.js';
-import { buildReceiptHtml, computeNextReceiptNumber, computeReceiptNumber } from '../../../shared/utils/receiptGenerator.js';
+import { buildReceiptHtml } from '../../../shared/utils/receiptGenerator.js';
 import { formatCurrency } from '../../../shared/utils/formatCurrency.js';
 import { getAppUrl } from '../../../shared/config/appConfig.js';
 import { createT } from '../../../shared/i18n/index.js';
@@ -20,7 +21,7 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_GROUPS = 3;
 const CODE_GROUP_LENGTH = 4;
 // Attempts to take the next receipt number when another receipt already uses it
-const MAX_NUMBER_ATTEMPTS = 25;
+const MAX_NUMBER_ATTEMPTS = 5;
 
 // State of a receipt code on the verification page
 export const ReceiptCodeState = Object.freeze({
@@ -110,15 +111,14 @@ export class ReceiptCodeService {
     throw new Error('Could not create a receipt code');
   }
 
-  /** Next receipt number of the occurrence's timeline when it has none (skipping numbers already used). */
+  /** Next receipt number of the occurrence's series when it has none. */
   async _ensureReceiptNumber({ row, timeboard, seriesId, occurrenceDate, occurrenceId }, status) {
     const [year, month] = occurrenceDate.substring(0, 7).split('-').map(Number);
     const rows = await financialEventStatusRepository.getAll({ eventId: seriesId, year, month });
     const stored = Number(rows.find((r) => Number(r.cont_year) > 0)?.cont_year || 0);
     if (stored > 0) return stored;
-    const timeline = await timelineRepository.getById(row.timelineId || row.timeline_id);
-    let number = computeReceiptNumber(timeline);
     for (let attempt = 0; attempt < MAX_NUMBER_ATTEMPTS; attempt += 1) {
+      const number = await receiptNumberService.next(occurrenceId);
       try {
         await eventService.setEventStatus(occurrenceId, {
           date: occurrenceDate,
@@ -126,14 +126,14 @@ export class ReceiptCodeService {
           contYear: number,
           cont_year: number,
           checkReceiptNumber: true,
-          timelineId: timeline?.id,
+          timelineId: row.timelineId || row.timeline_id,
           timeboardId: timeboard.id
         });
-        if (timeline?.id) await timelineRepository.update(timeline.id, { contYear: computeNextReceiptNumber(number), cont_year: computeNextReceiptNumber(number) });
+        await receiptNumberService.used(occurrenceId, number, number);
         return number;
       } catch (err) {
+        // Another receipt took it meanwhile: the next one
         if (err.code !== 'RECEIPT_NUMBER_TAKEN') throw err;
-        number = computeNextReceiptNumber(number);
       }
     }
     return null;

@@ -23,7 +23,8 @@ export function moneyPlaces(summary, { hasAccount = true } = {}) {
   const places = values.map(([key, value]) => ({
     key,
     value: cents(value),
-    percent: hasNegative || total <= 0 ? null : Math.round((value / total) * 100)
+    // The second one is what is missing to 100, so that the rounded parts always add up
+    percent: hasNegative || total <= 0 ? null : key === 'account' ? 100 - Math.round((summary.available / total) * 100) : Math.round((value / total) * 100)
   }));
   const pockets = summary.spaces.filter((space) => space.id !== GENERAL_SPACE_KEY && (!space.isClosed || cents(space.balance) !== 0));
   const general = summary.spaces.filter((space) => space.id === GENERAL_SPACE_KEY);

@@ -1,11 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { ExpenseEventCategory, TimeboardType, TimelineType, isWalletTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
-import { computeMonthClosing } from '../../../shared/finance/monthClosing.js';
-import { accountInitialValue } from '../../../shared/finance/savingsSpaces.js';
-import { buildMonthClosingHtml, closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
-import { CONDO_EXPENSE_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
+import { closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
+import { boardClosingHtml, computeBoardClosing } from '../../utils/boardClosing.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
 import MonthCheckForm from './MonthCheckForm.jsx';
 import { usePermissions } from '../../context/PermissionsContext.jsx';
@@ -47,37 +43,24 @@ export default function MonthClosingModal({ month, onClose, timeboard, timeline,
     }
   };
 
-  const { closing, wallet, account } = useMemo(() => {
-    const timelines = timeline?.boardTimelines || timeline?.timelines || [];
-    const wallet = timelines.find((tl) => isWalletTimelineType(tl.type));
-    const account = timelines.find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
-    const result = computeMonthClosing({
-      events: timeline?.events || [],
-      timelineTypeMap: new Map(timelines.map((tl) => [String(tl.id), tl.type])),
-      pockets,
-      fromMonth,
-      month,
-      initialAvailable: accountInitialValue(wallet),
-      initialSavings: accountInitialValue(account)
-    });
-    return { closing: result, wallet, account };
-  }, [month, timeline, pockets, fromMonth]);
+  const result = useMemo(() => computeBoardClosing({
+    timelines: timeline?.boardTimelines || timeline?.timelines || [],
+    events: timeline?.events || [],
+    pockets,
+    month,
+    fromMonth
+  }), [month, timeline, pockets, fromMonth]);
+  const { closing, wallet, account } = result;
 
-  const html = useMemo(() => {
-    const expenseCategories = timeboard?.type === TimeboardType.CONDOFLOW
-      ? { prefix: 'condoExpenseCategories', ids: Object.keys(CONDO_EXPENSE_CATEGORY_META) }
-      : { prefix: 'expenseCategories', ids: Object.values(ExpenseEventCategory) };
-    return buildMonthClosingHtml({
-      timeboard, currentUser, month, isCurrentMonth: month === format(new Date(), 'yyyy-MM'), closing,
-      walletName: wallet?.name, accountName: account?.name, expenseCategories, check, language, t,
-      personNames: new Map((persons || []).map((person) => [String(person.id), person.name]))
-    });
-  }, [month, timeboard, closing, wallet, account, check, persons, currentUser, language, t]);
+  const html = useMemo(
+    () => boardClosingHtml(result, { timeboard, persons, month, currentUser, check, language, t }),
+    [result, timeboard, persons, month, currentUser, check, language, t]
+  );
 
   const names = { wallet: wallet?.name || t('monthClosing.wallet'), account: account?.name || t('monthClosing.account') };
-  let toolbar = null;
-  if (canManage && hasCheckFailed) toolbar = <span role="alert" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('monthCheck.loadFailed')}</span>;
-  else if (canManage && check !== undefined) toolbar = <MonthCheckForm closing={closing} check={check} names={names} onSave={handleSaveCheck} />;
+  let checkForm = null;
+  if (canManage && hasCheckFailed) checkForm = <span role="alert" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('monthCheck.loadFailed')}</span>;
+  else if (canManage && check !== undefined) checkForm = <MonthCheckForm closing={closing} check={check} names={names} onSave={handleSaveCheck} />;
 
-  return <ReceiptModal isOpen onClose={onClose} htmlContent={html} toolbar={toolbar} title={t('monthClosing.title', { month: closingMonthLabel(month, language) })} />;
+  return <ReceiptModal isOpen onClose={onClose} htmlContent={html} toolbar={checkForm} title={t('monthClosing.title', { month: closingMonthLabel(month, language) })} />;
 }

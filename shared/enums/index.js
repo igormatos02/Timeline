@@ -36,6 +36,7 @@ export { AccountMovementType, getAccountMovementType } from './AccountMovementTy
 export { MovementKind, SAVINGS_MOVEMENT_KINDS, LOAN_MOVEMENT_KINDS } from './MovementKind.js';
 export { OutflowType, getOutflowType } from './OutflowType.js';
 export { AuditAction } from './AuditAction.js';
+export { ReceiptSeries } from './ReceiptSeries.js';
 export { StatusChangeReason } from './StatusChangeReason.js';
 export { TimeboardSettingsTab } from './TimeboardSettingsTab.js';
 export { EventModalTab } from './EventModalTab.js';

@@ -7,16 +7,17 @@ import { TimeboardType, HeaderDefaultState } from '../enums/index.js';
  * - headerDefaultState: whether the timeline headers start collapsed or expanded.
  * - pockets: pockets of the account (names of the account spaces shown on the movements).
  * - baseFeeAmount: condominiums' base monthly fee, prefilling new condominium-payment entries.
+ * - closedUntil: last closed month ('yyyy-MM'), or null; onClosedUntilChange keeps it after closing / reopening one.
  */
-const TimeboardContext = createContext({ timeboardType: null, isCondoflow: false, headerDefaultState: HeaderDefaultState.COLLAPSED, pockets: [], baseFeeAmount: null });
+const TimeboardContext = createContext({ timeboardType: null, isCondoflow: false, headerDefaultState: HeaderDefaultState.COLLAPSED, pockets: [], baseFeeAmount: null, closedUntil: null, onClosedUntilChange: null });
 
 // Open / closed state shared by every timeline header (its own context: toggling it re-renders only the headers)
 const HeaderCollapsedContext = createContext(null);
 
-export function TimeboardProvider({ timeboardType = null, headerDefaultState = HeaderDefaultState.COLLAPSED, pockets = [], baseFeeAmount = null, children }) {
+export function TimeboardProvider({ timeboardType = null, headerDefaultState = HeaderDefaultState.COLLAPSED, pockets = [], baseFeeAmount = null, closedUntil = null, onClosedUntilChange = null, children }) {
   const value = useMemo(
-    () => ({ timeboardType, isCondoflow: timeboardType === TimeboardType.CONDOFLOW, headerDefaultState, pockets, baseFeeAmount }),
-    [timeboardType, headerDefaultState, pockets, baseFeeAmount]
+    () => ({ timeboardType, isCondoflow: timeboardType === TimeboardType.CONDOFLOW, headerDefaultState, pockets, baseFeeAmount, closedUntil, onClosedUntilChange }),
+    [timeboardType, headerDefaultState, pockets, baseFeeAmount, closedUntil, onClosedUntilChange]
   );
 
   // One state for all headers, so switching timeline or balance mode keeps the header open or closed;

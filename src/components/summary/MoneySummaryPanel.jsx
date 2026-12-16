@@ -47,26 +47,14 @@ function Row({ icon: Icon, color, name, value, percent = null, isMain = false })
 }
 
 /**
- * "Where is the money" as a tree that adds up: the total, the wallet and the account, and the spaces of the account.
- * With loans to pay, also what is owed and the net worth.
- *
- * Props: summary (computeMoneySummary result), walletName / accountName (names of the timelines), asOfLabel, t
+ * The tree of "where is the money": the wallet and the account, and the spaces of the account. With loans to pay, also
+ * what is owed and the net worth. `money`: moneyPlaces result.
  */
-export default function MoneySummaryPanel({ summary, walletName, accountName, asOfLabel, t }) {
-  if (!summary) return null;
-  const { total, places, spaces, debt } = moneyPlaces(summary, { hasAccount: Boolean(accountName) });
+export function MoneyTree({ money: { places, spaces, debt }, walletName, accountName, t }) {
   const names = { wallet: walletName || t('monthClosing.wallet'), account: accountName || t('monthClosing.account') };
 
   return (
-    <div style={{ maxWidth: '680px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingBottom: '6px' }}>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--text-main)' }}>{t('moneySummary.tab')}</span>
-          {asOfLabel && <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{t('moneySummary.asOf', { date: asOfLabel })}</span>}
-        </span>
-        <strong style={{ ...number, fontSize: '1.4rem', fontWeight: '800', color: inkOf(total) }}>{formatCurrency(total)}</strong>
-      </div>
-
+    <>
       {places.map(({ key, value, percent }, index) => (
         <Branch key={key} isLast={index === places.length - 1}>
           <Row {...PLACES[key]} name={names[key]} value={value} percent={places.length > 1 ? percent : null} isMain />
@@ -89,6 +77,29 @@ export default function MoneySummaryPanel({ summary, walletName, accountName, as
           <Row name={t('moneySummary.netWorth')} value={debt.netWorth} isMain />
         </div>
       )}
+    </>
+  );
+}
+
+/**
+ * "Where is the money": the total and its tree (MoneyTree).
+ *
+ * Props: summary (computeMoneySummary result), walletName / accountName (names of the timelines), asOfLabel, t
+ */
+export default function MoneySummaryPanel({ summary, walletName, accountName, asOfLabel, t }) {
+  if (!summary) return null;
+  const money = moneyPlaces(summary, { hasAccount: Boolean(accountName) });
+
+  return (
+    <div style={{ maxWidth: '680px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingBottom: '6px' }}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--text-main)' }}>{t('moneySummary.tab')}</span>
+          {asOfLabel && <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{t('moneySummary.asOf', { date: asOfLabel })}</span>}
+        </span>
+        <strong style={{ ...number, fontSize: '1.4rem', fontWeight: '800', color: inkOf(money.total) }}>{formatCurrency(money.total)}</strong>
+      </div>
+      <MoneyTree money={money} walletName={walletName} accountName={accountName} t={t} />
     </div>
   );
 }

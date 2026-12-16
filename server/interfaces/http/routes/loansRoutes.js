@@ -16,7 +16,7 @@ loansRouter.get('/', async (req, res) => {
     const loans = await loanService.getLoanContracts();
     res.json(loans);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -26,7 +26,7 @@ loansRouter.get('/timeline/:timelineId', async (req, res) => {
     const contract = await loanService.getContractByTimelineId(req.params.timelineId);
     res.json(contract || null);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -36,7 +36,7 @@ loansRouter.post('/', requireCapability(Capability.MANAGE), async (req, res) => 
     const newContract = await loanService.createContract(req.body);
     res.status(201).json(newContract);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -46,7 +46,7 @@ loansRouter.put('/:id', requireCapability(Capability.MANAGE), async (req, res) =
     const updatedContract = await loanService.updateContract(req.params.id, req.body);
     res.json(updatedContract);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -56,6 +56,6 @@ loansRouter.post('/amortize', resourceAccessFromBody('loan', 'loanId'), requireC
     const result = await loanService.amortizeLoan(req.body);
     res.json(result);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });

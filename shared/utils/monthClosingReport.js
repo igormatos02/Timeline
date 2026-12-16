@@ -17,14 +17,16 @@ export const closingMonthLabel = (month, language = 'pt') => (
 
 /**
  * Printable closing of a month (computeMonthClosing): balances, income and outflows of the wallet, the account and the
- * total, the tables by category and, at the end, what is still open.
+ * total, what was planned and settled in the month, the tables by category and, at the end, what is still open.
  * - personNames: Map of person id -> name
  * - walletName / accountName: names of the timelines; expenseCategories: { ids, prefix } of the board's categories
+ * - periodTitle: title of a closing of a period (computeMonthClosing with periodFrom); without it, up to the month
  */
-export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrentMonth = false, closing, walletName, accountName, expenseCategories, personNames = new Map(), check = null, language = 'pt', t }) {
+export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTitle = null, isCurrentMonth = false, closing, walletName, accountName, expenseCategories, personNames = new Map(), check = null, language = 'pt', t }) {
   const { timeboardName, timeboardDesc } = resolveIssuer({ timeboard, currentUser, t });
   const tk = (key, params) => t(`monthClosing.${key}`, params);
-  const title = tk('title', { month: closingMonthLabel(month, language) });
+  const title = periodTitle || tk('title', { month: closingMonthLabel(month, language) });
+  const hint = isCurrentMonth ? 'hintCurrent' : 'hint';
   const wallet = walletName || tk('wallet');
   const account = accountName || tk('account');
   const places = [[wallet, closing.wallet], [account, closing.account], [tk('total'), closing.total]];
@@ -72,6 +74,19 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrent
             </table>
           </div>`;
 
+  // What was planned for the month (or the period) and what was really received and paid in it
+  const planRows = [['income', 'income'], ['outflows', 'outflows'], ['result', 'result']].map(([key, label]) => {
+    const difference = Math.round((closing.settled[key] - closing.planned[key]) * 100) / 100;
+    return `
+                <tr${key === 'result' ? ' class="total-row"' : ''}>
+                  <td>${tk(label)}</td><td class="num">${formatCurrency(closing.planned[key])}</td><td class="num">${formatCurrency(closing.settled[key])}</td>
+                  <td class="num strong">${difference > 0 ? '+' : ''}${formatCurrency(difference)}</td>
+                </tr>`;
+  }).join('');
+  const planned = t('timeline.monthProjection');
+  const settled = t('timeline.realProjection');
+  const planTitle = periodTitle ? tk('planTitlePeriod', { planned, settled }) : tk('planTitle', { planned, settled, month: closingMonthLabel(month, language) });
+
   const lastDay = format(endOfMonth(parseISO(`${month}-01`)), 'dd/MM/yyyy');
   const openTable = (name, { rows, total }, emptyKey) => `
             <div class="open-title"><span>${escapeHtml(name)}</span><span>${formatCurrency(total)}</span></div>
@@ -86,6 +101,22 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrent
               </tbody>
             </table>`;
   const { receivable, payable, moves } = closing.open;
+  const signed = (amount) => `${amount > 0 ? '+' : ''}${formatCurrency(amount)}`;
+  const day = (date) => format(parseISO(date), 'dd/MM/yyyy');
+  // What was done outside the month it was planned for: it explains the difference between the two
+  const shiftedTable = (titleKey, { rows, total }) => (rows.length === 0 ? '' : `
+            <div class="open-title"><span>${tk(titleKey)}</span><span>${signed(total)}</span></div>
+            <table class="charges-table">
+              <thead><tr><th class="date">${tk('plannedOn')}</th><th class="date">${tk('paidOn')}</th><th>${tk('description')}</th><th class="person">${tk('person')}</th><th class="num">${tk('amount')}</th></tr></thead>
+              <tbody>${rows.map((row) => `
+                <tr>
+                  <td class="date">${day(row.date)}</td><td class="date">${day(row.paidOn)}</td><td>${escapeHtml(row.name) || '—'}</td>
+                  <td class="person">${escapeHtml(personNames.get(String(row.personId))) || '—'}</td><td class="num">${signed(row.amount)}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>`);
+  const { received, advanced } = closing.shifted;
+  const period = periodTitle ? 'Period' : 'Month';
   // Real money typed by the admin for the month, when there is
   const compared = compareMonthCheck(closing, check);
   const checkLines = (result) => (result ? `<div class="tile-check">${t('monthCheck.real', { amount: formatCurrency(result.real) })} · <strong>${
@@ -133,6 +164,8 @@ ${DOCUMENT_TABLE_STYLES}
         .share-cell { display: grid; grid-template-columns: 1fr 34px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
         .share-cell span { text-align: right; }
         .share-track { height: 8px; }
+        .closing .charges-table th.date, .closing .charges-table td.date { white-space: nowrap; }
+        .plan { break-inside: avoid; }
         .open-title { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin: 12px 0 4px; break-after: avoid; }
         .closing .charges-table .date { width: 90px; }
         .closing .charges-table .person { width: 28%; }
@@ -146,7 +179,7 @@ ${DOCUMENT_TABLE_STYLES}
             <div class="board">${escapeHtml(timeboardName)}</div>
             ${timeboardDesc ? `<div>${timeboardDesc}</div>` : ''}
             <div class="title">${escapeHtml(title)}</div>
-            <div class="hint">${tk(isCurrentMonth ? 'hintCurrent' : 'hint')}</div>
+            <div class="hint">${tk(periodTitle ? 'hintPeriod' : hint)}</div>
           </div>
 
           <div class="tiles">${[[account, closing.account], [wallet, closing.wallet], [tk('total'), closing.total]].map(([name, place], index) => `
@@ -161,6 +194,24 @@ ${DOCUMENT_TABLE_STYLES}
               <div class="flow-row"><div class="flow-name">${escapeHtml(name)}</div><div class="flow-bars">${bar('income', place.income)}${bar('outflows', place.outflows)}</div></div>`).join('')}
             </div>
             <div class="note">${escapeHtml(tk('transfersNote', { wallet, account }))}</div>
+          </div>
+
+          <div class="block plan">
+            <div class="block-title"><span>${escapeHtml(planTitle)}</span></div>
+            <table class="charges-table">
+              <thead><tr><th></th><th class="num">${planned}</th><th class="num">${settled}</th><th class="num">${tk('difference')}</th></tr></thead>
+              <tbody>${planRows}
+              </tbody>
+            </table>
+            <div class="note">${tk('planHint', { planned, settled })}</div>
+          </div>
+
+          <div class="block">
+            <div class="block-title"><span>${tk('shiftedTitle')}</span></div>
+            ${received.rows.length + advanced.rows.length === 0 ? `<div class="note">${tk('shiftedNone')}</div>` : ''}
+            ${shiftedTable(`shiftedReceived${period}`, received)}
+            ${shiftedTable(`shiftedAdvanced${period}`, advanced)}
+            <div class="note">${tk('shiftedHint')}</div>
           </div>
 
           ${categoryTable('outflows', named(closing.categories.outflows), 'outflowsByCategory', 'noOutflows')}

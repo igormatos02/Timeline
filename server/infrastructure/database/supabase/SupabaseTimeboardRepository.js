@@ -19,6 +19,7 @@ function rowToEntity(row) {
     type: row.type,
     currency: row.Currency || row.currency || 'EUR',
     computeFrom: row.compute_from || row.computeFrom || null,
+    closedUntil: row.closed_until || null,
     printTemplate: row.print_template || row.printTemplate || null,
     print_template: row.print_template || row.printTemplate || null,
     headerDefaultState: row.header_default_state || undefined,
@@ -87,6 +88,13 @@ function entityToRow(data, isCreate = false) {
 }
 
 export class SupabaseTimeboardRepository extends IRepository {
+  /** Last closed month (migration 0024); on its own, so that saving the settings never changes it. */
+  async setClosedUntil(id, month) {
+    const { data, error } = await supabase.from(TABLE).update({ closed_until: month }).eq('id', id).select('closed_until').single();
+    if (error) throw new Error(`Supabase setClosedUntil [${TABLE}]: ${error.message}`);
+    return data.closed_until;
+  }
+
   async getAll(filterFn = null) {
     const { data, error } = await supabase.from(TABLE).select('*');
     if (error) throw new Error(`Supabase getAll [timeboards]: ${error.message}`);

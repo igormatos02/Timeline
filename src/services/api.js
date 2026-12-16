@@ -1,8 +1,11 @@
 import { DEFAULT_TENANT } from '../constants/tenant.js';
 import { supabase } from './supabaseClient.js';
 import { getAppUrl } from '../../shared/config/appConfig.js';
+import { createT } from '../../shared/i18n/index.js';
 
 const API_BASE = '/api';
+const HTTP_LOCKED = 423;
+export const MONTH_CLOSED = 'MONTH_CLOSED';
 
 export const DEFAULT_USER = {
   id: 'user-igor-matos',
@@ -69,6 +72,11 @@ export async function apiFetch(url, options = {}) {
   if (res.status === 401 && hadSession && !String(url).includes('/auth/')) {
     clearSession();
     window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+  // Refused because it would change a closed month: the reason in the user's language, wherever the call was made
+  if (res.status === HTTP_LOCKED) {
+    const error = createT(localStorage.getItem('timeline_language') || 'pt')('backend.validation.monthClosed');
+    return new Response(JSON.stringify({ error, code: MONTH_CLOSED }), { status: HTTP_LOCKED, headers: { 'Content-Type': 'application/json' } });
   }
   return res;
 }
@@ -296,6 +304,18 @@ async function monthCheckRequest(timeboardId, month, options) {
 export const fetchMonthCheck = (timeboardId, month) => monthCheckRequest(timeboardId, month);
 export const saveMonthCheck = (timeboardId, month, values) => monthCheckRequest(timeboardId, month, { method: 'PUT', body: JSON.stringify(values) });
 
+// Closing a month closes the earlier ones too; reopening it (with a reason) opens the later ones. → { closedUntil }
+async function closedMonthRequest(timeboardId, month, options) {
+  const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/closed-months/${month}`, { ...options, headers: getHeaders() });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || res.statusText);
+  }
+  return res.json();
+}
+export const closeMonth = (timeboardId, month) => closedMonthRequest(timeboardId, month, { method: 'POST' });
+export const reopenMonth = (timeboardId, month, reason) => closedMonthRequest(timeboardId, month, { method: 'DELETE', body: JSON.stringify({ reason }) });
+
 // Audit log of a timeboard (admins): changes to money already recorded, newest first
 export async function fetchAuditLog(timeboardId) {
   const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/audit`, { headers: getHeaders() });
@@ -372,6 +392,14 @@ export async function exportTimeboardData(timeboardId, language) {
   link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+// Next free receipt number of the event, in its own series (wallet / account, in / out)
+export async function fetchReceiptNumber(eventId) {
+  const res = await apiFetch(`${API_BASE}/events/${encodeURIComponent(eventId)}/receipt-number`, { headers: getHeaders() });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.statusText);
+  return body.number;
 }
 
 // Receipt code of a received condominium obligation (created when missing) and its receipt number
@@ -727,7 +755,9 @@ export async function updateTimeline(id, updates) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Failed to update timeline');
+    const error = new Error(err.error || res.statusText);
+    error.code = err.code;
+    throw error;
   }
   return res.json();
 }
@@ -1016,7 +1046,12 @@ export async function payUpTo(payload) {
     headers: getHeaders(),
     body: JSON.stringify(payload)
   });
-  if (!res.ok) throw new Error('Failed to pay up to target date/installment');
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const error = new Error(body.error || res.statusText);
+    error.code = body.code;
+    throw error;
+  }
   return res.json();
 }
 
@@ -1057,7 +1092,12 @@ export async function updatePocket(id, updates) {
     headers: getHeaders(),
     body: JSON.stringify(updates)
   });
-  if (!res.ok) throw new Error('Failed to update pocket');
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    const error = new Error(body.error || res.statusText);
+    error.code = body.code;
+    throw error;
+  }
   return res.json();
 }
 

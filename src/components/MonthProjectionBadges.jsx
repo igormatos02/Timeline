@@ -148,10 +148,10 @@ export default function MonthProjectionBadges({
     ? Number(actualSaldo)
     : (numIncome - (numExpense + numInvestmentInternal + numLoan));
 
-  // Month progress: how much of the planned movements (all flows, absolute) has already been realized
+  // Month progress: how much of what was planned for the month (all flows, absolute) was settled in that month
   const sumFlows = (inc, exp, inv, ln) => [inc, exp, inv, ln].reduce((acc, v) => acc + Math.abs(Number(v || 0)), 0);
-  const plannedFlows = sumFlows(monthProjectedIncome, monthProjectedExpense, monthProjectedInvestment, monthProjectedLoan);
-  const realizedFlows = sumFlows(monthRealizedIncome, monthRealizedExpense, monthRealizedInvestment, monthRealizedLoan);
+  const plannedFlows = rowFlows ? rowFlows.projected.income + rowFlows.projected.outflows : sumFlows(monthProjectedIncome, monthProjectedExpense, monthProjectedInvestment, monthProjectedLoan);
+  const realizedFlows = rowFlows ? rowFlows.settled.income + rowFlows.settled.outflows : sumFlows(monthRealizedIncome, monthRealizedExpense, monthRealizedInvestment, monthRealizedLoan);
   const progressPercent = plannedFlows > 0 ? Math.min(100, Math.round((realizedFlows / plannedFlows) * 100)) : 0;
   const shouldShowProgress = showProgress && plannedFlows > 0 && !isNotComputedMonth;
 

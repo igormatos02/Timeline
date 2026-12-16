@@ -15,6 +15,9 @@ export const accountingStartMonthOf = (timeboard) => accountingStartOf(timeboard
 
 const WITHOUT_MONEY = new Set([EventType.TODO, EventType.FOLLOWUP, EventType.REMINDER, EventType.REGISTER]);
 
+/** Whether it is an entry of money: not a post, a task or a reminder. */
+export const isMoneyEvent = (ev) => Boolean(ev) && !WITHOUT_MONEY.has(ev.eventType);
+
 /**
  * Marks the movements dated before the accounting start (`isNotComputed`): they are still shown, but no total counts
  * them (see isActiveMovement), as if they did not exist — the initial values stand for that time.

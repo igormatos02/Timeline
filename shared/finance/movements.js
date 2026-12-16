@@ -48,6 +48,11 @@ export function isEffectiveMovement(ev) {
   return Boolean(ev) && (isPositiveStatus(ev.status) || isPositiveStatus(String(ev.status || '').toLowerCase()) || Boolean(ev.isCompleted));
 }
 
+/** Day ('yyyy-MM-dd') the money counts on: when it was received or paid; what is still to be done counts on its due date. */
+export function moneyDateOf(ev) {
+  return String((isEffectiveMovement(ev) && (ev.receiptDate || ev.receipt_date)) || ev.date).substring(0, 10);
+}
+
 /** A reference of a movement owned by another timeline (never counted where it is shown — see references.js). */
 export function isReferenceMovement(ev) {
   return Boolean(ev) && (

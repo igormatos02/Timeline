@@ -1,3 +1,4 @@
+import { ReceiptSeries } from '../../../../shared/enums/index.js';
 import { supabase } from './supabaseClient.js';
 import { Timeline } from '../../../domain/entities/Timeline.js';
 import { IRepository } from '../../../domain/repositories/IRepository.js';
@@ -24,7 +25,9 @@ function rowToEntity(row) {
     aggregation: row.aggregation || row.periodicity,
     periodicity: row.periodicity || row.aggregation,
     initialValue: row.initial_value !== null && row.initial_value !== undefined ? Number(row.initial_value) : 0,
+    // Next receipt numbers: money that comes in and (migration 0024) money that goes out
     contYear: row.cont_year !== null && row.cont_year !== undefined ? Number(row.cont_year) : null,
+    contYearOut: row.cont_year_out ?? null,
     tenantId: row.tenant_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -52,14 +55,14 @@ function entityToRow(data) {
   const rawStart = data.startDate !== undefined ? data.startDate : data.start_date;
   if (rawStart && typeof rawStart === 'string' && rawStart.trim() !== '') {
     row.start_date = rawStart.length === 7 ? `${rawStart}-01` : rawStart;
-  } else {
+  } else if (rawStart !== undefined) {
     row.start_date = null;
   }
 
   const rawEnd = data.endDate !== undefined ? data.endDate : data.end_date;
   if (rawEnd && typeof rawEnd === 'string' && rawEnd.trim() !== '') {
     row.end_date = rawEnd.length === 7 ? `${rawEnd}-01` : rawEnd;
-  } else {
+  } else if (rawEnd !== undefined) {
     row.end_date = null;
   }
 
@@ -76,6 +79,13 @@ function entityToRow(data) {
 }
 
 export class SupabaseTimelineRepository extends IRepository {
+  /** Next receipt number of one of the series of a timeline; nothing else of it changes. */
+  async setReceiptCounter(id, series, number) {
+    const column = series === ReceiptSeries.OUTFLOW ? 'cont_year_out' : 'cont_year';
+    const { error } = await supabase.from(TABLE).update({ [column]: number }).eq('id', id);
+    if (error) throw new Error(`Supabase setReceiptCounter [${TABLE}]: ${error.message}`);
+  }
+
   /**
    * Método de Infraestrutura: Executa a RPC Stored Procedure get_loan_timeline_metrics no Supabase
    */

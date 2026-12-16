@@ -39,6 +39,26 @@ describe('closing of a month', () => {
     expect(total.balance).toBe(1774.8);
   });
 
+  it('compares what was planned for the month with what was received and paid in it', () => {
+    const paidLate = { ...events[1], date: '2026-10-08', id: 'late-fee', amount: 50, receiptDate: '2026-11-03' };
+    const fromBefore = event('september-light', '2026-09-20', 20, { ...expense, receiptDate: '2026-10-02' });
+    const early = event('early-fee', '2026-10-15', 5, { receiptDate: '2026-09-28' });
+    const result = closing({ events: [...events, paidLate, fromBefore, early] });
+
+    // Planned: 500 + 999 pending + 50 paid in November + 5 paid in September; the bill of September is not of this month
+    expect(result.planned).toEqual({ income: 1554, outflows: 82.3, result: 1471.7 });
+    expect(result.settled).toEqual({ income: 500, outflows: 102.3, result: 397.7 });
+    // What explains the difference, with what was still open at the end of the month (999 and the 50 paid later)
+    expect(result.shifted.received).toMatchObject({ rows: [{ name: '', date: '2026-09-20', paidOn: '2026-10-02', amount: -20 }], total: -20 });
+    expect(result.shifted.advanced).toMatchObject({ rows: [{ date: '2026-10-15', paidOn: '2026-09-28', amount: 5 }], total: 5 });
+    expect(cents(result.settled.result - result.planned.result)).toBe(cents(result.shifted.received.total - result.shifted.advanced.total - result.open.receivable.total));
+    // Of a period: the settled side is the same money as the closing
+    const period = closing({ events: [...events, paidLate, fromBefore], periodFrom: '2026-09' });
+    expect(period.settled).toMatchObject({ income: period.total.income, outflows: period.total.outflows });
+    expect(period.planned).toEqual({ income: 1749.1, outflows: 102.3, result: 1646.8 });
+    expect([period.shifted.received.rows.length, period.shifted.advanced.rows.length]).toEqual([0, 0]);
+  });
+
   it('an initial value of zero is never a negative zero', () => {
     const { wallet, total } = computeMonthClosing({ events: [event('a', '2026-10-01', 0.1), event('b', '2026-10-02', 0.2)], timelineTypeMap: types, month: '2026-10' });
 
@@ -57,6 +77,18 @@ describe('closing of a month', () => {
       .toEqual([['electricity', 30.3, 12, 42.3], ['outsideWithdrawals', 0, 25, 25], ['installments', 15, 0, 15]]);
     expect(cents(categories.outflows.reduce((sum, row) => sum + row.percent, 0))).toBe(10000);
     expect(cents(categories.outflows.reduce((sum, row) => sum + row.total, 0))).toBe(cents(total.outflows));
+  });
+
+  it('of a period: opens with the balance before it, and ends with the same balance', () => {
+    const all = closing();
+    const october = closing({ periodFrom: '2026-10' });
+
+    // Before October: 100 + 7 + 200.10
+    expect(october.wallet).toEqual({ opening: 307.1, income: 40, outflows: 105.3, balance: 241.8 });
+    expect(october.account).toEqual(all.account);
+    expect(october.total).toEqual({ opening: 1357.1, income: 500, outflows: 82.3, balance: all.total.balance });
+    expect(october.categories.income).toEqual([{ group: 'income', key: 'condo_payment', wallet: 0, account: 500, total: 500, percent: 100 }]);
+    expect(october.open).toEqual(all.open);
   });
 
   it('lists what is still open up to the end of the month, apart from what only changes place', () => {

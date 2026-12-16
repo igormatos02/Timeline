@@ -11,9 +11,10 @@ import { unitImportService } from '../../../application/services/UnitImportServi
 import { timeboardInvitationRepository } from '../../../infrastructure/database/supabase/SupabaseTimeboardInvitationRepository.js';
 import { timeboardAccessFromParam } from '../middleware/timeboardAccess.js';
 import { createT } from '../../../../shared/i18n/index.js';
-import { requireCapability } from '../middleware/requireCapability.js';
+import { actorOf, requireCapability } from '../middleware/requireCapability.js';
 import { rateLimit, RateLimitRule } from '../middleware/rateLimit.js';
 import { auditService } from '../../../application/services/AuditService.js';
+import { closedMonthService } from '../../../application/services/ClosedMonthService.js';
 import { MonthCheckService } from '../../../application/services/MonthCheckService.js';
 import { monthCheckRepository } from '../../../infrastructure/database/supabase/SupabaseMonthCheckRepository.js';
 import { Capability } from '../../../../shared/permissions.js';
@@ -40,7 +41,7 @@ timeboardsRouter.get('/', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('Error fetching timeboards:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -50,7 +51,7 @@ timeboardsRouter.get('/:id/members', async (req, res) => {
     const members = await timeboardService.getMembers(req.params.id);
     res.json(members);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -63,7 +64,7 @@ timeboardsRouter.get('/:id/plan', async (req, res) => {
     const firstSteps = req.query.withFirstSteps && info.isLicensed ? await firstStepsService.getFirstSteps(req.params.id, info) : undefined;
     res.json({ ...info, firstSteps, limits: { maxUnits: info.limits.maxUnits === Infinity ? null : info.limits.maxUnits, maxAdmins: info.limits.maxAdmins === Infinity ? null : info.limits.maxAdmins } });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -76,7 +77,7 @@ timeboardsRouter.get('/:id/export', requireCapability(Capability.MANAGE), async 
     res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
     res.send(result.buffer);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -87,7 +88,7 @@ timeboardsRouter.get('/:id/units/:personId/fee', requireCapability(Capability.MA
     if (!fee) return res.status(404).json({ error: t('backend.validation.unitNotFound') });
     res.json(fee);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -108,7 +109,7 @@ timeboardsRouter.get('/:id/receipt-codes', async (req, res) => {
     const codes = await receiptCodeRepository.listActive(req.params.id, { fromDate: req.query.from || null, toDate: req.query.to || null });
     res.json(codes.map(({ code, eventId, occurrenceDate }) => ({ code, eventId, occurrenceDate })));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -117,7 +118,7 @@ timeboardsRouter.get('/:id/notifications', requireCapability(Capability.MANAGE),
   try {
     res.json(await condoNotificationService.monthStats(req.params.id));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -142,7 +143,7 @@ timeboardsRouter.post('/:id/members', requireCapability(Capability.MANAGE), asyn
     const member = await timeboardService.addMember(req.params.id, targetUserId);
     res.status(201).json(member);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -152,7 +153,7 @@ timeboardsRouter.delete('/:id/members/:userId', requireCapability(Capability.MAN
     const deleted = await timeboardService.removeMember(req.params.id, req.params.userId);
     res.json({ success: deleted });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -163,7 +164,7 @@ timeboardsRouter.get('/:id/invitations', requireCapability(Capability.MANAGE), a
     res.json(invitations);
   } catch (err) {
     console.error('Error fetching invitations:', err);
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -174,7 +175,7 @@ timeboardsRouter.post('/:id/invitations/:invitationId/revoke', requireCapability
     res.json({ success: true, result });
   } catch (err) {
     console.error('Error revoking invitation:', err);
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -185,7 +186,7 @@ timeboardsRouter.post('/:id/persons/:personId/unlink', requireCapability(Capabil
     res.json(result);
   } catch (err) {
     console.error('Error unlinking person member:', err);
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -223,7 +224,7 @@ timeboardsRouter.post('/:id/accept-invite', async (req, res) => {
     res.json(result);
   } catch (err) {
     console.error('Error accepting invitation:', err);
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -232,7 +233,7 @@ timeboardsRouter.get('/:id/audit', requireCapability(Capability.MANAGE), async (
   try {
     res.json(await auditService.list(req.params.id));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -254,6 +255,24 @@ timeboardsRouter.put('/:id/month-checks/:month', requireCapability(Capability.MA
   }
 });
 
+// POST /api/timeboards/:id/closed-months/:month — admins: closes the month (the first time, also the ones before it)
+timeboardsRouter.post('/:id/closed-months/:month', requireCapability(Capability.MANAGE), async (req, res) => {
+  try {
+    res.json(await closedMonthService.close(req.params.id, req.params.month, { actor: actorOf(req) }));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message, code: err.code });
+  }
+});
+
+// DELETE /api/timeboards/:id/closed-months/:month — admins: opens the last closed month again ({ reason })
+timeboardsRouter.delete('/:id/closed-months/:month', requireCapability(Capability.MANAGE), async (req, res) => {
+  try {
+    res.json(await closedMonthService.reopen(req.params.id, req.params.month, { reason: req.body?.reason, actor: actorOf(req) }));
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message, code: err.code });
+  }
+});
+
 // GET /api/timeboards/:id
 timeboardsRouter.get('/:id', async (req, res) => {
   try {
@@ -261,7 +280,7 @@ timeboardsRouter.get('/:id', async (req, res) => {
     if (!timeboard) return res.status(404).json({ error: t('backend.validation.timeboardNotFound') });
     res.json(timeboard);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 
@@ -284,7 +303,7 @@ timeboardsRouter.put('/:id', requireCapability(Capability.MANAGE), async (req, r
     if (!updated) return res.status(404).json({ error: t('backend.validation.timeboardNotFound') });
     res.json(updated);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.status || 400).json({ error: err.message });
   }
 });
 
@@ -294,6 +313,6 @@ timeboardsRouter.delete('/:id', requireCapability(Capability.MANAGE), async (req
     const deleted = await timeboardService.deleteTimeboard(req.params.id);
     res.json({ success: deleted });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.message });
   }
 });

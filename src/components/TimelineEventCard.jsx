@@ -56,6 +56,7 @@ import { useTranslation } from '../i18n/LanguageContext.jsx';
 import * as api from '../services/api.js';
 import { createEventDayComparator, buildPersonsById } from '../utils/eventSorting.js';
 import { usePermissions, VIEW_ONLY_PERMISSIONS } from '../context/PermissionsContext.jsx';
+import { closedMonthLocks } from '../../shared/finance/closedMonths.js';
 import { isStatusLockedInTimeline, isViewOnlyInTimeline } from '../utils/viewOnlyRules.js';
 import { useTimeboard, usePocketName } from '../context/TimeboardContext.jsx';
 import { useEventActions } from '../context/EventActionsContext.jsx';
@@ -99,10 +100,16 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   // effective movements; individual members only view.
   const permissions = usePermissions();
   const isViewOnly = isViewOnlyInTimeline(event.date, timelineType, format(new Date(), 'yyyy-MM'));
-  const { isReadOnly, canEdit, canChangeStatus, canOverride } = isViewOnly ? VIEW_ONLY_PERMISSIONS : permissions;
+  const allowed = isViewOnly ? VIEW_ONLY_PERMISSIONS : permissions;
+  const { isReadOnly } = allowed;
   const { canPrint } = permissions;
   // Condominium timeboards do not use the diary mood
-  const { isCondoflow } = useTimeboard();
+  const { isCondoflow, closedUntil } = useTimeboard();
+  // In a closed month only what is overdue can be paid; notes, receipts and copies stay
+  const closedLocks = closedMonthLocks(event, closedUntil);
+  const canEdit = allowed.canEdit && !closedLocks.entry;
+  const canChangeStatus = allowed.canChangeStatus && !closedLocks.money;
+  const canOverride = allowed.canOverride && !closedLocks.money;
   const pocketName = usePocketName();
   // References and other in-memory events (withdrawal income, outflows of other timelines) are read-only too
   const isInMemoryEvent = Boolean(event.isVirtual || event.isReadOnly);
@@ -110,6 +117,8 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const isDepositReference = Boolean(event.isReference && event.referenceKind === MovementKind.DEPOSIT_INTERNAL && event.referenceOriginId);
   const blocksChanges = !canEdit || isInMemoryEvent;
   const blocksStatusChanges = !canChangeStatus || (isInMemoryEvent && !isDepositReference);
+  const canCorrect = allowed.canEdit && !isInMemoryEvent && !closedLocks.money;
+  const canDuplicate = allowed.canEdit && !isInMemoryEvent;
   const onEdit = blocksChanges ? undefined : onEditProp;
   const onUpdateEventDirect = blocksChanges ? undefined : onUpdateEventDirectProp;
   const onSaveNotes = onUpdateEventDirectProp;
@@ -612,7 +621,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const canDeleteNote = (note) => {
     if (isViewOnly) return false;
     if (usesOccurrenceNotes) {
-      return canEdit || (currentUserId && String(note.authorId) === String(currentUserId));
+      return allowed.canEdit || (currentUserId && String(note.authorId) === String(currentUserId));
     }
     return Boolean(onUpdateEventDirect || onEdit);
   };
@@ -670,7 +679,8 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
 
 
 
-  const canEditPaymentDate = Boolean(saveReceiptDate) && canChangeStatus && isCompleted && !isCancelled && !isVirtual;
+  const canEditReceipt = allowed.canChangeStatus && isCompleted && !isCancelled && !isVirtual;
+  const canEditPaymentDate = Boolean(saveReceiptDate) && canEditReceipt && (!closedLocks.money || allowed.canOverride);
 
   // Close the floating payment-date popover on outside click, Escape or scroll (it is anchored to the date)
   useEffect(() => {
@@ -757,10 +767,10 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   };
 
 
-  const saveReceiptDateDraft = async () => {
+  const saveReceiptDateDraft = async (reason = '') => {
     if (!receiptDateDraft || isSavingReceiptDate) return;
     setIsSavingReceiptDate(true);
-    const ok = await saveReceiptDate(event, receiptDateDraft);
+    const ok = await saveReceiptDate(event, receiptDateDraft, reason);
     setIsSavingReceiptDate(false);
     if (ok) setIsReceiptDateOpen(false);
   };
@@ -1249,6 +1259,11 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     canEdit,
     canEditAmount,
     canEditPaymentDate,
+    canEditReceipt,
+    canCorrect,
+    canDuplicate,
+    closedLocks,
+    closedUntil,
     canOverride,
     cardTheme,
     categoryAnchorRef,

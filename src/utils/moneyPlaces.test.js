@@ -15,6 +15,11 @@ describe('where the money is', () => {
     expect(debt).toBeNull();
   });
 
+  it('the rounded percentages add up to 100', () => {
+    const { places } = moneyPlaces({ available: 260, savingsTotal: 540, owed: 0, spaces: [] });
+    expect(places.map(({ percent }) => percent)).toEqual([33, 67]);
+  });
+
   it('has no percentages when a place is negative', () => {
     const { total, places } = moneyPlaces({ ...summary, available: 100, savingsTotal: -40, spaces: [space('general', -40)] });
 

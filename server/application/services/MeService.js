@@ -153,7 +153,7 @@ export class MeService {
     const accountTimeline = (timelines || []).find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
     const today = new Date();
     const horizon = new Date(today.getFullYear() + 1, today.getMonth(), 1);
-    return computeMoneySummary({
+    const summary = computeMoneySummary({
       ledgerRows: ledgerSinceStart(await ledgerReadService.rowsOf(timeboardId), timeboard),
       events,
       timelineTypeMap: new Map((timelines || []).map((tl) => [String(tl.id), tl.type])),
@@ -166,6 +166,7 @@ export class MeService {
       initialSavings: Number(accountTimeline?.initialValue ?? accountTimeline?.initial_value ?? 0),
       loans: loanTimelines.map((loanTimeline) => getLoanMetrics(loanTimeline, events))
     });
+    return { ...summary, walletName: incomeTimeline?.name || null, accountName: accountTimeline?.name || null };
   }
 
   /**

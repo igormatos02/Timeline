@@ -560,7 +560,7 @@
 }
 
 .summaryTitle,
-.summaryWealth {
+.summaryTotal {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -568,41 +568,12 @@
   font-size: 0.92rem;
 }
 
-.summaryWealth {
+.summaryTotal {
   color: var(--primary);
 }
 
-.summaryRows {
-  display: flex;
-  flex-direction: column;
-  margin-top: 12px;
-}
-
-.summaryRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 0;
-  font-size: 0.86rem;
-  border-bottom: 1px solid var(--border-glass);
-}
-
-.summaryRow span {
-  color: var(--text-muted);
-}
-
-.summarySubRow {
-  padding-left: 14px;
-  font-size: 0.8rem;
-}
-
-.summaryTotalRow {
-  border-bottom: none;
-  font-weight: 800;
-}
-
-.summaryTotalRow span {
-  color: var(--text-main);
+.summaryTree {
+  margin-top: 8px;
 }
 
 /* Push notification choices */

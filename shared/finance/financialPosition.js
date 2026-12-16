@@ -1,5 +1,5 @@
 import { MovementKind } from '../enums/index.js';
-import { classifyMovement, isActiveMovement } from './movements.js';
+import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
 import { getPrincipal } from './loanAmounts.js';
 
 const emptyTotals = () => ({
@@ -40,8 +40,8 @@ function computeFinancialPositionUncached({ events = [], timelineTypeMap = new M
 
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    const month = ev.date.substring(0, 7);
-    if (hasLowerBound && month < fromMonth) return;
+    if (hasLowerBound && ev.date.substring(0, 7) < fromMonth) return;
+    const month = moneyDateOf(ev).substring(0, 7);
 
     const m = classifyMovement(ev, timelineTypeMap);
     if (m.isReference || m.kind === MovementKind.NON_FINANCIAL) return;
@@ -111,7 +111,9 @@ const emptyMonth = () => ({
 
 /**
  * Month-by-month flows (for the month badges and charts): per 'yyyy-MM', the `projected` totals of every
- * active movement and the `realized` totals of the effective ones. References and cancelled movements never
+ * active movement and the `realized` totals of the effective ones, both in the month the money counts in (see
+ * moneyDateOf). `scheduled` has every active movement in the month it was entered in, whenever it was paid, and
+ * `settled` the part of it that was paid in that same month. References and cancelled movements never
  * count; `include(ev)` narrows the scope (entity, selected timelines, inactive timelines…).
  * Derived per month: savingsNet (deposits - withdrawals - savings expenses), savingsFromAvailable
  * (internal deposits - withdrawals) and availableNet (income - expenses - loan payments - savingsFromAvailable).
@@ -120,14 +122,15 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
   const months = new Map();
   const hasLowerBound = Boolean(fromMonth) && fromMonth !== '1900-01';
   const monthOf = (key) => {
-    if (!months.has(key)) months.set(key, { projected: emptyMonth(), realized: emptyMonth() });
+    if (!months.has(key)) months.set(key, { projected: emptyMonth(), realized: emptyMonth(), scheduled: emptyMonth(), settled: emptyMonth() });
     return months.get(key);
   };
 
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    const key = ev.date.substring(0, 7);
-    if (hasLowerBound && key < fromMonth) return;
+    if (hasLowerBound && ev.date.substring(0, 7) < fromMonth) return;
+    const key = moneyDateOf(ev).substring(0, 7);
+    const scheduledKey = ev.date.substring(0, 7);
     if (include && !include(ev)) return;
     const m = classifyMovement(ev, timelineTypeMap);
     if (m.isReference || m.kind === MovementKind.NON_FINANCIAL) return;
@@ -152,6 +155,8 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
     };
     apply(entry.projected);
     if (m.isEffective) apply(entry.realized);
+    apply(monthOf(scheduledKey).scheduled);
+    if (m.isEffective && key === scheduledKey) apply(entry.settled);
   });
 
   const derive = (t) => {
@@ -163,7 +168,7 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
       availableNet: t.income - t.expensesFromAvailable - t.installments - t.amortizations - savingsFromAvailable
     };
   };
-  months.forEach((entry, key) => months.set(key, { projected: derive(entry.projected), realized: derive(entry.realized) }));
+  months.forEach((entry, key) => months.set(key, Object.fromEntries(Object.entries(entry).map(([side, totals]) => [side, derive(totals)]))));
   return months;
 }
 

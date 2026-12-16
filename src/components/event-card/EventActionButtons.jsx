@@ -12,8 +12,11 @@ export default function EventActionButtons() {
   const {
     blocksChanges,
     canChangeStatus,
+    canCorrect,
+    canDuplicate,
     canEdit,
     canOverride,
+    closedLocks,
     correctEvent,
     duplicateEvent,
     reactivateEvent,
@@ -98,7 +101,7 @@ export default function EventActionButtons() {
 
       {/* Botão de Notas (também disponível para utilizadores só de leitura) */}
       {/* A pocket closing transfer only keeps notes, cancel and delete */}
-      {(onEdit || isReadOnly || canChangeStatus) && !isAnchorCard && !isCondoPost && (() => {
+      {(onEdit || isReadOnly || canChangeStatus || closedLocks.entry) && !isAnchorCard && !isCondoPost && (() => {
         const allNotes = getCardNotes();
         const hasNotes = allNotes.length > 0;
         if (isViewOnly && !hasNotes) return null;
@@ -253,7 +256,7 @@ export default function EventActionButtons() {
       )}
 
       {/* "Correct" an effective movement: pre-filled form; the movement is changed in place and recorded */}
-      {isLockedPositive && !isCancelled && !blocksChanges && correctEvent && !isPocketClosingTransfer && (
+      {isLockedPositive && !isCancelled && canCorrect && correctEvent && !isPocketClosingTransfer && (
         <button
           type="button"
           className="action-icon-btn"
@@ -414,8 +417,8 @@ export default function EventActionButtons() {
         </>
       )}
 
-      {/* Lock of effective movements: only admins can revert or delete them (explained on hover) */}
-      {isLockedPositive && !isReadOnly && !canOverride && (
+      {/* Lock of effective movements: only admins can revert or delete them (explained on hover). A closed month has its own in the header */}
+      {isLockedPositive && !isReadOnly && !canOverride && !closedLocks.entry && (
         <span
           title={t('timeline.lockedPositiveNoticeNonAdmin')}
           style={{
@@ -432,7 +435,7 @@ export default function EventActionButtons() {
       )}
 
       {/* Duplicate a one-time movement into another month */}
-      {duplicateEvent && !blocksChanges && !isLoanInstallment && canDuplicateMovement(event, timelineType) && (
+      {duplicateEvent && canDuplicate && !isLoanInstallment && canDuplicateMovement(event, timelineType) && (
         <button
           type="button"
           className="action-icon-btn"

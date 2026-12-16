@@ -23,6 +23,12 @@ const fail = (key, code, status = 409) => Object.assign(new Error(t(`backend.val
  * month. The audit entry is always written before the change: when it cannot be written, nothing changes.
  */
 export class RecordedMovementService {
+  /** Stored row of an event, of a month of a series or of the series itself (its first one); null when there is none. */
+  async rowOf(id) {
+    const [, baseId = String(id)] = String(id).match(OCCURRENCE_ID) || [];
+    return await eventRepository.getById(baseId) || (await eventRepository.getSeriesRows(baseId))[0] || null;
+  }
+
   /** One occurrence with the rows, statuses and values of its series (or of the one-time movement). */
   async load(id, date = null) {
     const [, baseId = String(id), idDate = null] = String(id).match(OCCURRENCE_ID) || [];

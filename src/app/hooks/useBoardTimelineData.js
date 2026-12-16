@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { DiaryPublishStatus, EventStatus, EventType, LoanAmortizationSystem, PersonRole, TimeboardType, TimelineType, isWalletTimelineType, getDefaultTimelineColor, isCancelledStatus, isLoanTimelineType, isPositiveStatus, normalizeTimelineType } from '../../enums/index.js';
+import { markNotComputed } from '../../../shared/finance/accountingStart.js';
 import { buildDepositReferences, buildOutflowReferences, buildWithdrawalReferences } from '../../../shared/finance/references.js';
 import { getLoanMetrics, recalculateLoanState } from '../../utils/loanCalculations';
 
@@ -9,7 +10,7 @@ export function useBoardTimelineData({
   activeTimeboardId,
   activeTimelineId,
   currentUserPerson,
-  rawEvents,
+  rawEvents: storedEvents,
   timeboards,
   timelines
 }) {
@@ -42,6 +43,12 @@ export function useBoardTimelineData({
       return (a.name || '').localeCompare(b.name || '');
     });
   }, [timelines, activeTimeboardId]);
+
+  // Every screen gets the events with the ones before the accounting start marked (shown, never counted)
+  const rawEvents = useMemo(
+    () => markNotComputed(storedEvents, activeTimeboard, new Map(activeTimeboardTimelines.map((tl) => [String(tl.id), tl.type]))),
+    [storedEvents, activeTimeboard, activeTimeboardTimelines]
+  );
 
   // Savings withdrawals shown as income references in the income timeline (never persisted, never counted)
   const virtualWithdrawalEvents = useMemo(() => {
@@ -221,6 +228,7 @@ export function useBoardTimelineData({
     activeTimeboard,
     activeTimeboardTimelines,
     activeTimeline,
+    computedEvents: rawEvents,
     displayEvents,
     individualEntityId,
     isIndividualRole,

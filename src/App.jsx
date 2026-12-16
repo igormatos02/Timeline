@@ -312,6 +312,7 @@ export default function App() {
     activeTimeboard,
     activeTimeboardTimelines,
     activeTimeline,
+    computedEvents,
     displayEvents,
     individualEntityId,
     isIndividualRole,
@@ -326,7 +327,7 @@ export default function App() {
     timelines
   });
 
-  const ledgerRows = useBoardLedger({ ledger, rawEvents, timelines: activeTimeboardTimelines, timeboardId: activeTimeboardId });
+  const ledgerRows = useBoardLedger({ ledger, rawEvents, timelines: activeTimeboardTimelines, timeboardId: activeTimeboardId, timeboard: activeTimeboard });
 
   // Contagem de eventos da base de dados (templates únicos) e calculados (projeções/ocorrências)
   const dbEventsCount = React.useMemo(() => {
@@ -352,7 +353,7 @@ export default function App() {
     activeTimeboardTimelines,
     activeTimeline,
     editingTimeline,
-    rawEvents,
+    rawEvents: computedEvents,
     refreshTimelines,
     setActiveTimelineId,
     setCreateTimelineInitialType,
@@ -414,6 +415,7 @@ export default function App() {
     handleRequestDeletePocket,
     handleSavePocket,
     isPocketModalOpen,
+    loadPockets,
     pockets,
     selectedPocketForEdit,
     setDeletingPocket,
@@ -425,7 +427,7 @@ export default function App() {
     activeTimeboardTimelines,
     activeTimeline,
     isIndividualRole,
-    rawEvents,
+    rawEvents: computedEvents,
     refreshTimelines,
     showToast,
     t
@@ -536,7 +538,7 @@ export default function App() {
     activeTimeline,
     activeTimelineId,
     editingAmortization,
-    rawEvents,
+    rawEvents: computedEvents,
     refreshTimelines,
     setEditingAmortization,
     setIsUpdatingInstallments,
@@ -886,8 +888,9 @@ export default function App() {
         isTimelineSettingsModalOpen={isTimelineSettingsModalOpen}
         isWithdrawalModalOpen={isWithdrawalModalOpen}
         loanMetrics={loanMetrics}
+        onInitialValuesSaved={() => Promise.all([refreshTimelines(), loadPockets()])}
         pockets={pockets}
-        rawEvents={rawEvents}
+        rawEvents={computedEvents}
         reloadPersons={reloadPersons}
         selectedDateForNewEvent={selectedDateForNewEvent}
         selectedPocketForEdit={selectedPocketForEdit}

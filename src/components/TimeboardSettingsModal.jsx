@@ -44,6 +44,7 @@ import * as api from '../services/api.js';
 import MonthPickerPopover from './ui/MonthPickerPopover.jsx';
 import CopyIdButton from './ui/CopyIdButton.jsx';
 import OptionBoxGroup from './ui/OptionBoxGroup.jsx';
+import InitialValuesCard from './settings/InitialValuesCard.jsx';
 import TimeboardReportsTab from './reports/TimeboardReportsTab.jsx';
 
 const TIMEBOARD_TYPE_TEMPLATES = {
@@ -74,6 +75,7 @@ export default function TimeboardSettingsModal({
   onSaveTimeboard,
   onDeleteTimeboard,
   onEntitySaved,
+  onInitialValuesSaved,
   timelines = [],
   events = [],
   pockets = [],
@@ -797,6 +799,14 @@ export default function TimeboardSettingsModal({
                           <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('condoSettings.baseFeeHelp')}</span>
                         </div>
                       </div>
+                      <InitialValuesCard
+                        timeboardId={timeboard.id}
+                        timelines={timelines}
+                        pockets={pockets}
+                        startMonth={generalForm.startMonth}
+                        onSaved={onInitialValuesSaved}
+                        showToast={showToast}
+                      />
                       <OptionBoxGroup
                         label={t('condoSettings.feeChannelLabel')}
                         options={[
@@ -1295,6 +1305,17 @@ export default function TimeboardSettingsModal({
                     </div>
                   )}
                 </div>
+                )}
+
+                {!isCondominium && (
+                  <InitialValuesCard
+                    timeboardId={timeboard.id}
+                    timelines={timelines}
+                    pockets={pockets}
+                    startMonth={startMonthOf(timeboard)}
+                    onSaved={onInitialValuesSaved}
+                    showToast={showToast}
+                  />
                 )}
 
                 {/* Card de Configuração: headers colapsados / expandidos por defeito */}

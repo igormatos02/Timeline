@@ -60,7 +60,7 @@ export function computeClosingReport({ events = [], timelines = [], pockets = []
   let savingsDeducted = 0;
 
   events.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || ev.isVirtual || ev.isSharedNotice) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || ev.isVirtual || ev.isSharedNotice) return;
     if (ev.status === EventStatus.DELETED || isCancelledStatus(ev.status)) return;
     if (!timelineTypeMap.has(String(ev.timelineId || ev.timeline_id || ''))) return;
     if ((fromDate && ev.date < fromDate) || ev.date > toDate) return;

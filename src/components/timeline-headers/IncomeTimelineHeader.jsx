@@ -226,7 +226,7 @@ export default function IncomeTimelineHeader({
   let yearTotalIncome = 0;
   const categoryTotals = {};
   eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
     const evMonthKey = ev.date.substring(0, 7);
     if (computeFromMonth && computeFromMonth !== '1900-01' && evMonthKey < computeFromMonth) return;
     if (!isOwnIncome(ev) || !ev.date.startsWith(currentCalendarYear)) return;
@@ -253,7 +253,7 @@ export default function IncomeTimelineHeader({
   let calendarYearReceivedIncome = 0;
 
   eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
     const evMonthKey = ev.date.substring(0, 7);
     if (computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== EventStatus.ALL && evMonthKey < computeFromMonth) return;
     if (isOwnIncome(ev) && ev.date.startsWith(currentCalendarYear)) {
@@ -507,7 +507,7 @@ export default function IncomeTimelineHeader({
                   }
   
                   eventsList.forEach((ev) => {
-                    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+                    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
                     const evMonthKey = ev.date.substring(0, 7);
                     if (computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== EventStatus.ALL && evMonthKey < computeFromMonth) return;
   

@@ -201,6 +201,7 @@ export const translations = {
       realProjection: "Settled",
       monthProgressTitle: "{{percent}}% of the planned amount realized",
       notComputed: "Not computed",
+      notComputedEventTooltip: "Dated before the start date of the calculation: shown here, but counted nowhere.",
       notComputedTooltip: "Events from this month are before the configured starting period (Compute From) and do not affect the accumulated balance.",
       selectProjectionMode: "Select calculation mode",
       monthIncomeTitle: "Total projected income for this month",
@@ -2466,6 +2467,16 @@ export const translations = {
       columns: { unit: "Unit", name: "Name", type: "Type", role: "Role", email: "Email", phone: "Phone", taxId: "Tax ID", notes: "Notes", date: "Date", title: "Description", timeline: "Timeline", category: "Category", amount: "Amount", status: "Status", person: "Person", content: "Content" },
       readme: "Export of {{name}} on {{date}}.\r\n\r\nentities.csv: people, companies and units.\r\nmovements.csv: every movement up to {{until}} with its status.\r\nnotices.csv: posts and notes.\r\ndata.json: every stored record (recurring series, statuses per month, receipts), to move the data to another program.\r\n\r\nThe CSV files use \";\" as separator (Excel in Portugal)."
     },
+    initialValues: {
+      title: "Initial values",
+      hintFrom: "The money there was at the start of {{month}}. Balances begin here: what came before does not count.",
+      hintAll: "The money there was before the first entry. Balances begin here.",
+      total: "Total: {{amount}}",
+      invalid: "Check the value in red.",
+      save: "Save initial values",
+      saved: "Initial values saved.",
+      saveFailed: "Not every initial value was saved. Check them and try again."
+    },
     condoSettings: {
       startDateLabel: "Accounting start date *",
       startDateHelp: "The month the condominium's accounts start: balances and overdue fees count from it.",
@@ -3236,6 +3247,7 @@ export const translations = {
       realProjection: "Efetivado",
       monthProgressTitle: "{{percent}}% realizado do planeado",
       notComputed: "Não computado",
+      notComputedEventTooltip: "Anterior à data de início do cálculo: aparece aqui, mas não conta em lado nenhum.",
       notComputedTooltip: "Os eventos deste mês são anteriores ao marco inicial configurado (Compute From) e não afetam a acumulação do saldo.",
       selectProjectionMode: "Selecionar modo de cálculo",
       monthIncomeTitle: "Total de entradas projetadas para este mês",
@@ -5500,6 +5512,16 @@ export const translations = {
       files: { entities: "entidades", movements: "movimentos", notices: "avisos", data: "dados", readme: "LEIA-ME" },
       columns: { unit: "Fração", name: "Nome", type: "Tipo", role: "Função", email: "Email", phone: "Telefone", taxId: "NIF", notes: "Notas", date: "Data", title: "Descrição", timeline: "Linha", category: "Categoria", amount: "Valor", status: "Estado", person: "Pessoa", content: "Conteúdo" },
       readme: "Exportação de {{name}} em {{date}}.\r\n\r\nentidades.csv: pessoas, empresas e frações.\r\nmovimentos.csv: todos os movimentos até {{until}} com o seu estado.\r\navisos.csv: comunicados e notas.\r\ndados.json: todos os registos guardados (séries recorrentes, estados por mês, recibos), para levar os dados para outro programa.\r\n\r\nOs ficheiros CSV usam \";\" como separador (Excel em Portugal)."
+    },
+    initialValues: {
+      title: "Valores iniciais",
+      hintFrom: "O dinheiro que havia no início de {{month}}. Os saldos começam aqui: o que veio antes não conta.",
+      hintAll: "O dinheiro que havia antes do primeiro lançamento. Os saldos começam aqui.",
+      total: "Total: {{amount}}",
+      invalid: "Verifica o valor a vermelho.",
+      save: "Guardar valores iniciais",
+      saved: "Valores iniciais guardados.",
+      saveFailed: "Nem todos os valores iniciais foram guardados. Verifica-os e tenta de novo."
     },
     condoSettings: {
       startDateLabel: "Data de início contabilística *",

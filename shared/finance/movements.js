@@ -34,8 +34,13 @@ const LEGACY_INVESTMENT_CATEGORIES = ['savings', 'investimento'];
 export const WITHDRAWAL_REFERENCE_ID_PREFIX = 'virtual_withdrawal_';
 
 /** Not deleted nor cancelled (cancelled movements stay in the history with zero impact). */
-export function isActiveMovement(ev) {
+export function isStandingMovement(ev) {
   return Boolean(ev) && !ev.isDeleted && ev.status !== EventStatus.DELETED && !isCancelledStatus(ev.status);
+}
+
+/** A standing movement that counts: not one from before the accounting start (markNotComputed), which is only shown. */
+export function isActiveMovement(ev) {
+  return isStandingMovement(ev) && !ev.isNotComputed;
 }
 
 /** Effective (received, paid, deposited, credited, withdrawn, amortized…): has a realized impact. */

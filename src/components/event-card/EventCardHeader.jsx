@@ -2,7 +2,7 @@ import React from 'react';
 import { useEventCard } from './EventCardContext.jsx';
 import { hexToRgba } from './cardUtils.js';
 import { PersonType, TimelineColor } from '../../enums/index.js';
-import { ArrowUpRight, BookOpen, Building2, Check, CheckCircle2, CheckSquare, FileCheck2, Flag, ListTree, PiggyBank, Repeat, Sparkles, Tag, User, UserCheck, X, Zap } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Building2, Check, CheckCircle2, CheckSquare, EyeOff, FileCheck2, Flag, ListTree, PiggyBank, Repeat, Sparkles, Tag, User, UserCheck, X, Zap } from 'lucide-react';
 import CopyIdButton from '../ui/CopyIdButton.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
 import EventCategoryBadge from './EventCategoryBadge.jsx';
@@ -230,6 +230,30 @@ export default function EventCardHeader() {
               {!isEditingTitle && !isVirtual && event.id && (
                 <span onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex' }}>
                   <CopyIdButton id={event.id} />
+                </span>
+              )}
+
+              {event.isNotComputed && (
+                <span
+                  title={t('timeline.notComputedEventTooltip')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 8px',
+                    borderRadius: '9999px',
+                    fontSize: '0.68rem',
+                    fontWeight: '700',
+                    lineHeight: 1.3,
+                    whiteSpace: 'nowrap',
+                    background: isFlatPositive ? `${TimelineColor.WHITE}26` : `${TimelineColor.SLATE_LIGHT}14`,
+                    color: isFlatPositive ? TimelineColor.WHITE : 'var(--text-muted)',
+                    border: `1px dashed ${isFlatPositive ? `${TimelineColor.WHITE}73` : TimelineColor.SLATE_LIGHT}`,
+                    cursor: 'help'
+                  }}
+                >
+                  <EyeOff size={11} />
+                  {t('timeline.notComputed')}
                 </span>
               )}
 

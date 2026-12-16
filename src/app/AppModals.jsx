@@ -41,6 +41,7 @@ export default function AppModals({
   isTimelineSettingsModalOpen,
   isWithdrawalModalOpen,
   loanMetrics,
+  onInitialValuesSaved,
   pockets,
   rawEvents,
   reloadPersons,
@@ -95,6 +96,7 @@ export default function AppModals({
         events={rawEvents}
         pockets={pockets}
         initialTab={timeboardSettingsInitialTab}
+        onInitialValuesSaved={onInitialValuesSaved}
         onEntitySaved={(savedEntity) => {
           if (!savedEntity || !savedEntity.id) return;
           setTimeboardPersons((prev) => {

@@ -53,7 +53,7 @@ const DEBTOR_TIMELINE_TYPES = [TimelineType.INCOME, TimelineType.WALLET, Timelin
 // An obligation is owed when it is overdue and not settled, cancelled or deleted:
 // income events and account inflows (not withdrawals, costs or expenses of the account)
 const isOwedEvent = (ev, todayStr) => {
-  if (!ev || !ev.date || ev.isDeleted || ev.isVirtual || ev.isSharedNotice) return false;
+  if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || ev.isVirtual || ev.isSharedNotice) return false;
   if (ev.status === EventStatus.DELETED || isCancelledStatus(ev.status)) return false;
   if (isPositiveStatus(ev.status) || ev.isCompleted) return false;
   const isIncome = ev.eventType === EventType.INCOME || Boolean(ev.isIncome);
@@ -278,7 +278,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     const codes = await api.fetchReceiptCodes(timeboard.id, { from: fromDate, to: toDate });
     const codeByOccurrence = new Map(codes.map((c) => [`${c.eventId}|${c.occurrenceDate}`, c.code]));
     const rows = events
-      .filter((ev) => ev?.date && !ev.isVirtual && !ev.isReference && boardIds.has(String(ev.timelineId || ev.timeline_id || ''))
+      .filter((ev) => ev?.date && !ev.isNotComputed && !ev.isVirtual && !ev.isReference && boardIds.has(String(ev.timelineId || ev.timeline_id || ''))
         && (ev.obligationPersonId || ev.obligation_person_id) && isPositiveStatus(ev.status))
       .map((ev) => {
         const person = personById.get(String(ev.obligationPersonId || ev.obligation_person_id));

@@ -206,6 +206,7 @@ export function usePocketActions({
     handleRequestDeletePocket,
     handleSavePocket,
     isPocketModalOpen,
+    loadPockets,
     pockets,
     selectedPocketForEdit,
     setDeletingPocket,

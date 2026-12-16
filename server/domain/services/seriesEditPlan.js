@@ -4,6 +4,8 @@ import { changesOccurrence } from '../../../shared/finance/seriesEdits.js';
 import { projectEvents } from './ProjectionEngine.js';
 
 const REPEATS = [EventRecurrence.RECURRING, EventRecurrence.LIMITED];
+// What every segment of a series shares: how often it repeats and when it ends
+const STRUCTURE = ['recurrence', 'periodicity', 'limitDate', 'limit_date', 'recurrenceEndDate', 'endDate'];
 const monthOf = (date) => String(date || '').substring(0, 7);
 const versionOf = (row) => Number(row?.version ?? row?.eventVersion ?? row?.event_version ?? 0);
 
@@ -41,6 +43,7 @@ export function seriesEndDate(rows, date) {
  * Writes needed to change one occurrence of a series (rules in shared/finance/seriesEdits.js), without touching the
  * database: { creates, updates: [{ id, patch }], deletes }. They are meant to run in this order, so that the months
  * already done get their own values before the series changes.
+ * The change is worth until the next change already planned (the next segment), which keeps its own values.
  * - closedMonths: Set of 'yyyy-MM' already done or cancelled
  */
 export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope, closedMonths = new Set(), version, today }) {
@@ -84,10 +87,15 @@ export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope,
   const staysInMonth = monthOf(newDate) === monthOf(occurrenceDate);
   const fromDate = staysInMonth && newDate > occurrenceDate ? occurrenceDate : newDate;
 
+  const reach = newDate > occurrenceDate ? newDate : occurrenceDate;
+  const laterSegments = segments.filter((row) => row.date > reach);
+  const nextChange = laterSegments[0]?.date || null;
+
   const lastClosed = [...closedMonths].sort().pop();
   const lastMonth = lastClosed && lastClosed > monthOf(today) ? lastClosed : monthOf(today);
   projectEvents(rows, { endDate: format(endOfMonth(parseISO(`${lastMonth}-01`)), 'yyyy-MM-dd'), today })
     .filter((ev) => ev.date > fromDate && ev.date !== occurrenceDate && !ev.isOverridden && ev.eventId === seriesId)
+    .filter((ev) => !nextChange || ev.date < nextChange)
     .filter((ev) => closedMonths.has(monthOf(ev.date)) || (ev.automatic && ev.isCompleted))
     .forEach((ev) => plan.creates.push(singleRow(ev, {}, ev.date)));
 
@@ -119,6 +127,18 @@ export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope,
     const { id: _activeId, ...base } = active;
     plan.creates.push({ ...base, ...changes, ...amount, ...repeats, sobrepositionOver: null, date: fromDate });
   }
-  plan.deletes = segments.filter((row) => row.date > fromDate).map((row) => row.id);
+  // Segments the edited month moved over are replaced; the later ones only follow a new period or end of the series
+  plan.deletes = segments.filter((row) => row.date > fromDate && row.date <= reach).map((row) => row.id);
+  const structure = Object.fromEntries(STRUCTURE
+    .filter((name) => changes[name] !== undefined && (changes[name] || null) !== (active[name] || null))
+    .filter((name) => name !== 'recurrence' || REPEATS.includes(changes.recurrence))
+    .map((name) => [name, changes[name]]));
+  if (Object.keys(structure).length > 0) {
+    const end = String(changes.limitDate || changes.limit_date || changes.recurrenceEndDate || changes.endDate || '');
+    laterSegments.forEach((row) => {
+      if (end && row.date.substring(0, end.length) > end) plan.deletes.push(row.id);
+      else plan.updates.push({ id: row.id, patch: structure });
+    });
+  }
   return plan;
 }

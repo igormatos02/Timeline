@@ -1,6 +1,7 @@
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
+import { boardLedgerRepository } from '../../infrastructure/database/supabase/SupabaseBoardLedgerRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
 import { loanContractRepository } from '../../infrastructure/database/supabase/SupabaseLoanContractRepository.js';
 import { todoRepository } from '../../infrastructure/database/supabase/SupabaseTodoRepository.js';
@@ -21,6 +22,12 @@ import { createT } from '../../../shared/i18n/index.js';
 const t = createT('en');
 
 export class TimelineService {
+  // Stored events and reminders of one timeboard
+  async _boardRows(timeboardId) {
+    const ledger = await boardLedgerRepository.read(timeboardId);
+    return ledger ? [...ledger.events, ...ledger.reminders] : eventRepository.getAll({ timeboardId });
+  }
+
   /**
    * Auxiliar privado para enriquecer timelines com métricas calculadas em memória via JS
    */
@@ -141,7 +148,7 @@ export class TimelineService {
     const timeline = await timelineRepository.getById(id);
     if (!timeline) return null;
 
-    const allRawEvents = await eventRepository.getAll();
+    const allRawEvents = await this._boardRows(timeline.timeboardId);
     const projectedEvents = projectEvents(allRawEvents, query);
 
     let events = [];
@@ -175,7 +182,7 @@ export class TimelineService {
 
   async getTimeboardBalance(timeboardId, query = {}) {
     const allTimelines = await timelineRepository.getAll((tl) => !timeboardId || tl.timeboardId === timeboardId);
-    const allRawEvents = await eventRepository.getAll((ev) => !timeboardId || ev.timeboardId === timeboardId);
+    const allRawEvents = await this._boardRows(timeboardId);
     const projectedEvents = projectEvents(allRawEvents, query);
 
     return balanceDomainService.calculateBalance({
@@ -272,7 +279,7 @@ export class TimelineService {
     }
 
     // 1. Obter todos os eventos pertencentes a esta timeline (por timelineId ou timelineOriginId)
-    const allEvents = await eventRepository.getAll();
+    const allEvents = await eventRepository.getAll({ timelineId: id });
     const timelineEvents = allEvents.filter((e) =>
       String(e.timelineId) === String(id) ||
       String(e.timelineOriginId) === String(id) ||
@@ -334,7 +341,7 @@ export class TimelineService {
     const timeline = await timelineRepository.getById(timelineId);
     if (!timeline) throw new Error(t('backend.validation.timelineNotFound'));
 
-    const events = await eventRepository.getAll((ev) => ev.timelineId === timelineId);
+    const events = await eventRepository.getAll({ timelineId });
 
     // Statuses belong to the events being cleared: remove them too (by timeline and by event / series ids)
     const statusIds = [...new Set(events.flatMap((ev) => [ev.id, ev.eventId]).filter(Boolean).map(String))];

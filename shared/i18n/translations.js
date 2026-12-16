@@ -720,7 +720,8 @@ export const translations = {
       changeSubsequent: "Apply to subsequent events",
       scope: "Apply to",
       scopeSingle: "This occurrence only",
-      scopeFuture: "This and the following"
+      scopeFuture: "This and the following",
+      nextChangeHint: "{{amount}} is already planned from {{month}}: this change is worth until then."
     },
 
     // Expense Categories
@@ -3707,7 +3708,8 @@ export const translations = {
       changeSubsequent: "Aplicar aos eventos futuros",
       scope: "Aplicar a",
       scopeSingle: "Só esta ocorrência",
-      scopeFuture: "Esta e as seguintes"
+      scopeFuture: "Esta e as seguintes",
+      nextChangeHint: "A partir de {{month}} já está marcado {{amount}}: esta alteração vale até lá."
     },
 
     // Expense Categories

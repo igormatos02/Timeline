@@ -204,7 +204,7 @@ export class ReceiptCodeService {
     const timeboard = await timeboardRepository.getById(record.timeboardId);
     if (!timeboard) return null;
     const row = await financialEventRepository.getById(record.eventId)
-      || (await financialEventRepository.getAll({ timeboardId: timeboard.id })).find((r) => seriesIdOf(r) === String(record.eventId));
+      || (await financialEventRepository.getSeriesRows(record.eventId)).find((r) => String(r.timeboardId) === String(timeboard.id));
     if (!row) return null;
     const occurrenceId = isRecurringRow(row) ? `${record.eventId}_${record.occurrenceDate}` : row.id;
     const event = await this._monthOccurrence({ timeboard, occurrenceDate: record.occurrenceDate, occurrenceId });

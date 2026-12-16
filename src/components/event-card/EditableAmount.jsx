@@ -3,6 +3,7 @@ import { useEventCard } from './EventCardContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { TimelineColor } from '../../enums/index.js';
 import { Check, Layers, X } from 'lucide-react';
+import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 // Section of the event card (TimelineEventCard.jsx): reads the card values from EventCardContext.
 export default function EditableAmount({ prefix = '', defaultColor = 'var(--text-main)' }) {
@@ -270,6 +271,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
             <span>{t('timeline.changeFollowing')}</span>
           </label>
         )}
+        {isRecurring && canPropagate && propagateSubsequent && <SeriesNextChangeHint nextChange={event.nextChange} />}
       </form>
     );
   }

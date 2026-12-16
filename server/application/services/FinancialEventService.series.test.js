@@ -41,7 +41,9 @@ beforeEach(() => {
   audit = [];
   let nextId = 1;
   [followupRepository, todoRepository, diaryRepository].forEach((repo) => vi.spyOn(repo, 'getById').mockResolvedValue(null));
-  vi.spyOn(eventRepository, 'getAll').mockImplementation(async () => rows.map((row) => ({ ...row })));
+  // Editing or deleting one series must never read the whole table (it grows with every timeboard)
+  const wholeTable = async () => { throw new Error('whole table read'); };
+  vi.spyOn(eventRepository, 'getAll').mockImplementation(wholeTable);
   vi.spyOn(eventRepository, 'getById').mockImplementation(async (id) => rows.find((row) => row.id === id) || null);
   vi.spyOn(eventRepository, 'create').mockImplementation(async ({ sobrepositionOver: _noColumn, ...row }) => {
     // Same default as the real repository (_toRow)
@@ -58,7 +60,6 @@ beforeEach(() => {
   vi.spyOn(eventRepository, 'getSeriesRows').mockImplementation(async (id) => rows.filter((row) => row.eventId === id || row.id === id).map((row) => ({ ...row })));
   vi.spyOn(eventRepository, 'deleteByEventId').mockImplementation(async (ids) => { rows = rows.filter((row) => !ids.includes(row.eventId) && !ids.includes(row.id)); });
   const isMonth = (row, year, rowMonth) => row.year === Number(year) && row.month === Number(rowMonth);
-  vi.spyOn(financialEventStatusRepository, 'getStatusMap').mockImplementation(async () => new Map(statuses.map((s) => [`${s.year}_${s.month}_${s.event_id}`, s.status])));
   vi.spyOn(financialEventStatusRepository, 'getForEvents').mockImplementation(async (ids) => statuses.filter((s) => ids.includes(s.event_id)));
   vi.spyOn(financialEventStatusRepository, 'getAll').mockImplementation(async (f) => statuses.filter((s) => isMonth(s, f.year, f.month) && s.event_id === f.eventId));
   vi.spyOn(financialEventStatusRepository, 'deleteStatus').mockImplementation(async (year, m, ids) => { statuses = statuses.filter((s) => !(isMonth(s, year, m) && [ids].flat().includes(s.event_id))); });
@@ -71,7 +72,7 @@ beforeEach(() => {
   vi.spyOn(financialEventStatusRepository, 'deleteAllStatusForEvent').mockResolvedValue(true);
   vi.spyOn(financialEventNoteRepository, 'getForEvents').mockResolvedValue([]);
   vi.spyOn(financialEventNoteRepository, 'moveMonth').mockResolvedValue(null);
-  vi.spyOn(eventRepository, 'getAllWithStatuses').mockImplementation(async () => rows.map((row) => ({ ...row })));
+  vi.spyOn(eventRepository, 'getAllWithStatuses').mockImplementation(wholeTable);
   vi.spyOn(receiptCodeRepository, 'voidActive').mockResolvedValue(null);
   vi.spyOn(financialEventNoteRepository, 'deleteAllForEvent').mockResolvedValue(true);
   vi.spyOn(auditLogRepository, 'create').mockImplementation(async (entry) => { audit.push(entry); });

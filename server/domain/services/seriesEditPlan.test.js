@@ -57,10 +57,30 @@ describe('changing a month and the following ones', () => {
     expect(months['2026-11'].category).toBe('fees');
   });
 
-  it('replaces a raise planned for later', () => {
-    const planned = { ...raise, date: '2027-03-08' };
+  it('is worth until the next change already planned', () => {
+    const planned = { ...raise, date: '2027-06-08' };
+    const later = { ...raise, id: 'r2', date: '2027-09-08', amount: 70, version: 2 };
+    const { value, months } = edit([fee, planned, later], '2027-01-08', { amount: 55 }, SUBSEQUENT);
 
-    expect(edit([fee, planned], '2026-12-08', { amount: 70 }, SUBSEQUENT).value('2027-06')).toBe(70);
+    expect(['2026-12', '2027-01', '2027-05', '2027-06', '2027-08', '2027-09'].map(value)).toEqual([50, 55, 55, 60, 60, 70]);
+    expect(months['2027-02'].nextChange).toEqual({ date: '2027-06-08', amount: 60 });
+    expect(months['2027-10'].nextChange).toBeUndefined();
+  });
+
+  it('changing the planned month itself replaces it, and leaves the months before and the next change alone', () => {
+    const planned = { ...raise, date: '2027-06-08' };
+    const later = { ...raise, id: 'r2', date: '2027-09-08', amount: 70, version: 2 };
+    const { value } = edit([fee, planned, later], '2027-06-08', { amount: 65 }, SUBSEQUENT);
+
+    expect(['2027-05', '2027-06', '2027-08', '2027-09'].map(value)).toEqual([50, 65, 65, 70]);
+  });
+
+  it('a new end of the series also ends the changes planned for later', () => {
+    const planned = { ...raise, date: '2027-03-08' };
+    const beyond = { ...raise, id: 'r2', date: '2027-09-08', amount: 70, version: 2 };
+    const { value } = edit([fee, planned, beyond], '2026-12-08', { amount: 55, recurrence: EventRecurrence.LIMITED, limitDate: '2027-05-31' }, SUBSEQUENT);
+
+    expect(['2026-12', '2027-03', '2027-05', '2027-06', '2027-09'].map(value)).toEqual([55, 60, 60, undefined, undefined]);
   });
 
   it('keeps the months changed or deleted one by one, and the end of the series', () => {

@@ -1,5 +1,10 @@
 import { supabase } from './supabaseClient.js';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Statuses are stored by the uuid of the event. One id of another kind, such as the id of a month ("<uuid>_<date>"),
+// would make the database refuse the whole call.
+const storedIds = (ids) => [...new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String))].filter((id) => UUID_PATTERN.test(id));
+
 /**
  * Infrastructure Adapter: SupabaseFinancialEventStatusRepository
  * Manages dynamic monthly event statuses in table 'financial_event_status'.
@@ -18,6 +23,7 @@ export class SupabaseFinancialEventStatusRepository {
       if (filter.year) query = query.eq('year', Number(filter.year));
       if (filter.month) query = query.eq('month', Number(filter.month));
       if (filter.eventId || filter.event_id) query = query.eq('event_id', String(filter.eventId || filter.event_id));
+      if (filter.contYear) query = query.eq('cont_year', Number(filter.contYear));
       if (filter.status) query = query.eq('status', String(filter.status));
       if (filter.timelineId || filter.timeline_id) query = query.eq('timeline_id', String(filter.timelineId || filter.timeline_id));
       if (filter.timeboardId || filter.timeboard_id) query = query.eq('timeboard_id', String(filter.timeboardId || filter.timeboard_id));
@@ -36,31 +42,21 @@ export class SupabaseFinancialEventStatusRepository {
 
   /** Every row of these events. Unlike getAll, a failure is thrown: an empty answer would hide months already done. */
   async getForEvents(eventIds) {
-    const ids = [...new Set((eventIds || []).filter(Boolean).map(String))];
+    const ids = storedIds(eventIds);
     if (ids.length === 0) return [];
     const { data, error } = await supabase.from(this.tableName).select('*').in('event_id', ids);
     if (error) throw new Error(`Supabase getForEvents [${this.tableName}]: ${error.message}`);
     return data || [];
   }
 
-  async getStatusMap(filter = null) {
-    const records = await this.getAll(filter);
-    const map = new Map();
-    for (const r of records) {
-      const key = `${r.year}_${r.month}_${r.event_id}`;
-      map.set(key, r.status);
-    }
-    return map;
+  /** Rows by occurrence: "year_month_eventId" -> row. */
+  toFullStatusMap(rows) {
+    return new Map((rows || []).map((r) => [`${r.year}_${r.month}_${r.event_id}`, r]));
   }
 
   async getFullStatusMap(filter = null) {
     const records = await this.getAll(filter);
-    const map = new Map();
-    for (const r of records) {
-      const key = `${r.year}_${r.month}_${r.event_id}`;
-      map.set(key, r);
-    }
-    return map;
+    return this.toFullStatusMap(records);
   }
 
   async upsertStatus(year, month, eventId, status, options = {}) {
@@ -111,13 +107,9 @@ export class SupabaseFinancialEventStatusRepository {
       .eq('year', Number(year))
       .eq('month', Number(month));
 
-    if (Array.isArray(eventId)) {
-      const cleanIds = eventId.filter(Boolean).map(String);
-      if (cleanIds.length === 0) return true;
-      query = query.in('event_id', cleanIds);
-    } else {
-      query = query.eq('event_id', String(eventId));
-    }
+    const cleanIds = storedIds(eventId);
+    if (cleanIds.length === 0) return true;
+    query = query.in('event_id', cleanIds);
 
     const { error } = await query;
     if (error) {
@@ -134,13 +126,9 @@ export class SupabaseFinancialEventStatusRepository {
       .from(this.tableName)
       .delete();
 
-    if (Array.isArray(eventId)) {
-      const cleanIds = eventId.filter(Boolean).map(String);
-      if (cleanIds.length === 0) return true;
-      query = query.in('event_id', cleanIds);
-    } else {
-      query = query.eq('event_id', String(eventId));
-    }
+    const cleanIds = storedIds(eventId);
+    if (cleanIds.length === 0) return true;
+    query = query.in('event_id', cleanIds);
 
     const { error } = await query;
     if (error) {
@@ -152,7 +140,7 @@ export class SupabaseFinancialEventStatusRepository {
 
   async deleteStatusFromMonthOnward(targetYear, targetMonth, eventId) {
     if (!targetYear || !targetMonth || !eventId) return false;
-    const cleanIds = (Array.isArray(eventId) ? eventId : [eventId]).filter(Boolean).map(String);
+    const cleanIds = storedIds(eventId);
     if (cleanIds.length === 0) return true;
 
     // 1. Apaga anos futuros (year > targetYear)

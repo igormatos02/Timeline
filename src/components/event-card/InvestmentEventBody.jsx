@@ -180,28 +180,30 @@ export default function InvestmentEventBody() {
         {/* Status Pill & Action */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
           <StatusDropdownButton buttonProps={{
-              className: 'btn btn-sm',
+              // Pending: outline in the color the card gets when done; the hover fills it (App.css)
+              className: `btn btn-sm ${isCancelled || isCompletedInvestment || event.category === 'investimento_patrimonio' ? '' : 'status-outline-btn'}`,
               title: t('timeline.clickToChangeStatus'),
               style: {
+                '--status-fill': investmentGradient,
                 background: isCancelled
                   ? `${TimelineColor.SLATE_LIGHT}26`
                   : event.category === 'investimento_patrimonio'
                     ? (event.status === 'Financiado' ? `${TimelineColor.SKY}29` : (isCompletedInvestment ? investmentGradient : `${TimelineColor.EMERALD}29`))
                     : isCompletedInvestment
                       ? investmentGradient
-                      : 'var(--primary)',
+                      : 'transparent',
                 color: isCancelled
                   ? TimelineColor.SLATE
                   : event.category === 'investimento_patrimonio'
                     ? (event.status === 'Financiado' ? TimelineColor.CYAN : (isCompletedInvestment ? TimelineColor.WHITE : TimelineColor.INCOME))
-                    : TimelineColor.WHITE,
+                    : isCompletedInvestment ? TimelineColor.WHITE : investmentAccentColor,
                 border: isCancelled
                   ? `1px solid ${TimelineColor.SLATE_LIGHT}59`
                   : event.category === 'investimento_patrimonio'
                     ? (event.status === 'Financiado' ? `1px solid ${TimelineColor.SKY}66` : (isCompletedInvestment ? `1px solid ${TimelineColor.WHITE}66` : `1px solid ${TimelineColor.EMERALD}66`))
                     : isCompletedInvestment
                       ? `1px solid ${TimelineColor.WHITE}66`
-                      : '1px solid transparent',
+                      : `1px solid ${investmentAccentColor}`,
                 borderRadius: '9999px',
                 padding: '4px 12px',
                 minWidth: '110px',
@@ -217,9 +219,7 @@ export default function InvestmentEventBody() {
                 justifyContent: 'center',
                 gap: '5px',
                 transition: 'all 0.15s ease',
-                boxShadow: isCancelled || isCompletedInvestment
-                  ? 'none'
-                  : `0 2px 8px ${TimelineColor.PRIMARY}59`
+                boxShadow: 'none'
               }
             }} children={isFutureMonth ? (
               <>
@@ -251,7 +251,7 @@ export default function InvestmentEventBody() {
               </>
             ) : (
               <>
-                <ActionIcon size={13} style={{ color: TimelineColor.WHITE }} />
+                <ActionIcon size={13} />
                 <span>{t(actionLabelKey)}</span>
               </>
             )} />

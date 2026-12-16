@@ -133,22 +133,24 @@ export default function LoanInstallmentBody() {
             </div>
           ) : (
             <StatusDropdownButton buttonProps={{
-                className: 'btn btn-sm',
+                // Pending: outline in the color the card gets when done; the hover fills it (App.css)
+              className: `btn btn-sm ${isCancelled || isPaidLoan ? '' : 'status-outline-btn'}`,
                 title: t('timeline.clickToChangeStatus'),
                 style: {
+                  '--status-fill': `linear-gradient(135deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`,
                   background: isCancelled
                     ? `${TimelineColor.SLATE_LIGHT}26`
                     : isPaidLoan
                       ? `${TimelineColor.WHITE}40`
-                      : 'var(--primary)',
+                      : 'transparent',
                   color: isCancelled
                     ? TimelineColor.SLATE
-                    : TimelineColor.WHITE,
+                    : isPaidLoan ? TimelineColor.WHITE : paletteTheme.primary,
                   border: isCancelled
                     ? `1px solid ${TimelineColor.SLATE_LIGHT}59`
                     : isPaidLoan
                       ? `1px solid ${TimelineColor.WHITE}66`
-                      : '1px solid transparent',
+                      : `1px solid ${paletteTheme.primary}`,
                   borderRadius: '9999px',
                   padding: '4px 12px',
                   minWidth: '110px',
@@ -164,14 +166,12 @@ export default function LoanInstallmentBody() {
                   justifyContent: 'center',
                   gap: '5px',
                   transition: 'all 0.15s ease',
-                  boxShadow: isCancelled || isPaidLoan
-                    ? 'none'
-                    : `0 2px 8px ${TimelineColor.PRIMARY}59`
+                  boxShadow: 'none'
                 }
               }} children={isFutureMonth ? (
                 <>
-                  <ArrowUpRight size={13} style={{ color: isPaidLoan ? `${TimelineColor.WHITE}d9` : TimelineColor.WHITE }} />
-                  <span style={{ color: TimelineColor.WHITE }}>{isPaidLoan ? t('status.settled') : t('status.actionPay')}</span>
+                  <ArrowUpRight size={13} style={{ color: isPaidLoan ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
+                  <span style={{ color: isPaidLoan ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isPaidLoan ? t('status.settled') : t('status.actionPay')}</span>
                 </>
               ) : isCancelled ? (
                 <>
@@ -185,7 +185,7 @@ export default function LoanInstallmentBody() {
                 </>
               ) : (
                 <>
-                  <ArrowUpRight size={13} style={{ color: TimelineColor.WHITE }} />
+                  <ArrowUpRight size={13} />
                   <span>{t('status.actionPay')}</span>
                 </>
               )} />

@@ -3,12 +3,11 @@ import { format } from 'date-fns';
 import { CalendarDays, CalendarRange } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 
-// Same look as the event card "subparts" badge, built from theme variables
+// Same look as the event card "subparts" badge, built from theme variables.
+// Colors are in App.css (.period-badge / .period-option), so the hover can change them
 const badgeStyle = (active) => ({
   fontSize: '0.72rem',
   fontWeight: 700,
-  color: active ? 'var(--text-white)' : 'var(--primary-light)',
-  background: active ? 'var(--primary)' : 'color-mix(in srgb, var(--primary) 14%, transparent)',
   border: '1px solid color-mix(in srgb, var(--primary) 40%, transparent)',
   borderRadius: '9999px',
   padding: '0 10px',
@@ -28,14 +27,12 @@ const badgeStyle = (active) => ({
 const optionStyle = (selected) => ({
   padding: '5px 4px',
   borderRadius: '6px',
-  border: `1px solid ${selected ? 'var(--primary)' : 'transparent'}`,
-  background: selected ? 'var(--primary)' : 'var(--bg-glass)',
-  color: selected ? 'var(--text-white)' : 'var(--text-main)',
   fontSize: '0.72rem',
   fontWeight: selected ? 700 : 500,
   cursor: 'pointer',
   whiteSpace: 'nowrap',
-  textTransform: 'capitalize'
+  textTransform: 'capitalize',
+  transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease'
 });
 
 const labelStyle = {
@@ -112,6 +109,7 @@ function PeriodBadgeFilter({ year, month, years, onYearChange, onMonthChange }) 
             aria-haspopup="listbox"
             aria-expanded={openPanel === key}
             onClick={() => togglePanel(key)}
+            className={`period-badge ${value !== '' || openPanel === key ? 'active' : ''}`}
             style={badgeStyle(value !== '' || openPanel === key)}
           >
             <Icon size={11} />
@@ -144,6 +142,7 @@ function PeriodBadgeFilter({ year, month, years, onYearChange, onMonthChange }) 
                 role="option"
                 aria-selected={String(value) === ''}
                 onClick={() => pick(key, '')}
+                className={`period-option ${String(value) === '' ? 'active' : ''}`}
                 style={{ ...optionStyle(String(value) === ''), gridColumn: '1 / -1' }}
               >
                 {t('buttons.all')}
@@ -155,6 +154,7 @@ function PeriodBadgeFilter({ year, month, years, onYearChange, onMonthChange }) 
                   role="option"
                   aria-selected={String(value) === opt.value}
                   onClick={() => pick(key, opt.value)}
+                  className={`period-option ${String(value) === opt.value ? 'active' : ''}`}
                   style={optionStyle(String(value) === opt.value)}
                 >
                   {opt.label}

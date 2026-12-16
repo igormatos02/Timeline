@@ -208,7 +208,7 @@ function VerticalTimeline({
   const [monthProjectionMode, setMonthProjectionMode] = useState('realized');
   const [collapsedSections, setCollapsedSections] = useState({
     timelines: false,
-    status: true,
+    status: false,
     integratedTimelines: false,
     categories: false,
     entities: false,

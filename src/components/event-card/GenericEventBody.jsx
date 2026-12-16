@@ -60,22 +60,24 @@ export default function GenericEventBody() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
           <StatusDropdownButton buttonProps={{
-              className: 'btn btn-sm',
+              // Pending: outline in the color the card gets when done; the hover fills it (App.css)
+              className: `btn btn-sm ${isCancelled || isFlatPositive ? '' : 'status-outline-btn'}`,
               title: t('timeline.clickToChangeStatus'),
               style: {
+                '--status-fill': `linear-gradient(135deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`,
                 background: isCancelled
                   ? `${TimelineColor.SLATE_LIGHT}26`
                   : isFlatPositive
                     ? `${TimelineColor.WHITE}40`
-                    : 'var(--primary)',
+                    : 'transparent',
                 color: isCancelled
                   ? TimelineColor.SLATE
-                  : TimelineColor.WHITE,
+                  : isFlatPositive ? TimelineColor.WHITE : paletteTheme.primary,
                 border: isCancelled
                   ? `1px solid ${TimelineColor.SLATE_LIGHT}59`
                   : isFlatPositive
                     ? `1px solid ${TimelineColor.WHITE}66`
-                    : '1px solid transparent',
+                    : `1px solid ${paletteTheme.primary}`,
                 borderRadius: '9999px',
                 padding: '4px 12px',
                 minWidth: '110px',
@@ -91,14 +93,12 @@ export default function GenericEventBody() {
                 justifyContent: 'center',
                 gap: '5px',
                 transition: 'all 0.15s ease',
-                boxShadow: isCancelled || isFlatPositive
-                  ? 'none'
-                  : `0 2px 8px ${TimelineColor.PRIMARY}59`
+                boxShadow: 'none'
               }
             }} children={isFutureMonth ? (
               <>
-                <Check size={13} style={{ color: isFlatPositive ? `${TimelineColor.WHITE}d9` : TimelineColor.WHITE }} />
-                <span style={{ color: TimelineColor.WHITE }}>{isFlatPositive ? t('status.closed') : (isReminderEvent ? t('status.actionComplete') : t('status.open'))}</span>
+                <Check size={13} style={{ color: isFlatPositive ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
+                <span style={{ color: isFlatPositive ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isFlatPositive ? t('status.closed') : (isReminderEvent ? t('status.actionComplete') : t('status.open'))}</span>
               </>
             ) : isCancelled ? (
               <>
@@ -112,7 +112,7 @@ export default function GenericEventBody() {
               </>
             ) : (
               <>
-                <Check size={13} style={{ color: TimelineColor.WHITE }} />
+                <Check size={13} />
                 <span>{isReminderEvent ? t('status.actionComplete') : t('status.open')}</span>
               </>
             )} />

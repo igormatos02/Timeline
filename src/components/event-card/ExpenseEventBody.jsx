@@ -78,22 +78,24 @@ export default function ExpenseEventBody() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
             <StatusDropdownButton buttonProps={{
-                className: 'btn btn-sm',
+                // Pending: outline in the color the card gets when done; the hover fills it (App.css)
+                className: `btn btn-sm ${isCancelled || isPaidExpense ? '' : 'status-outline-btn'}`,
                 title: t('timeline.clickToChangeStatus'),
                 style: {
+                  '--status-fill': expenseGradient,
                   background: isCancelled
                     ? `${TimelineColor.SLATE_LIGHT}26`
                     : isPaidExpense
                       ? expenseGradient
-                      : 'var(--primary)',
+                      : 'transparent',
                   color: isCancelled
                     ? TimelineColor.SLATE
-                    : TimelineColor.WHITE,
+                    : isPaidExpense ? TimelineColor.WHITE : expenseAccentColor,
                   border: isCancelled
                     ? `1px solid ${TimelineColor.SLATE_LIGHT}59`
                     : isPaidExpense
                       ? `1px solid ${TimelineColor.WHITE}66`
-                      : '1px solid transparent',
+                      : `1px solid ${expenseAccentColor}`,
                   borderRadius: '9999px',
                   padding: '4px 12px',
                   minWidth: '110px',
@@ -109,9 +111,7 @@ export default function ExpenseEventBody() {
                   justifyContent: 'center',
                   gap: '5px',
                   transition: 'all 0.15s ease',
-                  boxShadow: isCancelled || isPaidExpense
-                    ? 'none'
-                    : `0 2px 8px ${TimelineColor.PRIMARY}59`
+                  boxShadow: 'none'
                 }
               }} children={isFutureMonth ? (
                 <>
@@ -131,7 +131,7 @@ export default function ExpenseEventBody() {
                 </>
               ) : (
                 <>
-                  <PendingIcon size={13} style={{ color: TimelineColor.WHITE }} />
+                  <PendingIcon size={13} />
                   <span>{pendingLabel}</span>
                 </>
               )} />

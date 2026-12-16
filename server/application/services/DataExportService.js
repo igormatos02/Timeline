@@ -3,6 +3,7 @@ import { timelineRepository } from '../../infrastructure/database/supabase/Supab
 import { personRepository } from '../../infrastructure/database/supabase/SupabasePersonRepository.js';
 import { financialEventRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
+import { boardLedgerRepository } from '../../infrastructure/database/supabase/SupabaseBoardLedgerRepository.js';
 import { diaryRepository } from '../../infrastructure/database/supabase/SupabaseDiaryRepository.js';
 import { pocketRepository } from '../../infrastructure/database/supabase/SupabasePocketRepository.js';
 import { eventService } from './EventService.js';
@@ -30,12 +31,14 @@ const endOfCurrentMonth = () => {
 export class DataExportService {
   async exportTimeboard(timeboardId, { language = 'pt' } = {}) {
     const t = createT(language);
+    // The whole timeboard in one call; null when the database function is not installed
+    const ledger = await boardLedgerRepository.read(timeboardId);
     const [timeboard, timelines, persons, events, statuses, diaries, pockets] = await Promise.all([
       timeboardRepository.getById(timeboardId),
       timelineRepository.findByTimeboardId(timeboardId),
       personRepository.getByTimeboardId(timeboardId),
-      financialEventRepository.getAll({ timeboardId }),
-      financialEventStatusRepository.getAll({ timeboardId }),
+      ledger ? ledger.events : financialEventRepository.getAll({ timeboardId }),
+      ledger ? ledger.statuses : financialEventStatusRepository.getAll({ timeboardId }),
       diaryRepository.getByTimeboardId(timeboardId).catch(() => []),
       pocketRepository.getByTimeboardId(timeboardId).catch(() => [])
     ]);

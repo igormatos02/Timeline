@@ -23,6 +23,7 @@ export class SupabaseFinancialEventStatusRepository {
       if (filter.year) query = query.eq('year', Number(filter.year));
       if (filter.month) query = query.eq('month', Number(filter.month));
       if (filter.eventId || filter.event_id) query = query.eq('event_id', String(filter.eventId || filter.event_id));
+      if (filter.contYear) query = query.eq('cont_year', Number(filter.contYear));
       if (filter.status) query = query.eq('status', String(filter.status));
       if (filter.timelineId || filter.timeline_id) query = query.eq('timeline_id', String(filter.timelineId || filter.timeline_id));
       if (filter.timeboardId || filter.timeboard_id) query = query.eq('timeboard_id', String(filter.timeboardId || filter.timeboard_id));
@@ -48,24 +49,14 @@ export class SupabaseFinancialEventStatusRepository {
     return data || [];
   }
 
-  async getStatusMap(filter = null) {
-    const records = await this.getAll(filter);
-    const map = new Map();
-    for (const r of records) {
-      const key = `${r.year}_${r.month}_${r.event_id}`;
-      map.set(key, r.status);
-    }
-    return map;
+  /** Rows by occurrence: "year_month_eventId" -> row. */
+  toFullStatusMap(rows) {
+    return new Map((rows || []).map((r) => [`${r.year}_${r.month}_${r.event_id}`, r]));
   }
 
   async getFullStatusMap(filter = null) {
     const records = await this.getAll(filter);
-    const map = new Map();
-    for (const r of records) {
-      const key = `${r.year}_${r.month}_${r.event_id}`;
-      map.set(key, r);
-    }
-    return map;
+    return this.toFullStatusMap(records);
   }
 
   async upsertStatus(year, month, eventId, status, options = {}) {

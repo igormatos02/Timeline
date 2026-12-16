@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
+import { boardLedgerRepository } from '../../infrastructure/database/supabase/SupabaseBoardLedgerRepository.js';
 import { financialEventNoteRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventNoteRepository.js';
 import { loanContractRepository } from '../../infrastructure/database/supabase/SupabaseLoanContractRepository.js';
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
@@ -148,7 +149,11 @@ export class FinancialEventService {
 
   async _computeAllEvents(filter = {}) {
     let rawEvents = [];
-    if (filter.timeboardId) {
+    // Everything of the timeboard in one call; null when the database function is not installed (separate reads)
+    const ledger = filter.timeboardId ? await boardLedgerRepository.read(filter.timeboardId) : null;
+    if (ledger) {
+      rawEvents = [...ledger.events, ...ledger.reminders];
+    } else if (filter.timeboardId) {
       let tlIds = [];
       try {
         const timelines = await timelineRepository.getAllByTimeboardId(filter.timeboardId);
@@ -174,9 +179,13 @@ export class FinancialEventService {
     // Diary entries live in the 'diaries' table; ignore any legacy copies left in financial_events
     rawEvents = rawEvents.filter((ev) => ev.eventType !== EventType.REGISTER);
 
-    const fullStatusMap = await financialEventStatusRepository.getFullStatusMap();
+    const fullStatusMap = ledger
+      ? financialEventStatusRepository.toFullStatusMap(ledger.statuses)
+      : await financialEventStatusRepository.getFullStatusMap();
     // Comments are stored per occurrence (year / month / event), like the statuses
-    const notesMap = await financialEventNoteRepository.getNotesMap(filter.timeboardId ? { timeboardId: filter.timeboardId } : {});
+    const notesMap = ledger
+      ? financialEventNoteRepository.toNotesMap(ledger.notes)
+      : await financialEventNoteRepository.getNotesMap(filter.timeboardId ? { timeboardId: filter.timeboardId } : {});
 
     // Mapear também os status dinâmicos que vieram no join dos rawEvents
     const joinedStatusMap = new Map();
@@ -543,9 +552,25 @@ export class FinancialEventService {
     const directEvent = await eventRepository.getById(id);
     if (directEvent) return directEvent;
 
-    const allEvents = await eventRepository.getAll();
+    const allEvents = await this._rowsOf(id);
     const found = allEvents.find((e) => e.id === id || e.eventId === id || e.sobrepositionOver === id);
     return found || null;
+  }
+
+  // Stored rows of the series (or one-time events) these ids belong to, oldest first. Never the whole table: it
+  // grows with every timeboard and the API answers at most 1000 rows.
+  async _rowsOf(...ids) {
+    const seriesIds = [...new Set(ids.filter(Boolean).map((id) => String(id).replace(/_\d{4}-\d{2}-\d{2}$/, '')))];
+    const found = await Promise.all(seriesIds.map((id) => eventRepository.getSeriesRows(id)));
+    return [...new Map(found.flat().map((row) => [row.id, row])).values()];
+  }
+
+  // Status recorded for a month: the first of these ids that has one
+  async _monthStatus(year, month, ids) {
+    const keys = [...new Set(ids.filter(Boolean).map(String))];
+    const rows = (await financialEventStatusRepository.getForEvents(keys))
+      .filter((row) => Number(row.year) === year && Number(row.month) === month);
+    return keys.map((key) => rows.find((row) => String(row.event_id) === key)?.status).find(Boolean) || null;
   }
 
   _sanitizeFutureEventStatus(data) {
@@ -582,9 +607,7 @@ export class FinancialEventService {
     if (!date) return { status: existing?.status || null, date: null };
     const year = parseInt(date.substring(0, 4), 10);
     const month = parseInt(date.substring(5, 7), 10);
-    const statusMap = await financialEventStatusRepository.getStatusMap();
-    const keys = [existing?.eventId, existing?.id, match?.[1], id].filter(Boolean);
-    const found = keys.map((key) => statusMap.get(`${year}_${month}_${key}`)).find(Boolean);
+    const found = await this._monthStatus(year, month, [existing?.eventId, existing?.id, match?.[1], id]);
     return { status: found || existing?.status || null, date: match ? date : null };
   }
 
@@ -743,14 +766,14 @@ export class FinancialEventService {
       return this._diaryToEvent(await diaryService.updateDiary(id, directUpdates));
     }
 
-    const allRawEvents = await eventRepository.getAll();
-    const existingDirect = (await eventRepository.getById(id)) || allRawEvents.find((e) => e.id === id);
+    const existingDirect = (await eventRepository.getById(id)) || (await this._rowsOf(id)).find((e) => e.id === id);
 
     const loanTlId = directUpdates.timelineId || directUpdates.timelineOriginId || existingDirect?.timelineId || existingDirect?.timelineOriginId;
     const isLoan = Boolean(loanTlId && (directUpdates.isLoanEvent?.() || existingDirect?.isLoanEvent?.() || directUpdates.isSystemLoanEvent || existingDirect?.isSystemLoanEvent || directUpdates.eventType === EventType.AMORTIZATION || existingDirect?.eventType === EventType.AMORTIZATION));
 
     const targetSeriesId = directUpdates.eventId || directUpdates.event_id || updates.eventId || existingDirect?.eventId || (id && id.includes('_') ? id.split('_')[0] : (isLoan ? loanTlId : (existingDirect?.id || id)));
 
+    const allRawEvents = await this._rowsOf(targetSeriesId);
     const seriesRootEvent = allRawEvents.find((e) => (e.eventId && e.eventId === targetSeriesId) || e.id === targetSeriesId);
     const existing = existingDirect || seriesRootEvent;
 
@@ -1165,7 +1188,7 @@ export class FinancialEventService {
       }
 
       // Safe fallback: check candidate events
-      const allCandidateEvents = await eventRepository.getAllWithStatuses();
+      const allCandidateEvents = await this._rowsOf(id);
       targetEvent = allCandidateEvents.find(
         (e) => e.id === id || e.eventId === id || e.id === rootId || e.eventId === rootId || e.sobrepositionOver === rootId
       );
@@ -1182,10 +1205,7 @@ export class FinancialEventService {
         const year = parseInt(dateStr.substring(0, 4), 10);
         const month = parseInt(dateStr.substring(5, 7), 10);
         const targetEventId = targetEvent.eventId || targetEvent.id;
-        const statusMap = await financialEventStatusRepository.getStatusMap();
-        const key = `${year}_${month}_${targetEventId}`;
-        const keyById = `${year}_${month}_${targetEvent.id}`;
-        const matched = statusMap.get(key) || statusMap.get(keyById);
+        const matched = await this._monthStatus(year, month, [targetEventId, targetEvent.id]);
         if (matched) {
           targetEvent = { ...targetEvent, status: matched, isCompleted: isPositiveStatus(matched) };
         }
@@ -1229,7 +1249,7 @@ export class FinancialEventService {
     const dateSuffix = String(id).includes('_') ? String(id).split('_')[1] : null;
     let targetEvent = await eventRepository.getById(rootId);
     if (!targetEvent) {
-      const allCandidateEvents = await eventRepository.getAllWithStatuses();
+      const allCandidateEvents = await this._rowsOf(id);
       targetEvent = allCandidateEvents.find(
         (e) => e.id === id || e.eventId === id || e.id === rootId || e.eventId === rootId || e.sobrepositionOver === rootId
       );
@@ -1263,7 +1283,7 @@ export class FinancialEventService {
     let targetDate = options.date || dateSuffix || targetEvent?.date;
 
     if (!targetEvent) {
-      const allCandidateEvents = await eventRepository.getAllWithStatuses();
+      const allCandidateEvents = await this._rowsOf(id);
       targetEvent = allCandidateEvents.find(
         (e) => e.id === id || e.eventId === id || e.id === rootId || e.eventId === rootId || e.sobrepositionOver === rootId
       );
@@ -1287,7 +1307,7 @@ export class FinancialEventService {
       const timelineId = options.timelineId || targetEvent.timelineId || targetEvent.timeline_id;
       const ownIds = new Set([targetEventId, targetEvent.id, rootId].filter(Boolean).map(String));
       const [year, month] = String(targetDate || '').substring(0, 7).split('-').map(Number);
-      const rows = await financialEventStatusRepository.getAll(timelineId ? { timelineId } : null);
+      const rows = await financialEventStatusRepository.getAll({ ...(timelineId && { timelineId }), contYear: requestedReceiptNumber });
       const taken = rows.some((r) => (
         Number(r.cont_year) === Number(requestedReceiptNumber) &&
         !(ownIds.has(String(r.event_id)) && Number(r.year) === year && Number(r.month) === month)
@@ -1359,7 +1379,6 @@ export class FinancialEventService {
     }
 
     const deletionMode = options.deletionMode || options.deleteScope || EventDeletionMode.ONLY_THIS;
-    const allRawEvents = await eventRepository.getAll();
     const directEvent = await eventRepository.getById(id);
 
     if (directEvent && (directEvent.isAmortizationEvent?.() || directEvent.eventType === EventType.AMORTIZATION || directEvent.category === AmortizationEventCategory.REDUCE_TERM || directEvent.category === AmortizationEventCategory.REDUCE_INSTALLMENT)) {
@@ -1388,6 +1407,7 @@ export class FinancialEventService {
 
     const targetSeriesId = directEvent?.eventId || directEvent?.event_id || directEvent?.sobrepositionOver || options.eventId || (id && id.includes('_') ? id.split('_')[0] : id);
     const targetDate = options.date || directEvent?.date || (id && id.includes('_') ? id.split('_')[1] : null);
+    const allRawEvents = await this._rowsOf(targetSeriesId, id, directEvent?.eventId);
 
     const rootEvent = directEvent || allRawEvents.find((ev) => (ev.eventId && ev.eventId === targetSeriesId) || ev.id === targetSeriesId || ev.id === id) || {};
 
@@ -1570,7 +1590,7 @@ export class FinancialEventService {
     const amortDate = amortEvent.date;
     const strategy = amortEvent.strategy || amortEvent.amortizationStrategy || AmortizationStrategy.REDUCE_TERM;
 
-    const allEvents = await eventRepository.getAll();
+    const allEvents = await eventRepository.getAll({ timelineId: loanTimelineId });
     const loanInstallments = allEvents.filter(
       (ev) =>
         (ev.timelineId === loanTimelineId || ev.timelineOriginId === loanTimelineId) &&
@@ -1705,7 +1725,7 @@ export class FinancialEventService {
     const loanTimelineId = amortEvent?.timelineId || amortEvent?.timelineOriginId;
     if (!loanTimelineId) return;
 
-    const allEvents = await eventRepository.getAll();
+    const allEvents = await eventRepository.getAll({ timelineId: loanTimelineId });
     const now = new Date().toISOString();
 
     const loanInstallments = allEvents.filter(

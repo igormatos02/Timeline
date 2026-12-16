@@ -31,9 +31,12 @@ export class SupabaseFinancialEventNoteRepository {
 
   // Map "year_month_eventId" -> notes of that occurrence (oldest first)
   async getNotesMap(filter = {}) {
-    const rows = await this.getAll(filter);
+    return this.toNotesMap(await this.getAll(filter));
+  }
+
+  toNotesMap(rows) {
     const map = new Map();
-    for (const r of rows) {
+    for (const r of rows || []) {
       const key = `${r.year}_${r.month}_${r.event_id}`;
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(r);

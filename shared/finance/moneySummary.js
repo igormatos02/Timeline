@@ -50,7 +50,12 @@ export function computeMoneySummary({
   const spaceBalances = ledgerRows ? ledgerSpaces(ledgerRows, { pockets: pockets || [], generalInitial: initialSavings, upToMonth: asOfMonth }) : computeSpaceBalances({ events, pockets, timelineTypeMap, side: 'realized', upToMonth: asOfMonth, generalInitial: initialSavings });
   const spaces = [
     { id: GENERAL_SPACE_KEY, isGeneral: true, balance: round(spaceBalances.get(GENERAL_SPACE_KEY)) },
-    ...(pockets || []).map((pocket) => ({ id: pocket.id, name: pocket.name, balance: round(spaceBalances.get(String(pocket.id))) }))
+    ...(pockets || []).map((pocket) => ({
+      id: pocket.id,
+      name: pocket.name,
+      balance: round(spaceBalances.get(String(pocket.id))),
+      isClosed: Boolean(pocket.date_closed || pocket.dateClosed)
+    }))
   ];
   const savingsTotal = round(spaces.reduce((sum, space) => sum + space.balance, 0));
   const available = round(initialAvailable + realized.availableNet);

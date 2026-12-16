@@ -1,121 +1,94 @@
 import React from 'react';
-import {
-  Wallet,
-  PiggyBank,
-  ArrowDownLeft,
-  CalendarClock,
-  ShoppingCart,
-  ArrowLeftRight,
-  ArrowDownRight,
-  ArrowUpRight,
-  Landmark,
-  TrendingDown,
-  Scale,
-  Gem
-} from 'lucide-react';
+import { Landmark, PiggyBank, Wallet } from 'lucide-react';
 import { TimelineColor } from '../../enums/index.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { moneyPlaces } from '../../utils/moneyPlaces.js';
 
-function Tile({ icon: Icon, color, label, value, detail }) {
+const PLACES = {
+  wallet: { icon: Wallet, color: TimelineColor.INCOME },
+  account: { icon: Landmark, color: TimelineColor.INVESTMENT }
+};
+const ROW_HEIGHT = 36;
+const INDENT = 26;
+const inkOf = (value) => (value < 0 ? TimelineColor.DANGER : 'var(--text-main)');
+const number = { textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' };
+
+/** A row of the tree tied to the one above it: ├ with more rows after it, └ in the last one. Its own rows go inside. */
+function Branch({ isLast, children }) {
+  const stroke = '1px solid var(--text-dim)';
   return (
-    <div
-      style={{
-        padding: '10px 12px',
-        borderRadius: '10px',
-        border: '1px solid var(--border-glass)',
-        background: 'var(--bg-glass)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '3px',
-        minWidth: 0
-      }}
-    >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.72rem', fontWeight: '700', color: 'var(--text-muted)' }}>
-        <Icon size={13} style={{ color, flexShrink: 0 }} />
-        {label}
+    <div style={{ position: 'relative', paddingLeft: `${INDENT}px` }}>
+      <span aria-hidden="true" style={{ position: 'absolute', left: '7px', top: 0, height: isLast ? `${ROW_HEIGHT / 2}px` : '100%', borderLeft: stroke, opacity: 0.6 }} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: '7px', top: `${ROW_HEIGHT / 2}px`, width: `${INDENT - 12}px`, borderTop: stroke, opacity: 0.6 }} />
+      {children}
+    </div>
+  );
+}
+
+/** Name, part of the total (bar and percentage, when there is one) and value. */
+function Row({ icon: Icon, color, name, value, percent = null, isMain = false }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minHeight: `${ROW_HEIGHT}px` }}>
+      <span style={{ flex: 1, minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: isMain ? '0.86rem' : '0.8rem', fontWeight: isMain ? '700' : '500', color: isMain ? 'var(--text-main)' : 'var(--text-muted)' }}>
+        {Icon && <Icon size={isMain ? 15 : 13} style={{ color, flexShrink: 0 }} />}
+        <span style={{ overflowWrap: 'anywhere' }}>{name}</span>
       </span>
-      <span style={{ fontSize: '1rem', fontWeight: '800', color: value < 0 ? TimelineColor.DANGER : 'var(--text-main)' }}>
-        {formatCurrency(value)}
-      </span>
-      {detail && <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>{detail}</span>}
+      {percent !== null && (
+        <>
+          <span aria-hidden="true" style={{ width: 'clamp(40px, 18vw, 170px)', height: '8px', borderRadius: '4px', background: 'var(--border-glass)', overflow: 'hidden', flexShrink: 0 }}>
+            <span style={{ display: 'block', width: `${percent}%`, height: '100%', background: color, borderRadius: '0 4px 4px 0' }} />
+          </span>
+          <span style={{ ...number, width: '36px', fontSize: '0.76rem', fontWeight: '600', color: 'var(--text-muted)' }}>{percent}%</span>
+        </>
+      )}
+      <span style={{ ...number, minWidth: '96px', fontSize: isMain ? '0.92rem' : '0.82rem', fontWeight: isMain ? '800' : '700', color: inkOf(value) }}>{formatCurrency(value)}</span>
     </div>
   );
 }
 
 /**
- * "Where is my money": the 12 answers of shared/finance/moneySummary.js (available, savings and each space,
- * received, expected, spent, transferred, withdrawn, put into savings, paid on loans, amortized, owed) and the wealth.
+ * "Where is the money" as a tree that adds up: the total, the wallet and the account, and the spaces of the account.
+ * With loans to pay, also what is owed and the net worth.
  *
- * Props: summary (computeMoneySummary result), asOfLabel (e.g. "setembro 2026"), t
+ * Props: summary (computeMoneySummary result), walletName / accountName (names of the timelines), asOfLabel, t
  */
-export default function MoneySummaryPanel({ summary, asOfLabel, t }) {
+export default function MoneySummaryPanel({ summary, walletName, accountName, asOfLabel, t }) {
   if (!summary) return null;
-  const spaceLabel = (space) => (space.isGeneral ? t('account.general') : space.name);
-  const spent = summary.spentFromAvailable + summary.spentViaSavings;
+  const { total, places, spaces, debt } = moneyPlaces(summary, { hasAccount: Boolean(accountName) });
+  const names = { wallet: walletName || t('monthClosing.wallet'), account: accountName || t('monthClosing.account') };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-          {t('moneySummary.title')}
+    <div style={{ maxWidth: '680px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingBottom: '6px' }}>
+        <span style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--text-main)' }}>{t('moneySummary.tab')}</span>
+          {asOfLabel && <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{t('moneySummary.asOf', { date: asOfLabel })}</span>}
         </span>
-        {asOfLabel && <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{t('moneySummary.asOf', { date: asOfLabel })}</span>}
+        <strong style={{ ...number, fontSize: '1.4rem', fontWeight: '800', color: inkOf(total) }}>{formatCurrency(total)}</strong>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px' }}>
-        <Tile icon={Wallet} color={TimelineColor.INCOME} label={t('moneySummary.available')} value={summary.available} />
-        <Tile icon={PiggyBank} color={TimelineColor.INVESTMENT} label={t('moneySummary.savings')} value={summary.savingsTotal} />
-        <Tile icon={ArrowDownLeft} color={TimelineColor.SUCCESS} label={t('moneySummary.received')} value={summary.received} />
-        <Tile icon={CalendarClock} color={TimelineColor.PRIMARY} label={t('moneySummary.expected')} value={summary.expectedToReceive} />
-        <Tile
-          icon={ShoppingCart}
-          color={TimelineColor.EXPENSE}
-          label={t('moneySummary.spent')}
-          value={spent}
-          detail={t('moneySummary.spentDetail', { available: formatCurrency(summary.spentFromAvailable), savings: formatCurrency(summary.spentViaSavings) })}
-        />
-        <Tile icon={ArrowLeftRight} color={TimelineColor.CYAN} label={t('moneySummary.transferred')} value={summary.transferred} />
-        <Tile icon={ArrowDownRight} color={TimelineColor.INCOME} label={t('moneySummary.withdrawn')} value={summary.withdrawn} />
-        <Tile
-          icon={ArrowUpRight}
-          color={TimelineColor.INVESTMENT}
-          label={t('moneySummary.putIntoSavings')}
-          value={summary.putIntoSavingsInternal}
-          detail={summary.putIntoSavingsExternal > 0 ? t('moneySummary.externalDetail', { amount: formatCurrency(summary.putIntoSavingsExternal) }) : null}
-        />
-        <Tile icon={Landmark} color={TimelineColor.LOAN} label={t('moneySummary.loanPaid')} value={summary.loanPaid} />
-        <Tile icon={TrendingDown} color={TimelineColor.SUCCESS} label={t('moneySummary.amortized')} value={summary.amortized} />
-        <Tile icon={Scale} color={TimelineColor.DANGER} label={t('moneySummary.owed')} value={summary.owed} />
-        <Tile icon={Gem} color={TimelineColor.AMBER} label={t('moneySummary.wealth')} value={summary.wealth} detail={t('moneySummary.wealthDetail')} />
-      </div>
-
-      {/* Each space of the account */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ fontSize: '0.72rem', fontWeight: '700', color: 'var(--text-muted)' }}>{t('moneySummary.bySpace')}</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {summary.spaces.map((space) => (
-            <span
-              key={space.id}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '4px 10px',
-                borderRadius: '9999px',
-                border: '1px solid var(--border-glass)',
-                background: 'var(--bg-glass)',
-                fontSize: '0.76rem',
-                fontWeight: '700',
-                color: 'var(--text-main)'
-              }}
-            >
-              {space.isGeneral ? <Landmark size={12} style={{ color: TimelineColor.INVESTMENT }} /> : <PiggyBank size={12} style={{ color: TimelineColor.INVESTMENT }} />}
-              {spaceLabel(space)}
-              <span style={{ color: space.balance < 0 ? TimelineColor.DANGER : TimelineColor.INVESTMENT }}>{formatCurrency(space.balance)}</span>
-            </span>
+      {places.map(({ key, value, percent }, index) => (
+        <Branch key={key} isLast={index === places.length - 1}>
+          <Row {...PLACES[key]} name={names[key]} value={value} percent={places.length > 1 ? percent : null} isMain />
+          {key === 'account' && spaces.map((space, i) => (
+            <Branch key={space.id} isLast={i === spaces.length - 1}>
+              <Row
+                icon={space.isGeneral ? Landmark : PiggyBank}
+                color="var(--text-muted)"
+                name={space.isGeneral ? t('account.general') : space.name}
+                value={space.balance}
+              />
+            </Branch>
           ))}
+        </Branch>
+      ))}
+
+      {debt && (
+        <div style={{ marginTop: '8px', paddingTop: '6px', borderTop: '1px solid var(--border-glass)' }}>
+          <Row name={t('moneySummary.loansToPay')} value={-debt.owed} />
+          <Row name={t('moneySummary.netWorth')} value={debt.netWorth} isMain />
         </div>
-      </div>
+      )}
     </div>
   );
 }

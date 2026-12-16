@@ -1,11 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EventPeriodicity, EventRecurrence, EventStatus, EventType, InvestmentEventCategory, LoanAmortizationSystem, TimelineType, isWalletTimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { computeSpaceBalances } from '../../../shared/finance/savingsSpaces.js';
 import { generateUUID } from '../../utils/uuid.js';
+import { withRetry } from '../../utils/retry.js';
 import * as api from '../../services/api';
 import { recalculateLoanState } from '../../utils/loanCalculations';
 import { format } from 'date-fns';
-import { computeBalanceTotals, computePocketsInitialTotal } from '../../utils/balanceMetrics.js';
+import { accumulatedBalances, computeBalanceTotals, computePocketsInitialTotal } from '../../utils/balanceMetrics.js';
 
 // Extracted from App.jsx (App).
 export function usePocketActions({
@@ -29,7 +30,10 @@ export function usePocketActions({
     );
   }, [activeTimeboardTimelines]);
 
+  // Only the answer to the latest request counts: a retry may end after the user opened another timeboard
+  const lastPocketsRequest = useRef(0);
   const loadPockets = useCallback(async () => {
+    const request = ++lastPocketsRequest.current;
     const targetTimelineId = (normalizeTimelineType(activeTimeline?.type) === TimelineType.INVESTMENT)
       ? activeTimeline?.id
       : investmentTimeline?.id;
@@ -43,7 +47,8 @@ export function usePocketActions({
       const params = targetTimelineId
         ? { timelineId: targetTimelineId }
         : { timeboardId: activeTimeboard.id };
-      const res = await api.getPockets(params);
+      const res = await withRetry(() => api.getPockets(params));
+      if (request !== lastPocketsRequest.current) return;
       if (Array.isArray(res)) {
         setPockets(res);
       } else if (res && Array.isArray(res.data)) {
@@ -101,10 +106,8 @@ export function usePocketActions({
     const incomeInitialValue = Number(incomeTimeline?.initialValue ?? incomeTimeline?.initial_value ?? 0);
     const pocketsInitial = computePocketsInitialTotal({ pockets, timelines: timelinesList, events });
 
-    return {
-      netBalance: incomeInitialValue + totals.realizedIncome - (totals.realizedExpenses + totals.realizedLoanPaid) - totals.realizedInvestmentsDeductions,
-      savedBalance: totals.realizedInvestmentsTotal + pocketsInitial
-    };
+    const { account, total } = accumulatedBalances(totals, { walletInitial: incomeInitialValue, accountInitial: pocketsInitial });
+    return { totalBalance: total, savedBalance: account };
   }, [isIndividualRole, activeTimeboardTimelines, rawEvents, activeTimeboard, pockets]);
 
   const handleOpenCreatePocket = useCallback((pocket = null) => {

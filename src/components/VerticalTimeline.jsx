@@ -98,6 +98,7 @@ import TimelineMonthView from './timeline/TimelineMonthView.jsx';
 import TimelineYearView from './timeline/TimelineYearView.jsx';
 import TimelineDayView from './timeline/TimelineDayView.jsx';
 import TimelineWeekView from './timeline/TimelineWeekView.jsx';
+import { useShownFutureMonths } from './timeline/useShownFutureMonths.js';
 import TimelineFilteredListView from './timeline/TimelineFilteredListView.jsx';
 import { useTimelineReceipts } from './timeline/useTimelineReceipts.js';
 import { useTimelineMonthlyFlows } from './timeline/useTimelineMonthlyFlows.js';
@@ -1281,7 +1282,7 @@ function VerticalTimeline({
   // Future months are only rendered on demand: the timeline opens on the current month and each click on
   // "load future months" shows 12 more. The data keeps being loaded ahead (header projections need it);
   // when the months shown go past the loaded horizon, more data is loaded too.
-  const [shownFutureMonths, setShownFutureMonths] = useState(0);
+  const [shownFutureMonths, setShownFutureMonths] = useShownFutureMonths(timeline.id);
   // Month right below the button and its place on the screen when the button was clicked
   const loadMoreAnchorRef = React.useRef(null);
   const handleShowMoreFuture = useCallback(() => {
@@ -1293,7 +1294,7 @@ function VerticalTimeline({
     const next = shownFutureMonths + FUTURE_MONTHS_STEP;
     setShownFutureMonths(next);
     if (next > Math.max(1, futureHorizonYears) * 12) onLoadMoreFuture?.();
-  }, [shownFutureMonths, futureHorizonYears, onLoadMoreFuture]);
+  }, [shownFutureMonths, setShownFutureMonths, futureHorizonYears, onLoadMoreFuture]);
 
   // The new months enter above: keep the months already shown at the same place on the screen. The new rows get
   // their real height in steps; the observer runs before each paint, so the corrections are never seen

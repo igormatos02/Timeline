@@ -13,14 +13,14 @@ import { format, parseISO, subMonths, addMonths, differenceInCalendarMonths } fr
 import { pt, enUS } from 'date-fns/locale';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { computeBalanceTotals, computePocketsInitialTotal } from '../../utils/balanceMetrics.js';
+import { accumulatedBalances, computeBalanceTotals, computePocketsInitialTotal, periodBreakdown } from '../../utils/balanceMetrics.js';
 import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
 import MoneySummaryPanel from '../summary/MoneySummaryPanel.jsx';
 
 // Third view of the balance header: "Where is my money"
 const WHERE_VIEW_MODE = 'where';
-import { classifyMovement, isActiveMovement, isReferenceMovement } from '../../../shared/finance/movements.js';
-import { computeMonthlyFlows } from '../../../shared/finance/financialPosition.js';
+import { isReferenceMovement } from '../../../shared/finance/movements.js';
+import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
 import {
   EventType,
   EventStatus,
@@ -33,7 +33,6 @@ import {
   TimelineColor,
   TIMELINE_COLOR_PRESETS,
   ProjectionDirection,
-  MovementKind,
   isCancelledStatus,
   isLoanTimelineType,
   normalizeTimelineType,
@@ -274,14 +273,9 @@ export default function BalanceTimelineHeader({
   activeViewMode: activeViewModeProp = 'summary',
   setActiveViewMode: setActiveViewModeProp,
   computeStartDate = null,
-  monthExpensesTotalMap: propMonthExpensesTotalMap = null,
-  monthLoansTotalMap: propMonthLoansTotalMap = null,
-  monthIncomeTotalMap: propMonthIncomeTotalMap = null,
-  monthInvestmentsTotalMap: _propMonthInvestmentsTotalMap = null,
-  monthInvestmentsDeductionsMap: propMonthInvestmentsDeductionsMap = null,
-  hasExpenseTimeline: propHasExpenseTimeline,
+  // Flows per month of the month rows (computeMonthlyFlows), with the filters of the timeline applied
+  monthlyFlows = null,
   hasLoanTimeline: propHasLoanTimeline,
-  hasIncomeTimeline: propHasIncomeTimeline,
   hasInvestmentTimeline: propHasInvestmentTimeline,
   computeFromMonth: propComputeFromMonth,
   selectedEntityId,
@@ -464,12 +458,6 @@ export default function BalanceTimelineHeader({
   const hasInvestmentTimeline = propHasInvestmentTimeline !== undefined
     ? propHasInvestmentTimeline
     : (allTimelines || []).some((t) => normalizeTimelineType(t?.type) === TimelineType.INVESTMENT && t.status !== TimelineStatus.INACTIVE && t.isActive !== false);
-  const hasIncomeTimeline = propHasIncomeTimeline !== undefined
-    ? propHasIncomeTimeline
-    : (allTimelines || []).some((t) => isWalletTimelineType(t?.type) && t.status !== TimelineStatus.INACTIVE && t.isActive !== false);
-  const hasExpenseTimeline = propHasExpenseTimeline !== undefined
-    ? propHasExpenseTimeline
-    : (allTimelines || []).some((t) => (normalizeTimelineType(t?.type) === TimelineType.EXPENSE || isWalletTimelineType(t?.type)) && t.status !== TimelineStatus.INACTIVE && t.isActive !== false);
 
   const effectiveComputeFromMonth = propComputeFromMonth !== undefined
     ? propComputeFromMonth
@@ -484,73 +472,32 @@ export default function BalanceTimelineHeader({
     const refDate = projectionOffset !== 0 ? addMonths(new Date(), projectionOffset) : new Date();
     const months = [];
 
-    // Priorizar os maps pré-calculados do VerticalTimeline (mesma fonte exata do MonthProjectionBadges)
-    let incomeMap = propMonthIncomeTotalMap;
-    let expenseMap = propMonthExpensesTotalMap;
-    let loanMap = propMonthLoansTotalMap;
-    let investDeductionsMap = propMonthInvestmentsDeductionsMap;
-
-    if (!incomeMap || !expenseMap || !loanMap || !investDeductionsMap) {
-      // Same monthly flows as the month badges (shared financial engine)
-      const sourceEvents = (filteredEvents !== undefined)
-        ? filteredEvents
-        : ((allEvents && allEvents.length > 0) ? allEvents : (eventsList || []));
-      const flows = computeMonthlyFlows({ events: sourceEvents, timelineTypeMap, fromMonth: effectiveComputeFromMonth });
-      incomeMap = new Map();
-      expenseMap = new Map();
-      loanMap = new Map();
-      investDeductionsMap = new Map();
-      flows.forEach((entry, mKey) => {
-        incomeMap.set(mKey, entry.projected.income + entry.projected.allWithdrawals);
-        expenseMap.set(mKey, entry.projected.expensesFromAvailable);
-        loanMap.set(mKey, entry.projected.installments);
-        investDeductionsMap.set(mKey, entry.projected.depositsInternal);
-      });
-    }
+    // Same flows as the month rows: the whole board, without what only passes between the wallet and the account
+    const flows = monthlyFlows || computeMonthlyFlows({
+      events: filteredEvents !== undefined ? filteredEvents : (allEvents?.length > 0 ? allEvents : eventsList || []),
+      timelineTypeMap,
+      fromMonth: effectiveComputeFromMonth
+    });
 
     for (let i = 5; i >= 0; i--) {
       const d = subMonths(refDate, i);
       const monthKey = format(d, 'yyyy-MM');
       const monthLabel = format(d, 'MMM', { locale: dateLocale });
 
-      const rawIncome = hasIncomeTimeline ? (incomeMap.get(monthKey) || 0) : 0;
-      const rawExpense = hasExpenseTimeline ? (expenseMap.get(monthKey) || 0) : 0;
-      const rawLoan = hasLoanTimeline ? (loanMap.get(monthKey) || 0) : 0;
-      const rawInvestDeduction = hasInvestmentTimeline ? (investDeductionsMap.get(monthKey) || 0) : 0;
-
-      const income = Number.isFinite(Number(rawIncome)) ? Number(rawIncome) : 0;
-      const expense = Number.isFinite(Number(rawExpense)) ? Number(rawExpense) : 0;
-      const loan = Number.isFinite(Number(rawLoan)) ? Number(rawLoan) : 0;
-      const investDeduction = Number.isFinite(Number(rawInvestDeduction)) ? Number(rawInvestDeduction) : 0;
-
-      // Saldo projetado do mês = Entradas - (Despesas + Empréstimos + Deduções de Poupança/Investimento)
-      const projectedSaldo = income - (expense + loan + investDeduction);
-
       months.push({
         key: monthKey,
         label: monthLabel,
-        income,
-        expense,
-        loan,
-        investment: investDeduction,
-        net: projectedSaldo,
+        net: getMonthRowFlows(flows.get(monthKey)?.projected, MonthFlowView.BOARD).result,
         isCurrent: format(d, 'yyyy-MM') === currentMonthStr
       });
     }
 
     return months;
   }, [
-    propMonthIncomeTotalMap,
-    propMonthExpensesTotalMap,
-    propMonthLoansTotalMap,
-    propMonthInvestmentsDeductionsMap,
+    monthlyFlows,
     allEvents,
     eventsList,
     effectiveComputeFromMonth,
-    hasIncomeTimeline,
-    hasExpenseTimeline,
-    hasLoanTimeline,
-    hasInvestmentTimeline,
     dateLocale,
     projectionOffset,
     currentMonthStr,
@@ -640,14 +587,14 @@ export default function BalanceTimelineHeader({
     realizedExpenses,
     realizedInvestmentsDeductions,
     realizedInvestmentsTotal,
-    realizedWithdrawals,
+    realizedReceived,
+    realizedSpent,
     realizedLoanPaid,
     realizedAmortized,
-    plannedIncome,
-    plannedExpenses,
-    plannedInvestmentsDeductions,
-    plannedInvestmentsTotal,
-    plannedWithdrawals,
+    plannedReceived,
+    plannedSpent,
+    pendingReceived,
+    pendingSpent,
     plannedLoanPaidAndDue,
     plannedAmortized
   } = computeBalanceTotals({
@@ -696,19 +643,17 @@ export default function BalanceTimelineHeader({
   // Saldo Líquido do período (Realizado até o mês atual + Saldo Inicial da timeline de Entrada)
   const netRealizedAccumulated = incomeInitialValue + realizedIncome - realizedPaidExpenses - realizedInvestmentsDeductions;
 
-  const plannedTotalExpenses = plannedExpenses + plannedLoanPaidAndDue;
-  // Balanço Projetado (Planejado até o horizonte do slider + Saldo Inicial da timeline de Entrada)
-  const netProjected = incomeInitialValue + plannedIncome - plannedTotalExpenses - plannedInvestmentsDeductions;
+  // Projected balance: the wallet and the account once everything up to the horizon is settled
+  const netProjected = incomeInitialValue + totalPocketsInitial + plannedReceived - plannedSpent;
 
   const finMetrics = {
     ...rawMetrics,
     netRealized: netRealizedAccumulated,
     netProjected,
     incomeInitialValue,
-    totalReceived: realizedIncome,
-    totalPaidExpenses: realizedPaidExpenses,
+    totalReceived: realizedReceived,
+    totalSpent: realizedSpent,
     totalInvested: realizedInvestmentsTotal,
-    totalWithdrawals: realizedWithdrawals,
     totalPeriodDueDebt: Math.max(0, plannedLoanPaidAndDue - realizedLoanPaid),
     totalLoanPaid: realizedLoanPaid,
     totalRemainingDebt: computedRemainingDebt,
@@ -807,13 +752,20 @@ export default function BalanceTimelineHeader({
             )}
   
             {activeViewMode === WHERE_VIEW_MODE ? (
-              <MoneySummaryPanel summary={moneySummary} asOfLabel={currentMonthLabel} t={t} />
+              <MoneySummaryPanel
+                summary={moneySummary}
+                walletName={incomeTimeline?.name}
+                accountName={(allTimelines || []).find((tl) => normalizeTimelineType(tl?.type) === TimelineType.INVESTMENT)?.name}
+                asOfLabel={currentMonthLabel}
+                t={t}
+              />
             ) : activeViewMode === 'graph' ? (
               <IncomeEvolutionChart
                 timeline={timeline}
                 allTimelines={allTimelines}
                 events={eventsList}
                 computeStartDate={computeStartDate}
+                initialBalance={incomeInitialValue + totalPocketsInitial}
               />
             ) : (
               <>
@@ -823,13 +775,18 @@ export default function BalanceTimelineHeader({
                   <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {(() => {
                       const totalReceivedVal = finMetrics.totalReceived ?? 0;
-                      const totalPaidExpensesVal = finMetrics.totalPaidExpenses ?? 0;
+                      const totalSpentVal = finMetrics.totalSpent ?? 0;
                       const totalInvestedVal = (finMetrics.totalInvested ?? 0) + totalPocketsInitial;
-                      const totalWithdrawalsVal = finMetrics.totalWithdrawals ?? 0;
+                      const initialVal = incomeInitialValue + totalPocketsInitial;
                       const totalRemainingDebtVal = finMetrics.totalRemainingDebt ?? 0;
                       const netVal = finMetrics.netRealized;
+                      // The highlighted figure is everything there is: the wallet and the account, as in the closings
+                      const totalVal = accumulatedBalances(
+                        { realizedIncome, realizedExpenses, realizedLoanPaid, realizedInvestmentsDeductions, realizedInvestmentsTotal },
+                        { walletInitial: incomeInitialValue, accountInitial: totalPocketsInitial }
+                      ).total;
   
-                      const isPositive = netVal >= 0;
+                      const isPositive = totalVal >= 0;
                       const netColor = isPositive ? TimelineColor.SUCCESS : TimelineColor.EXPENSE;
   
                       return (
@@ -880,7 +837,7 @@ export default function BalanceTimelineHeader({
                                 textShadow: `0 0 20px ${netColor}4d`
                               }}
                             >
-                              {isPositive ? '+' : ''}{formatCurrency(netVal)}
+                              {isPositive ? '+' : ''}{formatCurrency(totalVal)}
                             </div>
                           </div>
   
@@ -889,33 +846,25 @@ export default function BalanceTimelineHeader({
                             {t('balanceHeader.currentBalanceTitle', { month: currentMonthLabel })}
                           </div>
   
-                          {/* Detalhes Secundários (Recebido, Gasto, Poupado, Devido) */}
+                          {/* How the total is reached: initial values + received - spent, of the wallet and the account (what
+                              only passes from one to the other is in neither) */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px' }}>
+                            {initialVal !== 0 && (
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
+                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.initialValues')}</span>
+                                <strong style={{ color: 'var(--text-main)', fontSize: '0.74rem' }}>{formatCurrency(initialVal).replace(',00', '')}</strong>
+                              </div>
+                            )}
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
                               <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.inflows')}</span>
                               <strong style={{ color: incomePalette.primary, fontSize: '0.74rem' }}>
                                 +{formatCurrency(totalReceivedVal).replace(',00', '')}
                               </strong>
                             </div>
-                            {/* Withdrawals are not income: shown apart (money back from the savings) */}
-                            {totalWithdrawalsVal > 0 && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.withdrawnFromSavings')}</span>
-                                <strong style={{ color: investmentPalette.primary, fontSize: '0.74rem' }}>
-                                  +{formatCurrency(totalWithdrawalsVal).replace(',00', '')}
-                                </strong>
-                              </div>
-                            )}
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
                               <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.outflows')}</span>
-                              <strong style={{ color: expensePalette.primary, fontSize: '0.74rem' }}>-{formatCurrency(totalPaidExpensesVal).replace(',00', '')}</strong>
+                              <strong style={{ color: expensePalette.primary, fontSize: '0.74rem' }}>-{formatCurrency(totalSpentVal).replace(',00', '')}</strong>
                             </div>
-                            {((hasInvestmentTimeline || totalInvestedVal > 0) && totalInvestedVal > 0) && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.inAccount')}</span>
-                                <strong style={{ color: investmentPalette.primary, fontSize: '0.74rem' }}>{formatCurrency(totalInvestedVal).replace(',00', '')}</strong>
-                              </div>
-                            )}
                             {(hasLoanTimeline && totalRemainingDebtVal > 0) && (
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
                                 <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.due')}</span>
@@ -924,8 +873,8 @@ export default function BalanceTimelineHeader({
                             )}
                           </div>
   
-                          {/* Balance per account: the wallet (money in hand), the bank account (current account and
-                              pockets) and both together */}
+                          {/* What the highlighted total is made of: the wallet (money in hand) and the bank account (current
+                              account and pockets) */}
                           {(hasInvestmentTimeline || totalInvestedVal > 0) && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '6px', borderTop: '1px dashed var(--border-glass)' }}>
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
@@ -937,10 +886,6 @@ export default function BalanceTimelineHeader({
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
                                 <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.bankBalance')}</span>
                                 <strong style={{ color: investmentPalette.primary, fontSize: '0.74rem' }}>{formatCurrency(totalInvestedVal)}</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-main)', fontWeight: '700' }}>{t('balanceHeader.totalBalance')}</span>
-                                <strong style={{ color: 'var(--text-main)', fontSize: '0.8rem' }}>{formatCurrency(netVal + totalInvestedVal)}</strong>
                               </div>
                             </div>
                           )}
@@ -985,12 +930,11 @@ export default function BalanceTimelineHeader({
                         return isLoan && isActive;
                       });
                       const hasLoanTimeline = activeLoanTimelines.length > 0;
-                      const activeLoanIds = new Set(activeLoanTimelines.map((t) => String(t.id)));
+                      const inactiveLoanIds = new Set((allTimelines || [])
+                        .filter((tl) => isLoanTimelineType(tl.type) && !activeLoanTimelines.includes(tl))
+                        .map((tl) => String(tl.id)));
   
-                      let annualIncome = 0;
-                      let annualExpense = 0;
-                      let annualInvestment = 0;
-                      let annualLoan = 0;
+                      let loanEstimate = 0;
   
                       // Calcular custo de empréstimos das timelines ativas
                       if (hasLoanTimeline && projectionMonthsAhead === 0) {
@@ -1002,47 +946,24 @@ export default function BalanceTimelineHeader({
                             m.installment ?? 0
                           );
                           if (monthly > 0) {
-                            annualLoan += monthly * 12;
+                            loanEstimate += monthly * 12;
                           }
                         });
                       }
   
-                      // Classification from the shared financial engine: references never count, savings
-                      // expenses / costs stay in the savings, withdrawals give money back to the balance
-                      eventsList.forEach((ev) => {
-                        if (!ev || !ev.date || !isActiveMovement(ev)) return;
-                        const mk = ev.date.substring(0, 7);
-                        if (mk < startMK || (projectionMonthsAhead === 0 ? mk >= endMK : mk > endMK)) return;
-                        const movement = classifyMovement(ev, timelineTypeMap);
-                        if (movement.isReference || movement.amount <= 0) return;
-                        const absAmt = movement.amount;
-  
-                        if (movement.kind === MovementKind.INCOME) {
-                          annualIncome += absAmt;
-                        } else if (movement.kind === MovementKind.EXPENSE) {
-                          annualExpense += absAmt;
-                        } else if (movement.kind === MovementKind.DEPOSIT_INTERNAL) {
-                          annualInvestment += absAmt;
-                        } else if (movement.kind === MovementKind.WITHDRAWAL && !movement.isExternal) {
-                          annualInvestment -= absAmt;
-                        } else if (
-                          hasLoanTimeline &&
-                          (annualLoan === 0 || projectionMonthsAhead > 0) &&
-                          (movement.kind === MovementKind.LOAN_INSTALLMENT || movement.kind === MovementKind.AMORTIZATION) &&
-                          (movement.isLoanInst || movement.isAmortization) &&
-                          activeLoanIds.has(String(ev.timelineId || ev.timeline_id || ''))
-                        ) {
-                          annualLoan += absAmt;
-                        }
+                      // The whole board (wallet and account): what came in, what was spent and what is left
+                      const { income: annualIncome, spent: annualExpense, loans: annualLoan, left: annualNet } = periodBreakdown({
+                        events: eventsList,
+                        timelineTypeMap,
+                        fromMonth: startMK,
+                        toMonth: projectionMonthsAhead === 0 ? format(subMonths(parseISO(`${endMK}-01`), 1), 'yyyy-MM') : endMK,
+                        excludedTimelineIds: inactiveLoanIds,
+                        loanEstimate
                       });
-  
+
                       const expPct = annualIncome > 0 ? Math.round((annualExpense / annualIncome) * 100) : 0;
-                      const invPct = (annualIncome > 0 && annualInvestment > 0) ? Math.round((annualInvestment / annualIncome) * 100) : 0;
                       const loanPct = (hasLoanTimeline && annualIncome > 0) ? Math.round((annualLoan / annualIncome) * 100) : 0;
-                      const freePct = Math.max(0, 100 - expPct - invPct - loanPct);
-  
-                      // Entradas - Saídas - Dívidas - Em conta
-                      const annualNet = annualIncome - annualExpense - (hasLoanTimeline ? annualLoan : 0) - annualInvestment;
+                      const freePct = Math.max(0, 100 - expPct - loanPct);
   
                       if (annualIncome === 0) {
                         return (
@@ -1063,9 +984,8 @@ export default function BalanceTimelineHeader({
                       // Fatias do Donut com as cores das timelines de origem
                       const segments = [
                         { name: t('balanceHeader.expensesLegend'), label: t('balanceHeader.expensesLegend'), percent: expPct, pct: expPct, amount: annualExpense, color: expensePalette.primary },
-                        ...((hasInvestmentTimeline && invPct > 0) ? [{ name: t('balanceHeader.inAccountLegend'), label: t('balanceHeader.inAccountLegend'), percent: invPct, pct: invPct, amount: annualInvestment, color: investmentPalette.primary }] : []),
                         ...((hasLoanTimeline && loanPct > 0) ? [{ name: t('balanceHeader.dueLegend'), label: t('balanceHeader.dueLegend'), percent: loanPct, pct: loanPct, amount: annualLoan, color: loanPalette.primary }] : []),
-                        ...(freePct > 0 ? [{ name: t('balanceHeader.availableLegend'), label: t('balanceHeader.availableLegend'), percent: freePct, pct: freePct, amount: Math.max(0, annualNet), color: TimelineColor.SUCCESS }] : [])
+                        ...(freePct > 0 ? [{ name: t('balanceHeader.leftLegend'), label: t('balanceHeader.leftLegend'), percent: freePct, pct: freePct, amount: Math.max(0, annualNet), color: TimelineColor.SUCCESS }] : [])
                       ].filter((s) => s.percent > 0);
   
                       return (
@@ -1090,18 +1010,6 @@ export default function BalanceTimelineHeader({
                                 </div>
                               </div>
   
-                              {(hasInvestmentTimeline && invPct > 0) && (
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: investmentPalette.primary, flexShrink: 0 }} />
-                                    <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.inAccountLegend')}</span>
-                                  </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <span style={{ color: 'var(--text-dim)', fontSize: '0.66rem' }}>-{formatCurrency(annualInvestment)}</span>
-                                    <strong style={{ color: investmentPalette.primary }}>{invPct}%</strong>
-                                  </div>
-                                </div>
-                              )}
   
                               {(hasLoanTimeline && loanPct > 0) && (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
@@ -1119,7 +1027,7 @@ export default function BalanceTimelineHeader({
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.72rem' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: TimelineColor.SUCCESS, flexShrink: 0 }} />
-                                  <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.availableLegend')}</span>
+                                  <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.leftLegend')}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <span style={{ color: 'var(--text-dim)', fontSize: '0.66rem' }}>+{formatCurrency(Math.max(0, annualNet))}</span>
@@ -1517,9 +1425,6 @@ export default function BalanceTimelineHeader({
                   {/* Cards Projetados dinâmicos */}
                   {(() => {
                     const netProj = finMetrics.netProjected;
-                    const forecastInc = plannedIncome + plannedWithdrawals;
-                    const plannedExp = plannedTotalExpenses;
-                    const plannedInv = plannedInvestmentsTotal + totalPocketsInitial;
                     const plannedAmort = plannedAmortized;
   
                     return (
@@ -1530,34 +1435,27 @@ export default function BalanceTimelineHeader({
                           </div>
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                              <span className="meta-label" style={{ fontSize: '0.7rem' }}>{t('balanceHeader.projectedBalance')}</span>
+                              <span style={{ display: 'flex', flexDirection: 'column' }}>
+                                <span className="meta-label" style={{ fontSize: '0.7rem' }}>{t('balanceHeader.projectedBalance')}</span>
+                                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)' }}>{t('balanceHeader.projectedBalanceHint')}</span>
+                              </span>
                               <span style={{ color: netProj >= 0 ? TimelineColor.SUCCESS : TimelineColor.EXPENSE, fontSize: '0.96rem', fontWeight: '800' }}>
                                 {netProj >= 0 ? '+' : ''}{formatCurrency(netProj)}
                               </span>
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginTop: '4px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.forecastInflows')}</span>
+                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.pendingInflows')}</span>
                                 <span style={{ color: incomePalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>
-                                  +{formatCurrency(forecastInc)}
+                                  {pendingReceived > 0 ? '+' : ''}{formatCurrency(pendingReceived)}
                                 </span>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.forecastOutflows')}</span>
+                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.pendingOutflows')}</span>
                                 <span style={{ color: expensePalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>
-                                  -{formatCurrency(plannedExp)}
+                                  {pendingSpent > 0 ? '-' : ''}{formatCurrency(pendingSpent)}
                                 </span>
                               </div>
-                              {(hasInvestmentTimeline || plannedInv !== 0 || totalPocketsInitial > 0) && (
-                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                  <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.forecastSavings')}</span>
-                                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                    <span style={{ color: investmentPalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>
-                                      {plannedInv >= 0 ? '+' : '-'}{formatCurrency(Math.abs(plannedInv))}
-                                    </span>
-                                  </div>
-                                </div>
-                              )}
                               {(hasLoanTimeline && plannedAmort > 0) && (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                                   <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.amortizedCapital')}:</span>

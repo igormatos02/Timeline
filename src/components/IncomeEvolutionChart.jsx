@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { formatCurrency } from '../utils/formatCurrency';
+import { balanceByMonth } from '../utils/balanceMetrics.js';
 import { EventType, TimelineType, isLoanTimelineType, isWalletTimelineType, TimelineColor, isPositiveStatus, MovementKind } from '../enums/index.js';
 import { classifyMovement } from '../../shared/finance/movements.js';
 import { savingsEffect } from '../../shared/finance/savingsSpaces.js';
@@ -23,7 +24,9 @@ export default function IncomeEvolutionChart({
   events = [],
   todayStr = format(new Date(), 'yyyy-MM-dd'),
   activeFinancialTab = null,
-  computeStartDate = null
+  computeStartDate = null,
+  // Balance: initial values of the wallet and the account, where the accumulated line starts
+  initialBalance = 0
 }) {
   const { t, dateLocale } = useTranslation();
 
@@ -138,6 +141,17 @@ export default function IncomeEvolutionChart({
       }
     });
 
+    // Balance: the whole board (wallet and account), as in the totals of its header
+    const boardMonths = timeline?.type === TimelineType.BALANCE
+      ? balanceByMonth({
+        events,
+        timelineTypeMap: new Map((allTimelines || []).map((tl) => [String(tl.id), tl.type])),
+        months: Array.from({ length: totalMonths }, (_, i) => format(addMonths(start, i), 'yyyy-MM')),
+        initial: initialBalance,
+        side: chartMode === 'acumulado_real' ? 'realized' : 'projected'
+      })
+      : null;
+
     let curDate = start;
     for (let i = 0; i < totalMonths; i++) {
       const monthKey = format(curDate, 'yyyy-MM');
@@ -148,7 +162,6 @@ export default function IncomeEvolutionChart({
       let monthIncome = 0;
       let monthExpense = 0;
       let monthInvestment = 0;
-      let monthInvestmentOutflow = 0;
       let eventCount = 0;
 
       if (eventsByMonth[monthKey] && eventsByMonth[monthKey].length > 0) {
@@ -162,10 +175,6 @@ export default function IncomeEvolutionChart({
           const isIncomeEv = movement.kind === MovementKind.INCOME && !movement.isReference;
           const savingsDelta = savingsEffect(movement);
           const isInvestmentEv = savingsDelta !== 0;
-          // Balance effect: internal deposits leave the available money, withdrawals come back to it
-          const balanceDelta = movement.kind === MovementKind.DEPOSIT_INTERNAL
-            ? movement.amount
-            : (movement.kind === MovementKind.WITHDRAWAL && !movement.isExternal && !movement.isReference ? -movement.amount : 0);
 
           const isValid = chartMode === 'acumulado_real' ? isReceived : true;
           if (isValid) {
@@ -179,7 +188,6 @@ export default function IncomeEvolutionChart({
             }
             if (isInvestmentEv) {
               monthInvestment += savingsDelta;
-              monthInvestmentOutflow += balanceDelta;
               if (activeFinancialTab === 'investimentos') eventCount++;
             }
             if (timeline?.type === TimelineType.BALANCE) {
@@ -197,11 +205,13 @@ export default function IncomeEvolutionChart({
       } else if (timeline?.type === TimelineType.INVESTMENT) {
         monthTotal = monthInvestment;
       } else {
-        // Balanço líquido = Entradas - Gastos/Empréstimos - Investimentos (apenas os internos)
-        monthTotal = monthIncome - monthExpense - monthInvestmentOutflow;
+        const month = boardMonths?.get(monthKey);
+        monthIncome = month?.income ?? monthIncome;
+        monthExpense = month?.outflows ?? monthExpense;
+        monthTotal = month?.result ?? monthIncome - monthExpense;
       }
 
-      runningTotal += monthTotal;
+      runningTotal = boardMonths?.get(monthKey)?.balance ?? runningTotal + monthTotal;
 
       data.push({
         index: i,
@@ -222,7 +232,7 @@ export default function IncomeEvolutionChart({
     }
 
     return { chartData: data, isWaitingForFuture: isWaiting };
-  }, [timeline?.startDate, timeline?.type, events, horizonYears, todayStr, chartMode, activeFinancialTab, computeStartDate, dateLocale, loadedMonths]);
+  }, [timeline?.startDate, timeline?.type, events, horizonYears, todayStr, chartMode, activeFinancialTab, computeStartDate, dateLocale, loadedMonths, allTimelines, initialBalance]);
   useEffect(() => {
     if (isWaitingForFuture) loadAllFuture();
   }, [isWaitingForFuture, horizonYears, loadAllFuture]);

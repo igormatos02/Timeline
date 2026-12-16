@@ -1,0 +1,28 @@
+import { GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
+
+const cents = (value) => Math.round((Number(value) || 0) * 100) / 100;
+
+/**
+ * "Where is the money", from computeMoneySummary: the total, the wallet and the account, and the spaces of the account.
+ * - percent: part of the total, null when a place is negative (the parts would not add up to 100)
+ * - spaces: the current account and the pockets; the closed ones with nothing in them are left out
+ * - debt: { owed, netWorth } with loans to pay, or null
+ */
+export function moneyPlaces(summary, { hasAccount = true } = {}) {
+  const total = cents(summary.available + summary.savingsTotal);
+  const values = [['wallet', summary.available], ...(hasAccount || summary.savingsTotal !== 0 ? [['account', summary.savingsTotal]] : [])];
+  const hasNegative = values.some(([, value]) => value < 0);
+  const places = values.map(([key, value]) => ({
+    key,
+    value: cents(value),
+    percent: hasNegative || total <= 0 ? null : Math.round((value / total) * 100)
+  }));
+  const pockets = summary.spaces.filter((space) => space.id !== GENERAL_SPACE_KEY && (!space.isClosed || cents(space.balance) !== 0));
+  const general = summary.spaces.filter((space) => space.id === GENERAL_SPACE_KEY);
+  return {
+    total,
+    places,
+    spaces: [...general, ...pockets],
+    debt: summary.owed > 0 ? { owed: cents(summary.owed), netWorth: cents(total - summary.owed) } : null
+  };
+}

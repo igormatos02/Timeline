@@ -300,11 +300,11 @@ export default function IndividualTimelineHeader({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '600' }}>
-                <Wallet size={14} style={{ color: timeboardSummary.netBalance >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER }} />
+                <Wallet size={14} style={{ color: timeboardSummary.totalBalance >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER }} />
                 {t('balanceHeader.netRealizedAccumulated')}
               </span>
-              <strong style={{ fontSize: '1.1rem', fontWeight: '800', color: timeboardSummary.netBalance >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER }}>
-                {formatCurrency(timeboardSummary.netBalance)}
+              <strong style={{ fontSize: '1.1rem', fontWeight: '800', color: timeboardSummary.totalBalance >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER }}>
+                {formatCurrency(timeboardSummary.totalBalance)}
               </strong>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>

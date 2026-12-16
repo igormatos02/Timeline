@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventRecurrence, EventStatus, EventType, TimelineType } from '../enums/index.js';
+import { EventRecurrence, EventStatus, EventType, InvestmentEventCategory, PocketTransferKind, TimelineType } from '../enums/index.js';
 import { buildDuplicateDraft, canDuplicateMovement } from './duplicates.js';
 
 const bill = {
@@ -38,7 +38,48 @@ describe('canDuplicateMovement', () => {
     expect(canDuplicateMovement({ ...bill, recurrence: EventRecurrence.RECURRING }, TimelineType.EXPENSE)).toBe(false);
     expect(canDuplicateMovement({ ...bill, status: EventStatus.CANCELLED }, TimelineType.EXPENSE)).toBe(false);
     expect(canDuplicateMovement({ ...bill, isReference: true }, TimelineType.WALLET)).toBe(false);
-    expect(canDuplicateMovement(bill, TimelineType.BALANCE)).toBe(false);
     expect(canDuplicateMovement(bill, TimelineType.INVESTMENT)).toBe(false);
+  });
+});
+
+describe('movements shown in the balance', () => {
+  const owned = { ...bill, timelineId: 'tl-expenses' };
+
+  it('accepts the cash and account movements, and the copy stays in the timeline of the original', () => {
+    expect(canDuplicateMovement(owned, TimelineType.BALANCE)).toBe(true);
+    expect(canDuplicateMovement({ ...owned, eventType: EventType.WITHDRAWAL }, TimelineType.BALANCE)).toBe(true);
+    expect(buildDuplicateDraft(owned).timelineId).toBe('tl-expenses');
+    expect(buildDuplicateDraft({ ...bill, timeline_id: 'tl-expenses' }).timelineId).toBe('tl-expenses');
+  });
+
+  it('refuses loan installments, virtual copies and movements without a known timeline', () => {
+    expect(canDuplicateMovement({ ...owned, eventType: EventType.LOAN_INSTALLMENT }, TimelineType.BALANCE)).toBe(false);
+    expect(canDuplicateMovement({ ...owned, isVirtual: true }, TimelineType.BALANCE)).toBe(false);
+    expect(canDuplicateMovement(bill, TimelineType.BALANCE)).toBe(false);
+  });
+});
+
+describe('account movements', () => {
+  const once = { date: '2026-03-10', recurrence: EventRecurrence.ONCE, status: EventStatus.COMPLETED };
+  const canDuplicate = (ev, type = TimelineType.INVESTMENT) => canDuplicateMovement({ ...once, ...ev }, type);
+
+  it('accepts deposits, withdrawals, expenses and pocket transfers of the account', () => {
+    expect([EventType.INVESTMENT, EventType.WITHDRAWAL, EventType.POCKET_EXPENSE, EventType.POCKET_TRANSFER]
+      .every((eventType) => canDuplicate({ eventType }))).toBe(true);
+    expect(canDuplicate({ eventType: EventType.WITHDRAWAL, isWithdrawal: true }, TimelineType.WALLET)).toBe(false);
+  });
+
+  it('refuses the closing of a pocket and old deposits inside a pocket', () => {
+    expect(canDuplicate({ eventType: EventType.POCKET_TRANSFER, category: InvestmentEventCategory.POCKET_CLOSING })).toBe(false);
+    expect(canDuplicate({ eventType: EventType.INVESTMENT, pocketId: 'p1' })).toBe(false);
+  });
+
+  it('keeps the spaces and the direction of a pocket transfer', () => {
+    const transfer = { ...once, eventType: EventType.POCKET_TRANSFER };
+
+    expect(buildDuplicateDraft({ ...transfer, pocketId: null, targetPocketId: 'p1' }))
+      .toMatchObject({ targetPocketId: 'p1', transferKind: PocketTransferKind.CONTRIBUTION });
+    expect(buildDuplicateDraft({ ...transfer, pocketId: 'p1', targetPocketId: null }))
+      .toMatchObject({ pocketId: 'p1', transferKind: PocketTransferKind.WITHDRAWAL });
   });
 });

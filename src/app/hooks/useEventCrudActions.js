@@ -83,11 +83,17 @@ export function useEventCrudActions({
     focusedMonthRef.current = eventObj.date.substring(0, 7);
     scrollYBeforeModalRef.current = window.scrollY;
     const draft = buildDuplicateDraft(eventObj);
+    if (eventObj.eventType === EventType.WITHDRAWAL || isAccountOutflowEvent(eventObj) || isPocketTransferEvent(eventObj)) {
+      handleOpenWithdrawalModal(draft.date, draft.pocketId || null, draft);
+      // The page stays on the month of the original
+      focusedMonthRef.current = eventObj.date.substring(0, 7);
+      return;
+    }
     setEditingEvent(draft);
     setSelectedDateForNewEvent(draft.date);
     setEventModalDefaultNature(eventObj.eventType);
     setIsEventModalOpen(true);
-  }, []);
+  }, [handleOpenWithdrawalModal]);
 
   // "Correct" an effective movement: opens the matching form pre-filled with its data (as a new one-time
   // movement); the original occurrence is cancelled only when the correction is saved (see handleSaveEvent)

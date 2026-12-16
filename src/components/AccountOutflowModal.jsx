@@ -3,6 +3,7 @@ import { ArrowDownRight, ArrowLeftRight, Check, FileText, ShoppingCart, Zap, Rep
 import { format, parseISO, getDaysInMonth, addMonths } from 'date-fns';
 import ModalShell from './ui/ModalShell.jsx';
 import EuroInput from './ui/EuroInput.jsx';
+import DueDatePicker from './ui/DueDatePicker.jsx';
 import DayPickerPopover from './ui/DayPickerPopover.jsx';
 import OptionBoxGroup from './ui/OptionBoxGroup.jsx';
 import RecurrenceSelector from './ui/RecurrenceSelector.jsx';
@@ -93,7 +94,10 @@ export default function AccountOutflowModal({
     return initialData?.date || defaultDate || format(new Date(), 'yyyy-MM-dd');
   }, [initialData?.date, defaultDate]);
 
-  const baseMonthKey = useMemo(() => baseDateStr.substring(0, 7), [baseDateStr]);
+  // A copy of another movement (duplicate) also chooses its month; elsewhere the month is fixed
+  const isDuplicate = Boolean(initialData?.isDuplicate);
+  const [copyMonthKey, setCopyMonthKey] = useState(null);
+  const baseMonthKey = (isDuplicate && copyMonthKey) || baseDateStr.substring(0, 7);
 
   const initialDay = useMemo(() => {
     try {
@@ -141,6 +145,7 @@ export default function AccountOutflowModal({
       setTitle(initialData?.title || initialData?.name || '');
       setAmount(initialData?.amount ? Math.abs(Number(initialData.amount)).toString() : '');
       setDayOfMonth(initialDay);
+      setCopyMonthKey(null);
       // A draft (pocket contribution / withdrawal) has no recurrence yet: it starts as a one-time movement
       setRecurrence(initialData?.id ? normalizeRecurrence(initialData) : EventRecurrence.ONCE);
       setPeriodicity(initialData?.id ? normalizePeriodicity(initialData.periodicity) : EventPeriodicity.MONTHLY);
@@ -250,7 +255,8 @@ export default function AccountOutflowModal({
 
     const todayStr = format(new Date(), 'yyyy-MM-dd');
     // One-time outflows on a past date are already done; periodic ones follow the automatic toggle
-    const isCompleted = !isRecurring && finalDateStr <= todayStr;
+    // (a copy always starts pending)
+    const isCompleted = !isDuplicate && !isRecurring && finalDateStr <= todayStr;
     const settledStatus = isWithdrawal ? EventStatus.WITHDRAWN : (isTransfer ? EventStatus.COMPLETED : EventStatus.PAID);
     const pendingStatus = isWithdrawal ? EventStatus.PLANNED : EventStatus.PENDING;
     const finalRecurrence = isWithdrawal ? EventRecurrence.ONCE : recurrence;
@@ -285,9 +291,15 @@ export default function AccountOutflowModal({
       isAutomatic: !isWithdrawal && isAutomatic,
       status: isEditing && initialData?.status ? initialData.status : (isCompleted ? settledStatus : pendingStatus),
       isCompleted: isEditing && initialData ? Boolean(initialData.isCompleted) : isCompleted,
-      timelineId: timeline?.id || initialData?.timelineId || null,
+      // A copy stays in the timeline of the original, even when made from the balance
+      timelineId: (isDuplicate && initialData.timelineId) || timeline?.id || initialData?.timelineId || null,
       updateScope: isSeriesEdit ? updateScope : undefined
     };
+    if (isDuplicate) {
+      delete payload.isDuplicate;
+      // The subparts of the original only fit its amount
+      if (Math.abs(numAmount - Math.abs(Number(initialData.amount) || 0)) >= 0.005) delete payload.breakdownItems;
+    }
 
     try {
       setLoading(true);
@@ -309,6 +321,8 @@ export default function AccountOutflowModal({
       icon={OUTFLOW_ICONS[outflowType]}
       title={initialData?.correctionOf
         ? t('modal.correctMovement')
+        : isDuplicate
+        ? t('modal.duplicateMovement')
         : pocketTransferKind
           ? t(pocketTransferKind === PocketTransferKind.CONTRIBUTION ? 'account.contributionTitle' : 'account.pocketWithdrawalTitle', { pocket: spaceName(transferPocketId) })
           : (isEditing ? t('withdrawalModal.outflowEditTitle') : t('withdrawalModal.outflowTitle'))}
@@ -525,16 +539,29 @@ export default function AccountOutflowModal({
       )}
 
       {/* Day of the month */}
-      <DayPickerPopover
-        value={dayOfMonth}
-        onChange={(d) => setDayOfMonth(d)}
-        accent={accent}
-        dateLocale={dateLocale}
-        baseDate={`${baseMonthKey}-01`}
-        label={t('withdrawalModal.dayLabel')}
-        isOpen={isDayPickerOpen}
-        onToggle={() => setIsDayPickerOpen(!isDayPickerOpen)}
-      />
+      {isDuplicate ? (
+        <DueDatePicker
+          date={`${baseMonthKey}-01`}
+          day={dayOfMonth}
+          onChange={({ date, day }) => {
+            setCopyMonthKey(String(date).substring(0, 7));
+            setDayOfMonth(day);
+          }}
+          accent={accent}
+          dayLabel={t('withdrawalModal.dayLabel')}
+        />
+      ) : (
+        <DayPickerPopover
+          value={dayOfMonth}
+          onChange={(d) => setDayOfMonth(d)}
+          accent={accent}
+          dateLocale={dateLocale}
+          baseDate={`${baseMonthKey}-01`}
+          label={t('withdrawalModal.dayLabel')}
+          isOpen={isDayPickerOpen}
+          onToggle={() => setIsDayPickerOpen(!isDayPickerOpen)}
+        />
+      )}
 
       {/* Periodic expenses / transfers can be done automatically */}
       {isRecurring && (

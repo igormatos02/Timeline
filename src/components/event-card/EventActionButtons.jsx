@@ -413,7 +413,7 @@ export default function EventActionButtons() {
       )}
 
       {/* Duplicate a one-time movement into another month */}
-      {duplicateEvent && !blocksChanges && canDuplicateMovement(event, timelineType) && (
+      {duplicateEvent && !blocksChanges && !isLoanInstallment && canDuplicateMovement(event, timelineType) && (
         <button
           type="button"
           className="action-icon-btn"

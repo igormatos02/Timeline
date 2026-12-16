@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.25.0](https://github.com/igormatos02/Timeline/compare/v0.24.0...v0.25.0) (2026-12-16)
+
+
+### Features
+
+* close months, planned and settled in the reports, independent receipt numbers ([0460d15](https://github.com/igormatos02/Timeline/commit/0460d15ceeb14efd59c20fd23e767f1e7b70e634))
+
 ## [0.24.0](https://github.com/igormatos02/Timeline/compare/v0.23.1...v0.24.0) (2026-12-16)
 
 

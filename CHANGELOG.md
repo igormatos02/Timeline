@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.8.0](https://github.com/igormatos02/Timeline/compare/v0.7.1...v0.8.0) (2026-12-16)
+
+
+### Features
+
+* future months are view-only in the balance, status locked in wallet and account ([71f4d65](https://github.com/igormatos02/Timeline/commit/71f4d65f58b03f33b7a7cc864a202ae31f70c946))
+
+
+### Bug Fixes
+
+* loading more months lists their movements and keeps the current month in place ([971d2a4](https://github.com/igormatos02/Timeline/commit/971d2a4184b3fc5f8852ad3fa1a35f68d2032d67))
+
 ### [0.7.1](https://github.com/igormatos02/Timeline/compare/v0.7.0...v0.7.1) (2026-12-16)
 
 

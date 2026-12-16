@@ -27,6 +27,7 @@ import { computeClosingReport } from '../../utils/closingReport.js';
 import { getLoanMetrics } from '../../utils/loanCalculations.js';
 import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
+import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 
 const REPORTS = [
   { id: ReportType.DEBTORS, icon: FileWarning },
@@ -70,6 +71,11 @@ const getPersonName = (person) => person?.personName || person?.person_name || p
 export default function TimeboardReportsTab({ timeboard, timelines = [], events = [], pockets = [], persons = [], currentUser }) {
   const { t, language, dateLocale } = useTranslation();
   const [selectedReport, setSelectedReport] = useState(null);
+  // A closing includes what is expected in the 12 months after it: all the future is loaded before printing one
+  const { isAllFutureLoaded, loadAllFuture } = useBoardHorizon();
+  useEffect(() => {
+    if (selectedReport === ReportType.CLOSINGS) loadAllFuture();
+  }, [selectedReport, loadAllFuture]);
   const [period, setPeriod] = useState(HistoryPeriod.LAST_6_MONTHS);
   const [groupBy, setGroupBy] = useState(ReportGroupBy.TIMELINE);
   const [printHtml, setPrintHtml] = useState('');
@@ -492,6 +498,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
                     className="btn btn-primary btn-sm"
                     onClick={handlePrint}
                     disabled={
+                      (id === ReportType.CLOSINGS && !isAllFutureLoaded) ||
                       ((id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && closingPeriod === ClosingPeriod.GENERAL && !closingUntilDate) ||
                       (id === ReportType.DEBTORS && selectedDebtorTimelineIds.length === 0)
                     }

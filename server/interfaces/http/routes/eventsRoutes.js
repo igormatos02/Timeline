@@ -6,6 +6,7 @@ import { meService } from '../../../application/services/MeService.js';
 import { condoNotificationService } from '../../../application/services/CondoNotificationService.js';
 import { receiptCodeService } from '../../../application/services/ReceiptCodeService.js';
 import { PersonRole } from '../../../../shared/enums/index.js';
+import { withinFutureHorizon } from '../../../../shared/finance/futureHorizon.js';
 import { requireCapability, actorOf } from '../middleware/requireCapability.js';
 import { can } from '../../../../shared/permissions.js';
 import { EventStatus, isCancelledStatus } from '../../../../shared/enums/index.js';
@@ -32,7 +33,11 @@ eventsRouter.get('/', async (req, res) => {
   try {
     // Events are always read within a timeboard the user can access (resolved by the access middleware)
     if (!req.timeboardId) return res.status(400).json({ error: 'timeboardId or timelineId is required' });
-    const events = await eventService.getAllEvents({ ...req.query, timeboardId: req.query.timeboardId || req.timeboardId });
+    // futureUntil ('yyyy-MM-dd'): without the calculated months after it. Applied to the answer, so the board is still
+    // calculated once for the requests that arrive together
+    const { futureUntil, ...filter } = req.query;
+    const allEvents = await eventService.getAllEvents({ ...filter, timeboardId: filter.timeboardId || req.timeboardId });
+    const events = withinFutureHorizon(allEvents, /^\d{4}-\d{2}-\d{2}$/.test(futureUntil || '') ? futureUntil : null);
     // Individual members only receive their own obligations and the shared notices
     if (req.timeboardAccess?.role === PersonRole.INDIVIDUAL) {
       return res.json(await meService.filterEventsForIndividual(events, req.timeboardId, req.timeboardAccess));

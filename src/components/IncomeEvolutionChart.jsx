@@ -1,5 +1,5 @@
 import { accountInitialTotal } from '../../shared/finance/savingsSpaces.js';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   TrendingUp,
   BarChart2,
@@ -14,6 +14,7 @@ import { classifyMovement } from '../../shared/finance/movements.js';
 import { savingsEffect } from '../../shared/finance/savingsSpaces.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { getPaletteTheme } from '../../shared/config/colorPalettes.js';
+import { useBoardHorizon } from '../context/BoardHorizonContext.jsx';
 
 export default function IncomeEvolutionChart({
   timeline = {},
@@ -66,8 +67,10 @@ export default function IncomeEvolutionChart({
   // ----------------------------------------------------
   // Generate projection dataset across selected mode & horizon
   // ----------------------------------------------------
-  const chartData = useMemo(() => {
+  const { monthsAhead: loadedMonths, loadAllFuture } = useBoardHorizon();
+  const { chartData, isWaitingForFuture } = useMemo(() => {
     let start;
+    let isWaiting = false;
     try {
       if (computeStartDate) {
         start = parseISO(computeStartDate.length === 7 ? `${computeStartDate}-01` : computeStartDate);
@@ -95,7 +98,12 @@ export default function IncomeEvolutionChart({
       const curMonth = todayDate.getMonth();
       totalMonths = Math.max(1, (curYear - startYear) * 12 + (curMonth - startMonth) + 1);
     } else {
-      totalMonths = Math.max(12, horizonYears * 12);
+      const wantedMonths = Math.max(12, horizonYears * 12);
+      // Only months that are loaded, never an incomplete one: the rest shows once it arrives
+      const [year, month] = currentMonthKey.split('-').map(Number);
+      const loadedTotal = (year - start.getFullYear()) * 12 + (month - 1 - start.getMonth()) + loadedMonths + 1;
+      totalMonths = Math.max(1, Math.min(wantedMonths, loadedTotal));
+      isWaiting = totalMonths < wantedMonths;
     }
 
     const data = [];
@@ -212,8 +220,11 @@ export default function IncomeEvolutionChart({
       curDate = addMonths(curDate, 1);
     }
 
-    return data;
-  }, [timeline?.startDate, timeline?.type, events, horizonYears, todayStr, chartMode, activeFinancialTab, computeStartDate, dateLocale]);
+    return { chartData: data, isWaitingForFuture: isWaiting };
+  }, [timeline?.startDate, timeline?.type, events, horizonYears, todayStr, chartMode, activeFinancialTab, computeStartDate, dateLocale, loadedMonths]);
+  useEffect(() => {
+    if (isWaitingForFuture) loadAllFuture();
+  }, [isWaitingForFuture, horizonYears, loadAllFuture]);
 
   const maxCumulative = chartData.length > 0 ? chartData[chartData.length - 1].runningTotal : 0;
   const maxMonthly = Math.max(...chartData.map((d) => Math.abs(d.monthTotal)), 1);

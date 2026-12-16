@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import * as api from '../../services/api';
+import { MAX_FUTURE_YEARS } from '../../../shared/finance/futureHorizon.js';
+import { loadWantedBoard } from '../loadBoard.js';
 import { TimelineType } from '../../enums/index.js';
 
 // Extracted from App.jsx (App).
@@ -8,7 +9,6 @@ export function useBoardDataLoading({
   activeTimeboardId,
   activeTimelineId,
   futureHorizonYears,
-  pastHorizonYears,
   setActiveFinancialTab,
   setActiveTimelineId,
   setFutureHorizonYears,
@@ -19,6 +19,8 @@ export function useBoardDataLoading({
   const [isLoadingSystem, setIsLoadingSystem] = useState(true);
   // Ledger sums and the events read together with them (useBoardLedger)
   const [ledger, setLedger] = useState(null);
+  // Years ahead that are in memory (null = nothing loaded yet)
+  const [loadedFutureYears, setLoadedFutureYears] = useState(null);
   // Month focused by the last opened modal (the timeline scrolls back to it after saving)
   const focusedMonthRef = React.useRef(null);
   const scrollYBeforeModalRef = React.useRef(0);
@@ -28,33 +30,30 @@ export function useBoardDataLoading({
     timelinesRef.current = timelines;
   }, [timelines]);
 
-  const fetchEventsForVisiblePeriod = React.useCallback(async (pastYears = pastHorizonYears, futureYears = futureHorizonYears, forceReload = false) => {
-    if (!activeTimeboardId) return;
+  // What is asked for now: an answer for another board, or with less future than asked meanwhile, is not used
+  const wantedRef = React.useRef({});
+  wantedRef.current = { timeboardId: activeTimeboardId, futureYears: futureHorizonYears };
+  const loadWanted = React.useCallback((timeboardId) => loadWantedBoard(timeboardId, () => wantedRef.current), []);
 
+  // Events and ledger always together, in the same tick
+  const applyEvents = React.useCallback((timeboardId, { events, ledgerRows, futureYears }) => {
+    if (!events) return;
+    setRawEvents(events);
+    setLedger({ timeboardId, rows: ledgerRows, events });
+    setLoadedFutureYears(futureYears);
+  }, [setRawEvents]);
+
+  const fetchEventsForVisiblePeriod = React.useCallback(async () => {
+    if (!activeTimeboardId) return false;
     try {
-      // Para timelines de empréstimos, buscar a série completa sem truncar por horizonte de 1 ano
-      const params = {
-        timeboardId: activeTimeboardId
-      };
-
-      const [evData, rows] = await Promise.all([api.fetchEvents(params), api.fetchLedger(activeTimeboardId)]);
-      if (Array.isArray(evData)) {
-        setLedger({ timeboardId: activeTimeboardId, rows, events: evData });
-        if (forceReload) {
-          setRawEvents(evData);
-        } else {
-          // Merge sem duplicar eventos existentes na memória
-          setRawEvents((prevEvents) => {
-            const map = new Map(prevEvents.map((e) => [e.id, e]));
-            evData.forEach((e) => map.set(e.id, e));
-            return Array.from(map.values());
-          });
-        }
-      }
+      const board = await loadWanted(activeTimeboardId);
+      if (board) applyEvents(activeTimeboardId, board);
+      return !board || Boolean(board.events);
     } catch (e) {
       console.error('Error fetching events for period:', e);
+      return false;
     }
-  }, [activeTimeboardId, pastHorizonYears, futureHorizonYears]);
+  }, [activeTimeboardId, applyEvents, loadWanted]);
 
   // Fetch todas as timelines e os eventos de todo o horizonte ao carregar o Timeboard
   useEffect(() => {
@@ -64,10 +63,12 @@ export function useBoardDataLoading({
 
     (async () => {
       try {
-        const data = await api.fetchTimelines({ timeboardId: activeTimeboardId });
-        if (!isMounted) return;
+        const board = await loadWanted(activeTimeboardId);
+        if (!isMounted || !board) return;
 
-        if (Array.isArray(data)) {
+        applyEvents(activeTimeboardId, board);
+        const data = board.timelines;
+        if (data) {
           setTimelines(data);
           if (data.length > 0) {
             const balanceTl = data.find((tl) => tl.type === TimelineType.BALANCE);
@@ -78,9 +79,6 @@ export function useBoardDataLoading({
 
             setActiveTimelineId(targetTl.id);
             setActiveFinancialTab(targetTl.id);
-
-            // Buscar eventos apenas UMA vez para todo o Timeboard no mount
-            await fetchEventsForVisiblePeriod(pastHorizonYears, futureHorizonYears, true);
           }
         }
       } catch (err) {
@@ -97,40 +95,30 @@ export function useBoardDataLoading({
 
   const refreshTimelines = React.useCallback(async () => {
     try {
-      // Timelines and events are asked together (the server shares the work of both) and applied in the same
-      // tick, so the board is recomputed once instead of once per answer
-      const [tlData, evData, rows] = await Promise.all([
-        api.fetchTimelines({ timeboardId: activeTimeboardId }),
-        api.fetchEvents({ timeboardId: activeTimeboardId }),
-        api.fetchLedger(activeTimeboardId)
-      ]);
-      if (Array.isArray(tlData)) setTimelines(tlData);
-      if (Array.isArray(evData)) {
-        setRawEvents(evData);
-        setLedger({ timeboardId: activeTimeboardId, rows, events: evData });
-      }
-      return tlData;
+      // Applied in the same tick, so the board is recomputed once instead of once per answer
+      const board = await loadWanted(activeTimeboardId);
+      if (!board) return undefined;
+      if (board.timelines) setTimelines(board.timelines);
+      applyEvents(activeTimeboardId, board);
+      return board.timelines;
     } catch (e) {
       console.error('Error refreshing timelines:', e);
     }
-  }, [activeTimeboardId, setRawEvents, setTimelines]);
+  }, [activeTimeboardId, applyEvents, loadWanted, setTimelines]);
 
-  // Expandir horizonte de tempo sem descartar o que já está na memória
-  const isInitialHorizonMountRef = React.useRef(true);
+  // More future asked for: loaded once (the past always comes whole). When it fails, it can be asked for again
   useEffect(() => {
-    if (isInitialHorizonMountRef.current) {
-      isInitialHorizonMountRef.current = false;
-      return;
-    }
-    if (activeTimeboardId) {
-      fetchEventsForVisiblePeriod(pastHorizonYears, futureHorizonYears, false);
-    }
-  }, [pastHorizonYears, futureHorizonYears]);
+    if (!activeTimeboardId || loadedFutureYears === null || futureHorizonYears <= loadedFutureYears) return;
+    fetchEventsForVisiblePeriod().then((isLoaded) => {
+      if (!isLoaded) setFutureHorizonYears(loadedFutureYears);
+    });
+  }, [futureHorizonYears]);
 
-  const handleLoadMoreFuture = async () => {
-    const nextYears = futureHorizonYears + 1;
-    setFutureHorizonYears(nextYears);
-  };
+  const handleLoadMoreFuture = React.useCallback(
+    () => setFutureHorizonYears((years) => Math.min(years + 1, MAX_FUTURE_YEARS)),
+    [setFutureHorizonYears]
+  );
+  const loadAllFuture = React.useCallback(() => setFutureHorizonYears(MAX_FUTURE_YEARS), [setFutureHorizonYears]);
 
   return {
     fetchEventsForVisiblePeriod,
@@ -138,6 +126,8 @@ export function useBoardDataLoading({
     handleLoadMoreFuture,
     isLoadingSystem,
     ledger,
+    loadAllFuture,
+    loadedFutureYears,
     refreshTimelines,
     scrollYBeforeModalRef
   };

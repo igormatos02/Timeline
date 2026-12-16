@@ -254,6 +254,7 @@ function Last6MonthsTimeSeriesChart({ series = [], t }) {
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
 
 export default function BalanceTimelineHeader({
@@ -296,10 +297,17 @@ export default function BalanceTimelineHeader({
   const setActiveViewMode = setActiveViewModeProp || setLocalViewMode;
   const currentMonthStr = format(new Date(), 'yyyy-MM');
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
-  const [projectionMonthsAhead, setProjectionMonthsAhead] = useState(0);
+  const [chosenMonthsAhead, setProjectionMonthsAhead] = useState(0);
   // Future: the slider moves forward from today; past: it moves back from today to the calculation start
   const [projectionDirection, setProjectionDirection] = useState(ProjectionDirection.FUTURE);
   const isPastProjection = projectionDirection === ProjectionDirection.PAST;
+  // Further than what is loaded: the rest is loaded first, and until then the projection stays at the last month
+  // that has all its movements (never an incomplete value)
+  const { monthsAhead: loadedMonths, loadAllFuture } = useBoardHorizon();
+  const projectionMonthsAhead = isPastProjection ? chosenMonthsAhead : Math.min(chosenMonthsAhead, loadedMonths);
+  React.useEffect(() => {
+    if (projectionMonthsAhead < chosenMonthsAhead) loadAllFuture();
+  }, [projectionMonthsAhead, chosenMonthsAhead, loadAllFuture]);
   // Signed month offset of the horizon relative to the current month
   const projectionOffset = isPastProjection ? -projectionMonthsAhead : projectionMonthsAhead;
   const isFutureProjection = !isPastProjection && projectionMonthsAhead > 0;

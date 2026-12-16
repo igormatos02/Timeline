@@ -1,6 +1,7 @@
 import React from 'react';
-import { Calculator, Database, LocateFixed } from 'lucide-react';
+import { Calculator, Database, LocateFixed, Monitor } from 'lucide-react';
 import { TimelineColor } from '../enums/index.js';
+import { useRenderedCards } from '../utils/renderedCards.js';
 
 // Extracted from App.jsx (App).
 export default function AppFloatingControls({
@@ -9,6 +10,8 @@ export default function AppFloatingControls({
   handleScrollToToday,
   t
 }) {
+  const uiEventsCount = useRenderedCards();
+
   return (
     <div
       style={{
@@ -81,6 +84,22 @@ export default function AppFloatingControls({
           <Calculator size={13} style={{ color: TimelineColor.SUCCESS }} />
           <span style={{ color: 'var(--text-main)', fontWeight: '800' }}>{calculatedEventsCount}</span>
           <span style={{ fontSize: '0.68rem', fontWeight: '600', color: 'var(--text-dim)' }}>{t('header.calcEvents')}</span>
+        </div>
+
+        <span style={{ width: '1px', height: '12px', background: 'var(--border-glass)', display: 'inline-block' }} />
+
+        {/* Cards drawn on the page now */}
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px'
+          }}
+          title={t('header.uiEventsTooltip', { count: uiEventsCount })}
+        >
+          <Monitor size={13} style={{ color: TimelineColor.WARNING }} />
+          <span style={{ color: 'var(--text-main)', fontWeight: '800' }}>{uiEventsCount}</span>
+          <span style={{ fontSize: '0.68rem', fontWeight: '600', color: 'var(--text-dim)' }}>{t('header.uiEvents')}</span>
         </div>
       </div>
     </div>

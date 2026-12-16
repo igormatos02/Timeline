@@ -11,6 +11,7 @@ import {
   normalizePeriodicity,
   normalizeRecurrence
 } from '../../../shared/enums/index.js';
+import { MAX_FUTURE_YEARS } from '../../../shared/finance/futureHorizon.js';
 import { effectiveStatusFor } from '../../../shared/finance/statusRules.js';
 
 function checkIsLoan(ev) {
@@ -67,7 +68,7 @@ export function projectEvents(rawEvents = [], options = {}) {
   const filterEndDate = options.endDate || horizonEndDate;
 
   // Non-loan recurring events project up to 10 years ahead (120 months) from current year
-  const defaultRecurringHorizonStr = format(addYears(new Date(), 10), 'yyyy-12-31');
+  const defaultRecurringHorizonStr = format(addYears(new Date(), MAX_FUTURE_YEARS), 'yyyy-12-31');
   const recurringHorizonDate = parseISO(
     (options && options.recurringEndDate)
       ? options.recurringEndDate

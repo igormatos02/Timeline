@@ -721,6 +721,8 @@ export const translations = {
       scope: "Apply to",
       scopeSingle: "This occurrence only",
       scopeFuture: "This and the following",
+      periodChangeHint: "The new period applies from this month on. The earlier months stay as they are.",
+      onceEndsSeriesHint: "This becomes the last month: the earlier ones stay and the following ones are removed.",
       nextChangeHint: "{{amount}} is already planned from {{month}}: this change is worth until then."
     },
 
@@ -1955,11 +1957,14 @@ export const translations = {
         eventType: "Type",
         isExternal: "Origin of the money",
         obligationPersonId: "Person / entity",
+        periodicity: "Period",
+        seriesEnd: "End of the series",
         breakdownItems: "Breakdown"
       },
       actions: {
         delete_event: "Deleted",
         delete_series: "Series deleted",
+        change_series: "Series changed",
         end_series: "Series ended",
         reactivate: "Reactivated",
         revert_to_pending: "Reverted to pending",
@@ -2701,6 +2706,12 @@ export const translations = {
         correctSameMonth: "A month of a series is corrected within the same month",
         correctSameSpace: "To change the space, cancel this movement and create the right one",
         correctNothingChanged: "Nothing was changed",
+        seriesChangeOnlyFromNow: "The period and the end of a series are changed in the current month or a later one",
+        seriesEndBeforeMonth: "The series cannot end before the month being edited",
+        seriesChangeHidesDone: "This change would hide {{count}} month(s) already done. Choose a later month or end date.",
+        onceOnlyFromNow: "A past month cannot become one-time: the months after it would disappear. Choose the current month or a later one.",
+        onceSameMonth: "To become one-time, the movement stays in the same month",
+        onceHasLaterDone: "There are {{count}} later month(s) already done: this cannot be the last one. Choose one-time in the last month done, or end the series.",
         reactivateReplaced: "This movement was replaced by a correction: bringing it back would count the money twice",
         eventLockedDelete: "Includes movements already done: only an administrator can delete them. To keep the past, end the series from a later month.",
         loanNotFound: "Loan not found",
@@ -3709,6 +3720,8 @@ export const translations = {
       scope: "Aplicar a",
       scopeSingle: "Só esta ocorrência",
       scopeFuture: "Esta e as seguintes",
+      periodChangeHint: "A nova periodicidade vale deste mês em diante. Os meses anteriores ficam como estão.",
+      onceEndsSeriesHint: "Este passa a ser o último mês: os anteriores ficam e os seguintes saem.",
       nextChangeHint: "A partir de {{month}} já está marcado {{amount}}: esta alteração vale até lá."
     },
 
@@ -4943,11 +4956,14 @@ export const translations = {
         eventType: "Tipo",
         isExternal: "Origem do dinheiro",
         obligationPersonId: "Pessoa / entidade",
+        periodicity: "Periodicidade",
+        seriesEnd: "Fim da série",
         breakdownItems: "Divisão do valor"
       },
       actions: {
         delete_event: "Eliminado",
         delete_series: "Série eliminada",
+        change_series: "Série alterada",
         end_series: "Série terminada",
         reactivate: "Reativado",
         revert_to_pending: "Voltou a pendente",
@@ -5689,6 +5705,12 @@ export const translations = {
         correctSameMonth: "Um mês de uma série só pode ser corrigido dentro do mesmo mês",
         correctSameSpace: "Para mudar de espaço, cancele este movimento e crie o certo",
         correctNothingChanged: "Nada foi alterado",
+        seriesChangeOnlyFromNow: "A periodicidade e o fim de uma série mudam-se no mês atual ou num posterior",
+        seriesEndBeforeMonth: "A série não pode terminar antes do mês que está a editar",
+        seriesChangeHidesDone: "Esta alteração faria desaparecer {{count}} mês(es) já efetivado(s). Escolha um mês ou uma data de fim posterior.",
+        onceOnlyFromNow: "Um mês passado não pode passar a Única: os meses seguintes desapareciam. Escolha o mês atual ou um posterior.",
+        onceSameMonth: "Para passar a Única, o movimento tem de ficar no mesmo mês",
+        onceHasLaterDone: "Há {{count}} mês(es) posterior(es) já efetivado(s): este não pode ser o último. Escolha Única no último mês efetivado, ou termine a série.",
         reactivateReplaced: "Este movimento foi substituído por uma correção: reativá-lo contaria o dinheiro duas vezes",
         eventLockedDelete: "Inclui movimentos efetivados: só um administrador os pode apagar. Para manter o passado, termine a série a partir de um mês posterior.",
         loanNotFound: "Empréstimo não encontrado",

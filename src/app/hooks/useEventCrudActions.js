@@ -238,7 +238,7 @@ export function useEventCrudActions({
         });
       } catch (err) {
         console.error('Error saving event:', err);
-        showToast(err.message || t('toast.eventSaveError'), 'error');
+        showToast((err.key && t(err.key, err.params)) || err.message || t('toast.eventSaveError'), 'error');
       }
     };
 

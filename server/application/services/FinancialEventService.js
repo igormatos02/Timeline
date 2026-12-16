@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { addMonths, format, parseISO } from 'date-fns';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
 import { boardLedgerRepository } from '../../infrastructure/database/supabase/SupabaseBoardLedgerRepository.js';
@@ -14,8 +14,8 @@ import { diaryService } from './DiaryService.js';
 import { followupRepository } from '../../infrastructure/database/supabase/SupabaseFollowupRepository.js';
 import { followupService } from './FollowupService.js';
 import { projectEvents } from '../../domain/services/ProjectionEngine.js';
-import { activeSegment, planSeriesEdit, seriesEndDate, seriesSegments } from '../../domain/services/seriesEditPlan.js';
-import { changesOccurrence, seriesUpdateScope, seriesWideFields } from '../../../shared/finance/seriesEdits.js';
+import { STRUCTURE_FIELDS, activeSegment, applySeriesPlan, planSeriesEdit, seriesEndDate, seriesSegments, structureChanges } from '../../domain/services/seriesEditPlan.js';
+import { canChangeFollowing, changesOccurrence, seriesUpdateScope, seriesWideFields } from '../../../shared/finance/seriesEdits.js';
 import { calcToggledStatus } from '../../domain/entities/TimelineEvent.js';
 import {
   EventType,
@@ -34,7 +34,7 @@ import {
   InvestmentEventCategory,
   isPositiveStatus,
   isCancelledStatus,
-  normalizeRecurrence,
+  normalizePeriodicity, normalizeRecurrence,
   FINANCIAL_ADVANCE_PAYMENT_TYPES,
   isPocketTransferEvent,
   PersonRole,
@@ -60,6 +60,17 @@ const toMonthNote = (row) => ({
   authorName: row.author_name || null,
   createdAt: row.created_at
 });
+
+const monthOf = (day) => String(day).substring(0, 7);
+
+// What belongs to every month of a series: the name, the automatic switch... but not how it repeats nor its end
+const wholeSeriesUpdates = (updates) => Object.fromEntries(Object.entries(seriesWideFields(updates)).filter(([name]) => !STRUCTURE_FIELDS.has(name)));
+
+// Refusal with the translation key, so that the screen shows it in its own language
+const refuse = (name, code, params) => {
+  const key = `backend.validation.${name}`;
+  throw Object.assign(new Error(t(key, params)), { code, key, params });
+};
 
 export class FinancialEventService {
   async _syncStatus(date, eventId, status, options = {}) {
@@ -882,6 +893,23 @@ export class FinancialEventService {
     // The name and the target belong to the whole series. The category and the origin of the money belong to the
     // edited months (shared/finance/seriesEdits.js): they are only copied to the other rows of unique events
     const isSeries = seriesSegments(seriesVersions).length > 0;
+    const editedDate = String(id).match(/_(\d{4}-\d{2}-\d{2})$/)?.[1] || existingDirect?.date || existing?.date;
+    // "One-time" chosen in a month of a series: it becomes the last one (before, the whole series turned into it and
+    // the other months disappeared). A month already changed on its own is one-time by nature: nothing ends.
+    const isRepeatingMonth = isSeries && Boolean(editedDate) &&
+      (!existingDirect || normalizeRecurrence(existingDirect) !== EventRecurrence.ONCE);
+    const becomesLastMonth = isRepeatingMonth && !isRecurring;
+    // A new period or end of the series: only from the current month on, and never over months already done
+    const structure = isRepeatingMonth && isRecurring ? structureChanges(activeSegment(seriesVersions, editedDate), directUpdates) : null;
+    if (structure) {
+      await this._checkSeriesStructure({
+        id, seriesId: targetSeriesId, rows: seriesVersions, date: editedDate, updates: directUpdates, structure,
+        version: currentHighestVersion, actor: context.actor
+      });
+    }
+    if (becomesLastMonth) {
+      await this._endSeriesAfter({ seriesId: targetSeriesId, rows: seriesVersions, date: editedDate, updates: directUpdates, actor: context.actor });
+    }
     if (seriesVersions.length > 0 && (
       directUpdates.category !== undefined ||
       directUpdates.title !== undefined ||
@@ -954,11 +982,26 @@ export class FinancialEventService {
       ...propertyUpdates
     } = directUpdates;
 
+    if (becomesLastMonth) {
+      return this._updateSeriesOccurrence({
+        id, seriesId: targetSeriesId, rows: seriesVersions, occurrenceDate: editedDate, updates: directUpdates,
+        scope: EventUpdateMode.SINGLE, version: newRowVersion
+      });
+    }
+
     const isSeriesOccurrence = isRecurring && isSeries && Boolean(occurrenceDate);
-    if (isSeriesOccurrence && (isDateChanged || changesOccurrence(referenceEvent, directUpdates))) {
+    const changesMonth = isDateChanged || changesOccurrence(referenceEvent, directUpdates);
+    if (isSeriesOccurrence && structure && !structure.periodicity && !changesMonth) {
+      // Only the end changed: every stored row gets it, and what belongs to the whole series is saved below
+      const { status: _status, ...endUpdates } = directUpdates;
+      await this._updateSeriesOccurrence({
+        id, seriesId: targetSeriesId, rows: seriesVersions, occurrenceDate, updates: endUpdates,
+        scope: EventUpdateMode.SUBSEQUENT, version: newRowVersion
+      });
+    } else if (isSeriesOccurrence && (structure || changesMonth)) {
       return this._updateSeriesOccurrence({
         id, seriesId: targetSeriesId, rows: seriesVersions, occurrenceDate, updates: directUpdates,
-        scope: seriesUpdateScope({ date: occurrenceDate, today: format(new Date(), 'yyyy-MM-dd'), requested: updateScope, propagateForward }),
+        scope: structure ? EventUpdateMode.SUBSEQUENT : seriesUpdateScope({ date: occurrenceDate, today: format(new Date(), 'yyyy-MM-dd'), requested: updateScope, propagateForward }),
         version: newRowVersion
       });
     }
@@ -973,8 +1016,8 @@ export class FinancialEventService {
           isRecurring: _isRecurring,
           is_recurring: _isRecurringSnake,
           ...sharedUpdates
-        } = isSeriesOccurrence ? seriesWideFields(propertyUpdates) : propertyUpdates;
-        const rootUpdates = isSeriesOccurrence ? seriesWideFields(propertyUpdates) : propertyUpdates;
+        } = isSeriesOccurrence ? wholeSeriesUpdates(propertyUpdates) : propertyUpdates;
+        const rootUpdates = isSeriesOccurrence ? wholeSeriesUpdates(propertyUpdates) : propertyUpdates;
         const seriesRowIds = [...new Set([rootId, ...seriesVersions.map((v) => v.id)].filter(Boolean))];
         let updatedRoot = null;
         for (const rowId of seriesRowIds) {
@@ -1141,12 +1184,67 @@ export class FinancialEventService {
     return eventRepository.create(singleOverridePayload);
   }
 
+  // Refuses a new period or end of a series that would hide the past or months already done, and records it
+  async _checkSeriesStructure({ id, seriesId, rows, date, updates, structure, version, actor = null }) {
+    const today = format(new Date(), 'yyyy-MM-dd');
+    if (!canChangeFollowing(date, today)) refuse('seriesChangeOnlyFromNow', 'SERIES_PAST_MONTH');
+    if (structure.end && monthOf(structure.end) < monthOf(date)) refuse('seriesEndBeforeMonth', 'SERIES_END_EARLY');
+
+    const { closedMonths, doneMonths } = await this._recordedMonths([seriesId, id, ...rows.map((row) => row.id)]);
+    const plan = planSeriesEdit({ rows, seriesId, occurrenceDate: date, updates, scope: EventUpdateMode.SUBSEQUENT, closedMonths, version, today });
+    const until = format(addMonths(parseISO(`${[...doneMonths, monthOf(date)].sort().pop()}-01`), 1), 'yyyy-MM-dd');
+    const perMonth = (series) => projectEvents(series, { endDate: until, recurringEndDate: until, today })
+      .reduce((count, ev) => count.set(monthOf(ev.date), (count.get(monthOf(ev.date)) || 0) + 1), new Map());
+    const before = perMonth(rows);
+    const after = perMonth(applySeriesPlan(rows, plan));
+    const hidden = [...doneMonths].filter((month) => (after.get(month) || 0) < (before.get(month) || 0));
+    if (hidden.length > 0) refuse('seriesChangeHidesDone', 'SERIES_HIDES_DONE', { count: hidden.length });
+
+    const active = activeSegment(rows, date);
+    if (!isLockableMovement(active)) return;
+    await auditService.record({
+      actor,
+      required: true,
+      timeboardId: active.timeboardId,
+      action: AuditAction.CHANGE_SERIES,
+      event: { ...active, eventId: seriesId },
+      occurrenceDate: date,
+      details: {
+        changes: [
+          ...(structure.periodicity ? [{ field: 'periodicity', from: normalizePeriodicity(active.periodicity), to: structure.periodicity }] : []),
+          ...(structure.end !== undefined ? [{ field: 'seriesEnd', from: monthOf(active.limitDate || ''), to: monthOf(structure.end) }] : [])
+        ]
+      }
+    });
+  }
+
+  // Months ('yyyy-MM') of these events already done, and those done or cancelled
+  async _recordedMonths(ids) {
+    const statusRows = await financialEventStatusRepository.getForEvents(ids);
+    const months = (test) => new Set(statusRows.filter(({ status }) => test(status)).map(({ year, month }) => `${year}-${String(month).padStart(2, '0')}`));
+    return { doneMonths: months(isPositiveStatus), closedMonths: months((status) => isPositiveStatus(status) || isCancelledStatus(status)) };
+  }
+
+  // Ends a series after one of its months, which becomes the last. Months already done are never taken away here:
+  // "End the series" / "Delete" do it, with their own rules (admin, reason, full copy).
+  async _endSeriesAfter({ seriesId, rows, date, updates, actor = null }) {
+    if (!canChangeFollowing(date, format(new Date(), 'yyyy-MM-dd'))) refuse('onceOnlyFromNow', 'ONCE_PAST_MONTH');
+    if (updates.date && monthOf(updates.date) !== monthOf(date)) refuse('onceSameMonth', 'ONCE_OTHER_MONTH');
+
+    const until = format(addMonths(parseISO(date), 13), 'yyyy-MM-dd');
+    const next = projectEvents(rows, { endDate: until, recurringEndDate: until })
+      .filter((ev) => ev.eventId === seriesId && ev.date > date)
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (!next) return;
+    const ending = { date: next.date, deletionMode: EventDeletionMode.FROM_NOW_ON, actor };
+    const { doneCount } = await recordedMovementService.deletionImpact(`${seriesId}_${next.date}`, ending);
+    if (doneCount > 0) refuse('onceHasLaterDone', 'ONCE_LATER_DONE', { count: doneCount });
+    await this.deleteEvent(`${seriesId}_${next.date}`, ending);
+  }
+
   // Changes one occurrence of a series, and the following ones when the scope says so (plan in seriesEditPlan.js)
   async _updateSeriesOccurrence({ id, seriesId, rows, occurrenceDate, updates, scope, version }) {
-    const statusRows = await financialEventStatusRepository.getForEvents([seriesId, id, ...rows.map((row) => row.id)]);
-    const closedMonths = new Set(statusRows
-      .filter(({ status }) => isPositiveStatus(status) || isCancelledStatus(status))
-      .map(({ year, month }) => `${year}-${String(month).padStart(2, '0')}`));
+    const { closedMonths } = await this._recordedMonths([seriesId, id, ...rows.map((row) => row.id)]);
     const plan = planSeriesEdit({
       rows, seriesId, occurrenceDate, updates, scope, closedMonths, version, today: format(new Date(), 'yyyy-MM-dd')
     });

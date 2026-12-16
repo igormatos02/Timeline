@@ -1,11 +1,9 @@
 import { endOfMonth, format, parseISO } from 'date-fns';
-import { EventRecurrence, EventUpdateMode, normalizeRecurrence } from '../../../shared/enums/index.js';
+import { EventRecurrence, EventUpdateMode, normalizePeriodicity, normalizeRecurrence } from '../../../shared/enums/index.js';
 import { changesOccurrence } from '../../../shared/finance/seriesEdits.js';
 import { projectEvents } from './ProjectionEngine.js';
 
 const REPEATS = [EventRecurrence.RECURRING, EventRecurrence.LIMITED];
-// What every segment of a series shares: how often it repeats and when it ends
-const STRUCTURE = ['recurrence', 'periodicity', 'limitDate', 'limit_date', 'recurrenceEndDate', 'endDate'];
 const monthOf = (date) => String(date || '').substring(0, 7);
 const versionOf = (row) => Number(row?.version ?? row?.eventVersion ?? row?.event_version ?? 0);
 
@@ -39,11 +37,45 @@ export function seriesEndDate(rows, date) {
   return original < date ? original : date;
 }
 
+const END_FIELDS = ['limitDate', 'limit_date', 'recurrenceEndDate', 'endDate'];
+const endOf = (row) => END_FIELDS.map((name) => row?.[name]).find(Boolean) || '';
+
+/** Fields that say how often a series repeats and when it ends: they never belong to one month. */
+export const STRUCTURE_FIELDS = new Set(['recurrence', 'isRecurring', 'is_recurring', 'periodicity', 'aggregation', ...END_FIELDS]);
+
+/**
+ * How an edit changes the period and the end of a series: { periodicity, end } with only what is different ('' = no
+ * end any more), or null. The end is stored as a day and sent by the forms as a month: both are the same end.
+ */
+export function structureChanges(active, changes) {
+  const found = {};
+  if (changes.periodicity !== undefined && normalizePeriodicity(changes.periodicity) !== normalizePeriodicity(active?.periodicity)) {
+    found.periodicity = normalizePeriodicity(changes.periodicity);
+  }
+  if (END_FIELDS.some((name) => changes[name] !== undefined)) {
+    const current = String(endOf(active)).substring(0, 10);
+    const next = String(endOf(changes)).substring(0, 10);
+    const length = Math.min(current.length, next.length) || 10;
+    if (current.substring(0, length) !== next.substring(0, length)) found.end = next;
+  }
+  return Object.keys(found).length > 0 ? found : null;
+}
+
+/** The rows of a series once a plan is written, without writing it. */
+export function applySeriesPlan(rows, plan) {
+  return rows
+    .filter((row) => !plan.deletes.includes(row.id))
+    .map((row) => plan.updates.filter((update) => update.id === row.id).reduce((next, { patch }) => ({ ...next, ...patch }), row))
+    .concat(plan.creates.map((row, index) => ({ ...row, id: `new${index}` })));
+}
+
 /**
  * Writes needed to change one occurrence of a series (rules in shared/finance/seriesEdits.js), without touching the
  * database: { creates, updates: [{ id, patch }], deletes }. They are meant to run in this order, so that the months
  * already done get their own values before the series changes.
  * The change is worth until the next change already planned (the next segment), which keeps its own values.
+ * A new period is worth from the edited month on; a new end belongs to the whole series. Who calls it checks that no
+ * month already done disappears (applySeriesPlan).
  * - closedMonths: Set of 'yyyy-MM' already done or cancelled
  */
 export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope, closedMonths = new Set(), version, today }) {
@@ -78,9 +110,21 @@ export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope,
     };
   };
 
+  const structure = scope === EventUpdateMode.SUBSEQUENT ? structureChanges(active, changes) : null;
+  const end = structure?.end;
+  const newEnd = end === undefined ? {} : {
+    ...Object.fromEntries(END_FIELDS.map((name) => [name, end || null])),
+    recurrence: end ? EventRecurrence.LIMITED : EventRecurrence.RECURRING
+  };
+  const followStructure = (row, values) => {
+    if (end && row.date.substring(0, end.length) > end) plan.deletes.push(row.id);
+    else if (Object.keys(values).length > 0) plan.updates.push({ id: row.id, patch: values });
+  };
+
   // The day of a series is fixed by its first occurrence: a new day only moves the edited month
-  if (scope !== EventUpdateMode.SUBSEQUENT || !changesOccurrence(active, changes)) {
-    plan.creates.push(singleRow(active, { ...changes, ...amount }, newDate));
+  if (scope !== EventUpdateMode.SUBSEQUENT || !(changesOccurrence(active, changes) || structure?.periodicity)) {
+    if (!structure || newDate !== occurrenceDate) plan.creates.push(singleRow(active, { ...changes, ...amount }, newDate));
+    segments.forEach((row) => followStructure(row, newEnd));
     return plan;
   }
 
@@ -108,6 +152,7 @@ export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope,
     recurrence: REPEATS.includes(changes.recurrence) ? changes.recurrence : normalizeRecurrence(active),
     isRecurring: true,
     is_recurring: true,
+    ...newEnd,
     ...rowVersion
   };
   const sameStart = segments.filter((row) => row.date === fromDate).pop();
@@ -129,16 +174,7 @@ export function planSeriesEdit({ rows, seriesId, occurrenceDate, updates, scope,
   }
   // Segments the edited month moved over are replaced; the later ones only follow a new period or end of the series
   plan.deletes = segments.filter((row) => row.date > fromDate && row.date <= reach).map((row) => row.id);
-  const structure = Object.fromEntries(STRUCTURE
-    .filter((name) => changes[name] !== undefined && (changes[name] || null) !== (active[name] || null))
-    .filter((name) => name !== 'recurrence' || REPEATS.includes(changes.recurrence))
-    .map((name) => [name, changes[name]]));
-  if (Object.keys(structure).length > 0) {
-    const end = String(changes.limitDate || changes.limit_date || changes.recurrenceEndDate || changes.endDate || '');
-    laterSegments.forEach((row) => {
-      if (end && row.date.substring(0, end.length) > end) plan.deletes.push(row.id);
-      else plan.updates.push({ id: row.id, patch: structure });
-    });
-  }
+  segments.filter((row) => row.date < fromDate).forEach((row) => followStructure(row, newEnd));
+  laterSegments.forEach((row) => followStructure(row, { ...newEnd, ...(structure?.periodicity && { periodicity: structure.periodicity }) }));
   return plan;
 }

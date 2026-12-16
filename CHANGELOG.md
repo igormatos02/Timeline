@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.12.0](https://github.com/igormatos02/Timeline/compare/v0.11.0...v0.12.0) (2026-12-16)
+
+
+### Features
+
+* duplicate a one-time movement into another month ([1a66707](https://github.com/igormatos02/Timeline/commit/1a667075c06db581222c79695f1c0beeb1cb10bf))
+
+
+### Bug Fixes
+
+* same hover for every action button of the event cards ([ac0ef29](https://github.com/igormatos02/Timeline/commit/ac0ef29c5a16391cdee56bb5c8b4d468e51fde2e))
+
 ## [0.11.0](https://github.com/igormatos02/Timeline/compare/v0.10.0...v0.11.0) (2026-12-16)
 
 

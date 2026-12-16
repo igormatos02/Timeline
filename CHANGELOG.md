@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.22.0](https://github.com/igormatos02/Timeline/compare/v0.21.0...v0.22.0) (2026-12-16)
+
+
+### Features
+
+* ignore movements before the start date and edit the initial values ([f1e8bb6](https://github.com/igormatos02/Timeline/commit/f1e8bb63eba8019b028279ff611a7272a86e9779))
+
 ## [0.21.0](https://github.com/igormatos02/Timeline/compare/v0.20.0...v0.21.0) (2026-12-16)
 
 

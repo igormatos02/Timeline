@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { resourceAccessParam } from '../middleware/timeboardAccess.js';
 import { eventService } from '../../../application/services/EventService.js';
+import { ledgerReadService } from '../../../application/services/LedgerReadService.js';
 import { meService } from '../../../application/services/MeService.js';
 import { condoNotificationService } from '../../../application/services/CondoNotificationService.js';
 import { receiptCodeService } from '../../../application/services/ReceiptCodeService.js';
@@ -40,6 +41,14 @@ eventsRouter.get('/', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// GET /api/events/ledger (sums of the movements done; rows null = calculate the balances from the events)
+eventsRouter.get('/ledger', async (req, res) => {
+  if (!req.timeboardId) return res.status(400).json({ error: 'timeboardId is required' });
+  // They cover the whole timeboard: individual members only see their own movements
+  if (req.timeboardAccess?.role === PersonRole.INDIVIDUAL) return res.json({ rows: null });
+  res.json({ rows: await ledgerReadService.rowsOf(req.timeboardId) });
 });
 
 // GET /api/events/:id (fetches single event with full details including description)

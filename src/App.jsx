@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, startTransiti
 import { Capability, can } from '../shared/permissions.js';
 import { format } from 'date-fns';
 import Navbar from './components/Navbar';
+import { LedgerProvider } from './context/LedgerContext.jsx';
 import { PermissionsProvider } from './context/PermissionsContext.jsx';
 import { TimeboardProvider } from './context/TimeboardContext.jsx';
 
@@ -33,6 +34,7 @@ import { useAppPersistence } from './app/hooks/useAppPersistence.js';
 import { useTheme } from './app/hooks/useTheme.js';
 import { useLoanAndOutflowModals } from './app/hooks/useLoanAndOutflowModals.js';
 import { useBoardDataLoading } from './app/hooks/useBoardDataLoading.js';
+import { useBoardLedger } from './app/hooks/useBoardLedger.js';
 import { useTimeboardPersons } from './app/hooks/useTimeboardPersons.js';
 import { useTimeboardsBootstrap } from './app/hooks/useTimeboardsBootstrap.js';
 import AppHubView from './app/AppHubView.jsx';
@@ -236,6 +238,7 @@ export default function App() {
     focusedMonthRef,
     handleLoadMoreFuture,
     isLoadingSystem,
+    ledger,
     refreshTimelines,
     scrollYBeforeModalRef
   } = useBoardDataLoading({
@@ -320,6 +323,8 @@ export default function App() {
     timeboards,
     timelines
   });
+
+  const ledgerRows = useBoardLedger({ ledger, rawEvents, timelines: activeTimeboardTimelines, timeboardId: activeTimeboardId });
 
   // Contagem de eventos da base de dados (templates únicos) e calculados (projeções/ocorrências)
   const dbEventsCount = React.useMemo(() => {
@@ -746,6 +751,7 @@ export default function App() {
   // 3. Timeline Workspace View (When a specific timeboard is active)
   return (
     <PermissionsProvider role={timeboardRole} isReadOnly={isIndividualRole}>
+    <LedgerProvider rows={ledgerRows}>
     <TimeboardProvider timeboardType={activeTimeboard?.type} headerDefaultState={activeTimeboard?.headerDefaultState} pockets={pockets} baseFeeAmount={activeTimeboard?.baseFeeAmount ?? null}>
     <>
     <div className="app-container">
@@ -939,6 +945,7 @@ export default function App() {
     </div>
     </>
     </TimeboardProvider>
+    </LedgerProvider>
     </PermissionsProvider>
   );
 }

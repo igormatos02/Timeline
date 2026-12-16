@@ -1,4 +1,5 @@
 import { MovementKind } from '../enums/index.js';
+import { ledgerEntriesFor } from './ledgerEntries.js';
 import { GENERAL_SPACE_KEY } from './savingsSpaces.js';
 
 /**
@@ -25,6 +26,63 @@ const availableEffect = (entry) => (
   entry.kind === MovementKind.WITHDRAWAL && entry.is_external ? 0 : (EFFECTS[entry.kind]?.available || 0) * Number(entry.amount)
 );
 
+/**
+ * Entries added up per month, kind and space: the same shape as an entry (dated on the 1st), so every function here
+ * takes either of them. Sums that end at zero are left out.
+ */
+export function groupLedgerEntries(entries = []) {
+  const rows = new Map();
+  entries.forEach((entry) => {
+    const { kind } = entry;
+    const row = {
+      occurrence_date: `${monthOf(entry)}-01`, kind, is_external: Boolean(entry.is_external),
+      pocket_id: entry.pocket_id || null, target_pocket_id: entry.target_pocket_id || null
+    };
+    const key = Object.values(row).join('|');
+    if (!rows.has(key)) rows.set(key, { ...row, amount: 0 });
+    rows.get(key).amount += Number(entry.amount) || 0;
+  });
+  return [...rows.values()]
+    .map((row) => ({ ...row, amount: Math.round(row.amount * 100) / 100 }))
+    .filter((row) => row.amount !== 0);
+}
+
+/**
+ * Sums of the server plus what changed on screen since they were read: a payment shows in the balances at once, and the
+ * next reading replaces both. `ledger`: { rows, events } — the events are the ones read together with the rows.
+ */
+export function currentLedgerRows({ rows, events }, currentEvents, timelineTypes) {
+  if (currentEvents === events) return rows;
+  const before = ledgerEntriesFor(events, timelineTypes).map((entry) => ({ ...entry, amount: -entry.amount }));
+  return groupLedgerEntries([...rows, ...ledgerEntriesFor(currentEvents || [], timelineTypes), ...before]);
+}
+
+/** Totals of the movements done between two months: same fields as `realized` of computeFinancialPosition. */
+export function ledgerPosition(entries = [], { fromMonth = null, asOfMonth }) {
+  const sumOf = (kind, isExternal = null) => entries
+    .filter((entry) => entry.kind === kind && (isExternal === null || Boolean(entry.is_external) === isExternal))
+    .filter((entry) => (!fromMonth || monthOf(entry) >= fromMonth) && monthOf(entry) <= asOfMonth)
+    .reduce((sum, entry) => sum + Number(entry.amount), 0);
+  const income = sumOf(MovementKind.INCOME);
+  const expensesFromAvailable = sumOf(MovementKind.EXPENSE);
+  const savingsExpenses = sumOf(MovementKind.SAVINGS_EXPENSE);
+  const depositsInternal = sumOf(MovementKind.DEPOSIT_INTERNAL);
+  const depositsExternal = sumOf(MovementKind.DEPOSIT_EXTERNAL);
+  const withdrawals = sumOf(MovementKind.WITHDRAWAL, false);
+  const withdrawalsExternal = sumOf(MovementKind.WITHDRAWAL, true);
+  const amortized = sumOf(MovementKind.AMORTIZATION);
+  const loanPaid = sumOf(MovementKind.LOAN_INSTALLMENT) + amortized;
+  const allWithdrawals = withdrawals + withdrawalsExternal;
+  const savingsFromAvailable = depositsInternal - withdrawals;
+  return {
+    income, expensesFromAvailable, savingsExpenses, depositsInternal, depositsExternal, withdrawals, withdrawalsExternal,
+    loanPaid, amortized, transfers: sumOf(MovementKind.SAVINGS_TRANSFER), allWithdrawals,
+    savingsNet: depositsInternal + depositsExternal - allWithdrawals - savingsExpenses,
+    savingsFromAvailable,
+    availableNet: income - expensesFromAvailable - loanPaid - savingsFromAvailable
+  };
+}
+
 /** Per month 'yyyy-MM': the total of each kind, and the result of the available money and of the account. */
 export function ledgerMonths(entries = []) {
   const months = new Map();
@@ -47,12 +105,12 @@ export function ledgerAvailable(entries = [], { initial = 0, fromMonth = null, u
     .reduce((sum, entry) => sum + availableEffect(entry), Number(initial) || 0);
 }
 
-/** Balance of the General space and of each pocket at the end of a month, with their initial values. */
-export function ledgerSpaces(entries = [], { pockets = [], generalInitial = 0, upToMonth }) {
+/** Balance of the General space and of each pocket at the end of a month (null = all), with their initial values. */
+export function ledgerSpaces(entries = [], { pockets = [], generalInitial = 0, upToMonth = null }) {
   const balances = new Map([[GENERAL_SPACE_KEY, Number(generalInitial) || 0]]);
   pockets.forEach((pocket) => balances.set(String(pocket.id), Number(pocket.initial_value ?? pocket.initialValue ?? 0)));
   const add = (key, value) => balances.set(key, (balances.get(key) || 0) + value);
-  entries.filter((entry) => monthOf(entry) <= upToMonth).forEach((entry) => {
+  entries.filter((entry) => !upToMonth || monthOf(entry) <= upToMonth).forEach((entry) => {
     const amount = Number(entry.amount);
     if (entry.kind === MovementKind.SAVINGS_TRANSFER) {
       add(spaceOf(entry.pocket_id), -amount);

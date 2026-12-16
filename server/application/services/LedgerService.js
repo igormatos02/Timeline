@@ -1,5 +1,5 @@
 import { addMonths, format } from 'date-fns';
-import { ledgerEntriesFor } from '../../domain/services/ledgerEntries.js';
+import { ledgerEntriesFor } from '../../../shared/finance/ledgerEntries.js';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
 import { ledgerRepository } from '../../infrastructure/database/supabase/SupabaseLedgerRepository.js';
@@ -15,27 +15,31 @@ const BATCH = 20;
 export class LedgerService {
   constructor() {
     this._running = null;
-    this._again = false;
+    this._next = null;
   }
 
-  /** After a change: does not make the person wait, and a failure never reaches them (nothing reads the ledger yet). */
-  catchUpLater() {
-    this.catchUp().catch((err) => console.warn('Ledger not updated:', err.message));
+  /** After a change: waits for the ledger to have it. A failure never reaches the person: it stays on the list. */
+  async settle() {
+    try {
+      await this.catchUp({ budgetMs: 3000 });
+    } catch (err) {
+      console.warn('Ledger not updated:', err.message);
+    }
   }
 
   /** Writes the series on the list. One run at a time; stops after `budgetMs`. */
   async catchUp({ budgetMs = 5000 } = {}) {
     if (this._running) {
-      // The run in progress may have read the list before this change
-      this._again = true;
-      return this._running;
+      // The run in progress may have read the list before this change: one more after it, shared by all who wait
+      if (!this._next) {
+        this._next = this._running.catch(() => {}).then(() => {
+          this._next = null;
+          return this.catchUp({ budgetMs });
+        });
+      }
+      return this._next;
     }
-    this._running = this._run(budgetMs).finally(() => {
-      this._running = null;
-      if (!this._again) return;
-      this._again = false;
-      this.catchUpLater();
-    });
+    this._running = this._run(budgetMs).finally(() => { this._running = null; });
     return this._running;
   }
 

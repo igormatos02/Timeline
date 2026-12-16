@@ -4,10 +4,10 @@ import { ledgerService } from './LedgerService.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { TimeboardType } from '../../../shared/enums/index.js';
 
-// Runs a change of the movements and then lets the ledger follow it, without making the person wait
+// Runs a change of the movements and answers once the ledger has it: the balances read next come from there
 const withLedger = async (change) => {
   const result = await change();
-  ledgerService.catchUpLater();
+  await ledgerService.settle();
   return result;
 };
 

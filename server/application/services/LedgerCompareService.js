@@ -5,7 +5,7 @@ import { computeFinancialPosition, computeMonthlyFlows } from '../../../shared/f
 import { ledgerAvailable, ledgerMonths, ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 import { recalculateLoanState } from '../../../shared/finance/loanCalculations.js';
 import { accountInitialValue, computeSpaceBalances } from '../../../shared/finance/savingsSpaces.js';
-import { ledgerEntriesFor } from '../../domain/services/ledgerEntries.js';
+import { ledgerEntriesFor } from '../../../shared/finance/ledgerEntries.js';
 import { ledgerRepository } from '../../infrastructure/database/supabase/SupabaseLedgerRepository.js';
 import { pocketRepository } from '../../infrastructure/database/supabase/SupabasePocketRepository.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';

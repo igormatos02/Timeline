@@ -165,8 +165,20 @@ describe('writing it', () => {
   it('a failure of the ledger never reaches who made the change', async () => {
     ledgerRepository.pending.mockRejectedValue(new Error('down'));
 
-    expect(() => service.catchUpLater()).not.toThrow();
-    await new Promise((resolve) => { setImmediate(resolve); });
+    await expect(service.settle()).resolves.toBeUndefined();
     expect(console.warn).toHaveBeenCalledWith('Ledger not updated:', 'down');
+  });
+
+  it('who makes a change waits for it, even when another one is being written', async () => {
+    rows.push({ ...fee, id: 'r2', eventId: 's2' });
+    pay(2026, 1);
+    const first = service.settle();
+    // The first run already read the list when the second payment arrives
+    ledgerRepository.pending.mockImplementationOnce(async () => []);
+    pay(2026, 2, EventStatus.RECEIVED, 's2');
+    await service.settle();
+
+    expect(entries.has('s2_2026-02-08')).toBe(true);
+    await first;
   });
 });

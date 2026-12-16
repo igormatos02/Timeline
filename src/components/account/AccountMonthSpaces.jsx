@@ -3,6 +3,8 @@ import { EventStatus, TimelineColor, isCancelledStatus } from '../../enums/index
 import { computeSpaceBalances, GENERAL_SPACE_KEY, isMovementInSpace } from '../../../shared/finance/savingsSpaces.js';
 import { pocketHasTarget } from '../../utils/pocketUtils.js';
 import AccountSpaceCard from './AccountSpaceCard.jsx';
+import { useLedgerRows } from '../../context/LedgerContext.jsx';
+import { ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 
 const ALL_SPACES_FILTERS = [EventStatus.ALL, 'all', 'Todos'];
 
@@ -59,13 +61,14 @@ export default function AccountMonthSpaces({
   const showGeneral = isAllSpaces || spaceFilter === GENERAL_SPACE_KEY;
 
   // Balance of every space at the end of the month: planned for future months, effective up to the current one
-  const balances = useMemo(() => computeSpaceBalances({
+  const ledgerRows = useLedgerRows(!isFutureMonth);
+  const balances = useMemo(() => (ledgerRows ? ledgerSpaces(ledgerRows, { pockets: pockets || [], generalInitial, upToMonth: monthKey }) : computeSpaceBalances({
     events: allEvents,
     pockets,
     side: isFutureMonth ? 'projected' : 'realized',
     upToMonth: monthKey,
     generalInitial
-  }), [allEvents, pockets, isFutureMonth, monthKey, generalInitial]);
+  })), [ledgerRows, allEvents, pockets, isFutureMonth, monthKey, generalInitial]);
 
   const activeMonthEvents = (monthEvents || []).filter(
     (ev) => ev && !ev.isDeleted && !isCancelledStatus(ev.status) && ev.status !== EventStatus.DELETED

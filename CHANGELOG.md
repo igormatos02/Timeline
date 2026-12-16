@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.7.1](https://github.com/igormatos02/Timeline/compare/v0.7.0...v0.7.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* tighter spacing around the timeline header and compact minimized bar ([ecc358f](https://github.com/igormatos02/Timeline/commit/ecc358f36274b7385b1c38ab25cfbd236d8cc5a5))
+
 ## [0.7.0](https://github.com/igormatos02/Timeline/compare/v0.6.0...v0.7.0) (2026-10-21)
 
 

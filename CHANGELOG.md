@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.9.0](https://github.com/igormatos02/Timeline/compare/v0.8.0...v0.9.0) (2026-12-16)
+
+
+### Features
+
+* initial value of the account can be edited and counts in its balances ([92aa4d4](https://github.com/igormatos02/Timeline/commit/92aa4d436cf85c9457c5f952d748710756f40607))
+
+
+### Bug Fixes
+
+* every timeline opens on the current month, without the months loaded in another one ([6dd0608](https://github.com/igormatos02/Timeline/commit/6dd0608cba6a1e4801497c2e35047a1f16bae184))
+
 ## [0.8.0](https://github.com/igormatos02/Timeline/compare/v0.7.1...v0.8.0) (2026-12-16)
 
 

@@ -18,8 +18,10 @@ only one version of them.
 
 - Use Conventional Commits (checked by commitlint).
 - **Every commit raises the system version, whatever its type.** Never end a
-  task with commits that have no release; check the new number in
-  `package.json` and tell it to the user.
+  task with commits that have no release.
+- **After every commit, show the user the version on screen**: read the new
+  number in `package.json` and put it on its own line in the reply, in bold
+  (for example **Versão: 0.16.1**).
 - After a `feat:` commit: `npm run release:minor`. Plain `npm run release` only
   bumps the patch while the version is 0.x.
 - After any other commit (`fix:`, `chore:`, `refactor:`, `docs:`...):

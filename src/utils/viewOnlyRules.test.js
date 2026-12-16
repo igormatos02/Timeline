@@ -20,13 +20,9 @@ describe('isViewOnlyInTimeline', () => {
 });
 
 describe('isStatusLockedInTimeline', () => {
-  it.each([TimelineType.WALLET, TimelineType.INCOME, TimelineType.INVESTMENT])('locks only the future months (%s)', (type) => {
+  it.each([TimelineType.WALLET, TimelineType.INCOME, TimelineType.EXPENSE, TimelineType.INVESTMENT])('locks only the future months (%s)', (type) => {
     expect(isStatusLockedInTimeline('2027-01-01', type, '2026-12')).toBe(true);
     expect(isStatusLockedInTimeline('2026-12-31', type, '2026-12')).toBe(false);
     expect(isStatusLockedInTimeline('2026-11-30', type, '2026-12')).toBe(false);
-  });
-
-  it('still allows paying in advance in the expenses', () => {
-    expect(isStatusLockedInTimeline('2027-01-01', TimelineType.EXPENSE, '2026-12')).toBe(false);
   });
 });

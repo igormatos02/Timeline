@@ -1,5 +1,6 @@
+import { matchesWalletCategories } from '../../utils/walletCategories.js';
 import { useMemo } from 'react';
-import { AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, IncomeEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
+import { AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { format } from 'date-fns';
 import { CONDO_EXPENSE_CATEGORY_IDS } from './timelineFilterItems.js';
@@ -25,6 +26,7 @@ export function useTimelineFilteredEvents({
   selectedCategoryFilter,
   selectedEntityId,
   selectedExpenseCategories,
+  selectedWalletCategories,
   selectedLabelFilter,
   selectedMovementTypes,
   selectedOutflowTypes,
@@ -128,22 +130,11 @@ export function useTimelineFilteredEvents({
             return false;
           });
         }
+      } else if (isWalletTimelineType(timeline.type)) {
+        matchesCategory = matchesWalletCategories(ev.category, selectedWalletCategories);
       } else if (selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos') {
         if (timeline.type === TimelineType.INVESTMENT) {
           matchesCategory = isMovementInSpace(ev, selectedCategoryFilter === GENERAL_SPACE_KEY ? null : selectedCategoryFilter);
-        } else if (isWalletTimelineType(timeline.type)) {
-          const evCat = (ev.category || '').toLowerCase();
-          if (selectedCategoryFilter === IncomeEventCategory.OTHER) {
-            const allKnown = Object.values(IncomeEventCategory).map((v) => v.toLowerCase());
-            matchesCategory = evCat === IncomeEventCategory.OTHER || !allKnown.includes(evCat);
-          } else {
-            matchesCategory = evCat === selectedCategoryFilter ||
-              (selectedCategoryFilter === IncomeEventCategory.SALARY && evCat === 'salario') ||
-              (selectedCategoryFilter === IncomeEventCategory.MEAL_ALLOWANCE && evCat === 'subsidio_alimentacao') ||
-              (selectedCategoryFilter === IncomeEventCategory.FREELANCE && evCat === 'freelancer') ||
-              (selectedCategoryFilter === IncomeEventCategory.INVESTMENT_RETURN && (evCat === 'rendimentos' || evCat === 'dividendos')) ||
-              (selectedCategoryFilter === IncomeEventCategory.RECURRING_INCOME && (evCat === 'renda_recorrente' || evCat === 'recurring'));
-          }
         } else if (selectedCategoryFilter === EventType.LOAN_INSTALLMENT || selectedCategoryFilter === 'parcela_emprestimo' || selectedCategoryFilter === 'loan_installment' || selectedCategoryFilter === LoanEventCategory.LOAN_INSTALLMENT) {
           matchesCategory = ev.eventType === EventType.LOAN_INSTALLMENT || ev.category === 'parcela_emprestimo' || ev.category === 'loan_installment' || ev.category === LoanEventCategory.LOAN_INSTALLMENT || (ev.isSystemLoanEvent && ev.eventType !== EventType.AMORTIZATION && ev.category !== 'amortizacao');
         } else if (selectedCategoryFilter === EventType.AMORTIZATION || selectedCategoryFilter === 'amortizacao' || selectedCategoryFilter === 'amortization' || selectedCategoryFilter === LoanEventCategory.AMORTIZATION) {
@@ -241,6 +232,7 @@ export function useTimelineFilteredEvents({
     selectedStatusFilters,
     selectedCategoryFilter,
     selectedExpenseCategories,
+    selectedWalletCategories,
     selectedEntityId,
     selectedLabelFilter,
     selectedTimelineIds,

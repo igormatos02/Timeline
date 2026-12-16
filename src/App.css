@@ -752,13 +752,24 @@
   filter: grayscale(60%);
 }
 
-/* Load more months button, aligned with the left edge of the cards (date column + card margin) */
-.future-horizon-row {
+/* Load more months buttons, aligned with the left edge of the cards (date column + card margin) */
+.future-horizon-row,
+.past-horizon-row {
   position: relative;
   z-index: 10;
   display: flex;
   justify-content: flex-start;
   padding: 0 0 15px 165px;
+}
+
+.past-horizon-row {
+  padding-top: 15px;
+}
+
+/* The last month leaves its usual spacing out, so the button is only 15px away from its card */
+.timeline-day-row:has(+ .past-horizon-row),
+.timeline-day-row:has(+ .past-horizon-row) .group-card {
+  margin-bottom: 0;
 }
 
 /* Grouping Container Cards (Weeks, Months, Years) */
@@ -1240,7 +1251,8 @@
     margin-bottom: 8px;
   }
 
-  .future-horizon-row {
+  .future-horizon-row,
+  .past-horizon-row {
     padding-left: 50px;
   }
 

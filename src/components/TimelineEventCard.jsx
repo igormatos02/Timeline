@@ -511,7 +511,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   ) && normRec !== EventRecurrence.ONCE;
 
   // Future months lock the status, except income / expense / investment events, which can be paid in advance
-  // outside the wallet and the account. There, what is already done or cancelled keeps showing its own status
+  // outside the wallet, the expenses and the account. There, what is already done or cancelled keeps showing its own status
   const isPendingLockedByTimeline = isStatusLockedInTimeline(event.date, timelineType, currentMonthEndStr.substring(0, 7))
     && !isPositiveStatus(effectiveStatus) && !isCancelledStatus(effectiveStatus);
   const isFutureMonth = isPendingLockedByTimeline

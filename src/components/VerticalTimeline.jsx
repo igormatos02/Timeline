@@ -98,6 +98,7 @@ import TimelineMonthView from './timeline/TimelineMonthView.jsx';
 import TimelineYearView from './timeline/TimelineYearView.jsx';
 import TimelineDayView from './timeline/TimelineDayView.jsx';
 import TimelineWeekView from './timeline/TimelineWeekView.jsx';
+import { movementEntityCategory } from '../utils/entityGroups.js';
 import { useShownFutureMonths } from './timeline/useShownFutureMonths.js';
 import TimelineFilteredListView from './timeline/TimelineFilteredListView.jsx';
 import { useTimelineReceipts } from './timeline/useTimelineReceipts.js';
@@ -209,7 +210,7 @@ function VerticalTimeline({
     timelines: false,
     status: true,
     integratedTimelines: false,
-    categories: true,
+    categories: false,
     entities: false,
     period: false
   });
@@ -270,6 +271,7 @@ function VerticalTimeline({
 
   React.useEffect(() => {
     setSelectedCategoryFilter(EventStatus.ALL);
+    setSelectedWalletCategories([]);
     setSelectedStatusFilters([]);
     setSelectedExpenseCategories([]);
     // The entity filter is intentionally kept when switching timelines.
@@ -439,6 +441,7 @@ function VerticalTimeline({
 
   // Multi-selection of categories for Expense timeline
   const [selectedExpenseCategories, setSelectedExpenseCategories] = useState([]);
+  const [selectedWalletCategories, setSelectedWalletCategories] = useState([]);
   // Account (savings timeline) movement filter: inflows, withdrawals, costs and expenses (empty = all)
   const [selectedMovementTypes, setSelectedMovementTypes] = useState([]);
   // Outflows timeline filter: own expenses, expenses via savings and installments (empty = all)
@@ -469,6 +472,7 @@ function VerticalTimeline({
 
   const isCategoryFiltered =
     (timeline.type === TimelineType.EXPENSE && selectedExpenseCategories.length > 0) ||
+    selectedWalletCategories.length > 0 ||
     (timeline.type !== TimelineType.EXPENSE && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos');
 
   const isSearchActive = Boolean(searchQuery && searchQuery.trim().length > 0);
@@ -480,6 +484,7 @@ function VerticalTimeline({
     setSelectedExpenseCategories([]);
     setSelectedOutflowTypes([]);
     setSelectedCategoryFilter(EventStatus.ALL);
+    setSelectedWalletCategories([]);
     setSearchQuery('');
     setShowSharedReminders(true);
     setShowSharedPosts(true);
@@ -504,6 +509,19 @@ function VerticalTimeline({
         setSelectedExpenseCategories(next);
       }
     }
+  };
+
+  // Multi-selection of wallet categories ("all" clears it)
+  const toggleWalletCategory = (catId) => {
+    if (!isListView && catId !== EventStatus.ALL) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    setSelectedWalletCategories((prev) => {
+      if (catId === EventStatus.ALL) return [];
+      const next = prev.includes(catId) ? prev.filter((item) => item !== catId) : [...prev, catId];
+      const categoryCount = availableCategoryOptions.filter((option) => option.id !== EventStatus.ALL).length;
+      return categoryCount > 1 && next.length === categoryCount ? [] : next;
+    });
   };
 
   const selectAllExpenseCategories = () => {
@@ -783,14 +801,12 @@ function VerticalTimeline({
           let matchedName = '';
           let finalType = PersonType.PERSON;
           let idCode = '';
+          const matched = (persons || []).find((p) => String(p.id) === idKey);
 
-          if (persons && persons.length > 0) {
-            const matched = persons.find((p) => String(p.id) === idKey);
-            if (matched) {
-              matchedName = matched.personName || matched.person_name || matched.name || '';
-              finalType = matched.type || PersonType.PERSON;
-              idCode = matched.obligatorIdentification || matched.obligator_identification || matched.identification || '';
-            }
+          if (matched) {
+            matchedName = matched.personName || matched.person_name || matched.name || '';
+            finalType = matched.type || PersonType.PERSON;
+            idCode = matched.obligatorIdentification || matched.obligator_identification || matched.identification || '';
           }
 
           const pObjName = pObj?.personName || pObj?.person_name || pObj?.name || '';
@@ -808,6 +824,7 @@ function VerticalTimeline({
             id: idKey,
             name: finalName,
             type: finalType,
+            category: movementEntityCategory(ev, matched),
             identification: idCode
           });
         }
@@ -823,6 +840,7 @@ function VerticalTimeline({
             id: idKey,
             name: finalName,
             type: pObj.type || PersonType.PERSON,
+            category: movementEntityCategory(ev),
             identification: idCode
           });
         }
@@ -834,6 +852,7 @@ function VerticalTimeline({
             id: idKey,
             name: finalName,
             type: PersonType.PERSON,
+            category: movementEntityCategory(ev),
             identification: ev.obligatorIdentification || ev.obligator_identification || ''
           });
         }
@@ -841,7 +860,7 @@ function VerticalTimeline({
     });
 
     return Array.from(entityMap.values()).sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
-  }, [timelineEvents, isEventBelongingToCurrentTimeline]);
+  }, [timelineEvents, isEventBelongingToCurrentTimeline, persons]);
 
   const selectedEntity = useMemo(() => {
     if (!selectedEntityId) return null;
@@ -1368,6 +1387,7 @@ function VerticalTimeline({
     selectedCategoryFilter,
     selectedEntityId,
     selectedExpenseCategories,
+    selectedWalletCategories,
     selectedLabelFilter,
     selectedMovementTypes,
     selectedOutflowTypes,
@@ -1568,6 +1588,8 @@ function VerticalTimeline({
           selectedCategoryFilter={selectedCategoryFilter}
           selectedEntityId={selectedEntityId}
           selectedExpenseCategories={selectedExpenseCategories}
+          selectedWalletCategories={selectedWalletCategories}
+          toggleWalletCategory={toggleWalletCategory}
           selectedMovementTypes={selectedMovementTypes}
           selectedOutflowTypes={selectedOutflowTypes}
           selectedStatusFilters={selectedStatusFilters}
@@ -1607,11 +1629,11 @@ function VerticalTimeline({
               entityDirectionMode,
               onChangeEntityDirection: hasBothEntityDirections ? setChosenEntityDirection : undefined,
               // The income / outflow modes of the balance compute their header from the movements listed in that mode
-              filteredEvents: activeBalanceMode !== BalanceViewMode.ALL || Boolean(selectedEntityId) || (timeline.type === TimelineType.EXPENSE && selectedExpenseCategories.length > 0) || (timeline.type === TimelineType.INVESTMENT && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos') || (isWalletTimelineType(timeline.type) && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos') ? filteredEvents : undefined,
+              filteredEvents: activeBalanceMode !== BalanceViewMode.ALL || Boolean(selectedEntityId) || (timeline.type === TimelineType.EXPENSE && selectedExpenseCategories.length > 0) || (timeline.type === TimelineType.INVESTMENT && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos') || selectedWalletCategories.length > 0 ? filteredEvents : undefined,
               events: Boolean(selectedEntityId) ? filteredEvents : undefined,
               allEvents: Boolean(selectedEntityId) ? (timeline.type === TimelineType.BALANCE ? filteredEvents : undefined) : undefined,
               selectedExpenseCategories: timeline.type === TimelineType.EXPENSE ? selectedExpenseCategories : undefined,
-              selectedCategoryFilter: (timeline.type === TimelineType.INVESTMENT || isWalletTimelineType(timeline.type)) ? selectedCategoryFilter : undefined,
+              selectedCategoryFilter: timeline.type === TimelineType.INVESTMENT ? selectedCategoryFilter : undefined,
               selectedPocketId: timeline.type === TimelineType.INVESTMENT && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos' ? selectedCategoryFilter : undefined,
               selectedEntityId,
               selectedEntity,
@@ -1648,7 +1670,7 @@ function VerticalTimeline({
         )}
 
         {/* Render Selected Timeline View or Filtered Status/Category/Search Stack List */}
-        <div key={`${timeline.id}-${activeFinancialTab || 'all'}-${groupBy}-${selectedStatusFilters.join(',')}-${selectedExpenseCategories.join(',')}-${selectedCategoryFilter}-${searchQuery}-${selectedEntityId || ''}`} className="timeline-view-wrapper">
+        <div key={`${timeline.id}-${activeFinancialTab || 'all'}-${groupBy}-${selectedStatusFilters.join(',')}-${selectedExpenseCategories.join(',')}-${selectedWalletCategories.join(',')}-${selectedCategoryFilter}-${searchQuery}-${selectedEntityId || ''}`} className="timeline-view-wrapper">
           {isListView ? (
             <TimelineFilteredListView
               activeFinancialTab={activeFinancialTab}
@@ -1658,7 +1680,6 @@ function VerticalTimeline({
               filteredEvents={filteredEvents}
               handleOpenReceipt={handleOpenReceipt}
               isBalancoView={isBalancoView}
-              balanceMode={activeBalanceMode}
               isFinancialTimeline={isFinancialTimeline}
               isLoanTimelineOrTab={isLoanTimelineOrTab}
               isReminders={isReminders}
@@ -1724,7 +1745,6 @@ function VerticalTimeline({
                 hasInvestmentTimeline={hasInvestmentTimeline}
                 hasLoanTimeline={hasLoanTimeline}
                 isBalancoView={isBalancoView}
-              balanceMode={activeBalanceMode}
                 isFinancial={isFinancial}
                 isFinancialTimeline={isFinancialTimeline}
                 isLoanTimelineOrTab={isLoanTimelineOrTab}

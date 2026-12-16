@@ -1,8 +1,9 @@
 import React from 'react';
 import { ACCOUNT_MOVEMENT_ITEMS, OUTFLOW_TYPE_ITEMS } from './timelineFilterItems.js';
 import { Bell, BookOpen, CheckSquare, ChevronDown, CreditCard, Filter, FolderKanban, Layers, ListTree, Landmark, Plus, ReceiptEuro, Scale, Search, Users, Wallet, X } from 'lucide-react';
-import { EventStatus, TimeboardType, TimelineColor, TimelineType } from '../../enums/index.js';
+import { EventStatus, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
 import { getTimelineTypeDescription, getTimelineTypeLabelKey } from '../../utils/timelineConfig.jsx';
+import { groupEntitiesByCategory } from '../../utils/entityGroups.js';
 import { makeDiaryT } from '../../utils/diaryLabels.js';
 import PeriodBadgeFilter from '../ui/PeriodBadgeFilter.jsx';
 import SidebarToggleFilter from '../sidebar/SidebarToggleFilter.jsx';
@@ -44,6 +45,8 @@ export default function TimelineSidebar({
   selectedCategoryFilter,
   selectedEntityId,
   selectedExpenseCategories,
+  selectedWalletCategories,
+  toggleWalletCategory,
   selectedMovementTypes,
   selectedOutflowTypes,
   selectedStatusFilters,
@@ -68,6 +71,10 @@ export default function TimelineSidebar({
   toggleStatusFilter,
   toggleTimelineSelection
 }) {
+  const entityGroups = isCondoflow
+    ? groupEntitiesByCategory(timelineEntities)
+    : (timelineEntities.length > 0 ? [{ labelKey: 'sidebar.entities', entities: timelineEntities }] : []);
+
   return (
     <aside className="filter-sidebar">
       {/* 🧭 Unified Timeboard Workspace Header */}
@@ -598,13 +605,22 @@ export default function TimelineSidebar({
             {!collapsedSections['categories'] && (
               <div className="sidebar-btn-group">
                 {availableCategoryOptions.map((cat, catIdx) => {
-                  const isSelected = selectedCategoryFilter === cat.id;
+                  // The wallet accepts several categories; the other timelines one option at a time
+                  const isWallet = isWalletTimelineType(timeline.type);
+                  const isWalletOptionSelected = cat.id === EventStatus.ALL
+                    ? selectedWalletCategories.length === 0
+                    : selectedWalletCategories.includes(cat.id);
+                  const isSelected = isWallet ? isWalletOptionSelected : selectedCategoryFilter === cat.id;
                   return (
                     <button
                       key={cat.id || `cat-filter-${catIdx}`}
                       type="button"
                       className={`sidebar-filter-item ${isSelected ? 'active' : ''}`}
                       onClick={() => {
+                        if (isWallet) {
+                          toggleWalletCategory(cat.id);
+                          return;
+                        }
                         if (!isListView && cat.id !== EventStatus.ALL) {
                           window.scrollTo({ top: 0, behavior: 'instant' });
                         }
@@ -653,97 +669,104 @@ export default function TimelineSidebar({
         />
       )}
 
-      {/* 🌟 6. Entidades / Individuals Filter (Single Selection) */}
-      {timelineEntities.length > 0 && !isReadOnly && (
-        <div className="sidebar-section">
-          <div
-            className="sidebar-section-title"
-            style={{ cursor: 'pointer', userSelect: 'none' }}
-            onClick={() => toggleSectionCollapse('entities')}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <ChevronDown
-                size={13}
-                style={{
-                  transform: collapsedSections['entities'] ? 'rotate(-90deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.18s ease',
-                  color: 'var(--text-muted)'
-                }}
-              />
-              <span>{t('sidebar.entities')}</span>
+      {/* 🌟 6. People filter (single selection): condominiums have one section for units, entities and members,
+          the other boards a single one */}
+      {!isReadOnly && entityGroups.map((group) => {
+        const sectionKey = group.category || 'entities';
+        const isSelectionHere = group.entities.some((ent) => String(ent.id) === String(selectedEntityId));
+        return (
+          <div className="sidebar-section" key={sectionKey}>
+            <div
+              className="sidebar-section-title"
+              style={{ cursor: 'pointer', userSelect: 'none' }}
+              onClick={() => toggleSectionCollapse(sectionKey)}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <ChevronDown
+                  size={13}
+                  style={{
+                    transform: collapsedSections[sectionKey] ? 'rotate(-90deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.18s ease',
+                    color: 'var(--text-muted)'
+                  }}
+                />
+                <span>{t(group.labelKey)}</span>
+              </div>
+              {isSelectionHere && (
+                <button
+                  type="button"
+                  className="sidebar-action-link"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedEntityId(null);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--primary-light)',
+                    cursor: 'pointer',
+                    fontSize: '0.72rem',
+                    padding: 0,
+                    fontWeight: '700'
+                  }}
+                >
+                  {t('buttons.all')}
+                </button>
+              )}
             </div>
-            {selectedEntityId && (
-              <button
-                type="button"
-                className="sidebar-action-link"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSelectedEntityId(null);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  fontSize: '0.72rem',
-                  padding: 0,
-                  fontWeight: '700'
-                }}
-              >
-                {t('buttons.all')}
-              </button>
+
+            {!collapsedSections[sectionKey] && (
+              <div className="sidebar-btn-group">
+                {/* Single list: option to show everyone (the condominium sections use the link of their title) */}
+                {!isCondoflow && (
+                  <button
+                    type="button"
+                    className={`sidebar-filter-item ${!selectedEntityId ? 'active' : ''}`}
+                    onClick={() => setSelectedEntityId(null)}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <Users size={13} />
+                      <span>{t('sidebar.allEntities')}</span>
+                    </div>
+                    {renderFilterSwitch(!selectedEntityId, 'var(--primary)')}
+                  </button>
+                )}
+
+                {/* Only who has movements in this timeline */}
+                {group.entities.map((ent) => {
+                  const isSelected = String(selectedEntityId) === String(ent.id);
+                  return (
+                    <button
+                      key={ent.id}
+                      type="button"
+                      className={`sidebar-filter-item ${isSelected ? 'active' : ''}`}
+                      onClick={() => setSelectedEntityId((prev) => (String(prev) === String(ent.id) ? null : ent.id))}
+                      title={ent.name}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                          {getEntityIcon(ent.type)}
+                        </span>
+                        <span
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            fontSize: '0.8rem'
+                          }}
+                        >
+                          {ent.name}
+                        </span>
+                      </div>
+                      {renderFilterSwitch(isSelected, 'var(--primary)')}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
-
-          {!collapsedSections['entities'] && (
-            <div className="sidebar-btn-group">
-              {/* Opção "Todas as Entidades" */}
-              <button
-                type="button"
-                className={`sidebar-filter-item ${!selectedEntityId ? 'active' : ''}`}
-                onClick={() => setSelectedEntityId(null)}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Users size={13} />
-                  <span>{t('sidebar.allEntities')}</span>
-                </div>
-                {renderFilterSwitch(!selectedEntityId, 'var(--primary)')}
-              </button>
-
-              {/* Lista de Entidades que possuem eventos nesta timeline */}
-              {timelineEntities.map((ent) => {
-                const isSelected = String(selectedEntityId) === String(ent.id);
-                return (
-                  <button
-                    key={ent.id}
-                    type="button"
-                    className={`sidebar-filter-item ${isSelected ? 'active' : ''}`}
-                    onClick={() => setSelectedEntityId((prev) => (String(prev) === String(ent.id) ? null : ent.id))}
-                    title={ent.name}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
-                        {getEntityIcon(ent.type)}
-                      </span>
-                      <span
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          fontSize: '0.8rem'
-                        }}
-                      >
-                        {ent.name}
-                      </span>
-                    </div>
-                    {renderFilterSwitch(isSelected, 'var(--primary)')}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+        );
+      })}
       </div>
 
     </aside>

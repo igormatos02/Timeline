@@ -9,7 +9,7 @@ export default function PastHorizonButton({
 }) {
   if (!onLoadMorePast) return null;
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0 16px 0', position: 'relative', zIndex: 10 }}>
+    <div className="past-horizon-row">
       <button
         type="button"
         className="btn btn-secondary btn-sm"

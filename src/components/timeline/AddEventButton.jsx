@@ -1,7 +1,7 @@
 import React from 'react';
-import { BalanceViewMode, EventType, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
+import { EventType, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
 import { makeDiaryT } from '../../utils/diaryLabels.js';
-import { Minus, PiggyBank, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
 export default function AddEventButton({
@@ -17,40 +17,10 @@ export default function AddEventButton({
   onOpenCreatePocket,
   paletteTheme,
   t,
-  timeline,
-  balanceMode = BalanceViewMode.ALL
+  timeline
 }) {
-  // The balance only adds movements in its outflows mode (they go to the wallet); income is added in the wallet
-  if (!onAddEventForDate || isLoanTimelineOrTab || (isBalancoView && balanceMode !== BalanceViewMode.OUTFLOW)) return null;
-  if (isBalancoView) {
-    return (
-      <button
-        type="button"
-        className="btn btn-primary btn-sm"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '6px',
-          padding: '6px 12px',
-          borderRadius: '8px',
-          fontSize: '0.78rem',
-          fontWeight: '700',
-          cursor: 'pointer',
-          background: TimelineColor.EXPENSE,
-          borderColor: TimelineColor.EXPENSE,
-          color: TimelineColor.WHITE
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onAddEventForDate?.(targetDayStr, EventType.EXPENSE);
-        }}
-        title={title}
-      >
-        <Minus size={14} />
-        <span>{t('expenseHeader.addExpenseButton')}</span>
-      </button>
-    );
-  }
+  // The balance only shows: movements are added in their own timelines
+  if (!onAddEventForDate || isLoanTimelineOrTab || isBalancoView) return null;
   const isInvestment = timeline.type === TimelineType.INVESTMENT || activeFinancialTab === 'investimentos';
   const addLabel = isFinancialTimeline
     ? (activeFinancialTab === 'gastos' || timeline.type === TimelineType.EXPENSE

@@ -11,12 +11,12 @@ export function isViewOnlyInTimeline(date, timelineType, currentMonth) {
 }
 
 /**
- * In the cash wallet and in the account, a movement of a month after the current one cannot be marked as done
+ * In the cash wallet, the expenses and the account, a movement of a month after the current one cannot be marked as done
  * yet (its values can still be edited). Accepts a date (yyyy-MM-dd) or a month (yyyy-MM).
  */
 export function isStatusLockedInTimeline(date, timelineType, currentMonth) {
   if (!date) return false;
   const locksFutureStatus = isWalletTimelineType(timelineType)
-    || normalizeTimelineType(timelineType) === TimelineType.INVESTMENT;
+    || [TimelineType.EXPENSE, TimelineType.INVESTMENT].includes(normalizeTimelineType(timelineType));
   return locksFutureStatus && String(date).substring(0, 7) > currentMonth;
 }

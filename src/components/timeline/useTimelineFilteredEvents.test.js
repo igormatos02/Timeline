@@ -25,6 +25,7 @@ const baseProps = {
   selectedOutflowTypes: [],
   selectedStatusFilters: [],
   selectedTimelineIds: [],
+  selectedWalletCategories: [],
   timeline,
   timelineEvents: [event('past', '2025-06-10'), event('current', '2026-01-10'), event('future', '2026-08-10')],
   timelines: [timeline],

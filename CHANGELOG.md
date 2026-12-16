@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.18.0](https://github.com/igormatos02/Timeline/compare/v0.17.0...v0.18.0) (2026-12-16)
+
+
+### Features
+
+* comparison of the ledger with the balances of the screens ([e412094](https://github.com/igormatos02/Timeline/commit/e4120940ed6f8421eaa42c9c6e37342e6bfd18b6))
+
 ## [0.17.0](https://github.com/igormatos02/Timeline/compare/v0.16.1...v0.17.0) (2026-12-16)
 
 

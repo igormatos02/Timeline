@@ -77,6 +77,8 @@ import { getTimelineDropdownOptions } from '../utils/timelineConfig.jsx';
 const BALANCE_MODE_STORAGE_KEY = 'timeboard.balanceViewMode';
 // Future months shown per click on "load future months"
 const FUTURE_MONTHS_STEP = 12;
+// Time given to the newly loaded months to reach their real height
+const LOAD_MORE_SETTLE_MS = 1000;
 // Shared empty list: a new [] each render would invalidate the memoized lists built from the events
 const EMPTY_EVENTS = [];
 import FilterSwitch from './sidebar/FilterSwitch.jsx';
@@ -1280,11 +1282,55 @@ function VerticalTimeline({
   // "load future months" shows 12 more. The data keeps being loaded ahead (header projections need it);
   // when the months shown go past the loaded horizon, more data is loaded too.
   const [shownFutureMonths, setShownFutureMonths] = useState(0);
+  // Month right below the button and its place on the screen when the button was clicked
+  const loadMoreAnchorRef = React.useRef(null);
   const handleShowMoreFuture = useCallback(() => {
+    const anchorNode = document.querySelector('[data-month-key]');
+    loadMoreAnchorRef.current = anchorNode
+      ? { monthKey: anchorNode.dataset.monthKey, top: anchorNode.getBoundingClientRect().top }
+      : null;
+    userInteractedRef.current = false;
     const next = shownFutureMonths + FUTURE_MONTHS_STEP;
     setShownFutureMonths(next);
     if (next > Math.max(1, futureHorizonYears) * 12) onLoadMoreFuture?.();
   }, [shownFutureMonths, futureHorizonYears, onLoadMoreFuture]);
+
+  // The new months enter above: keep the months already shown at the same place on the screen. The new rows get
+  // their real height in steps; the observer runs before each paint, so the corrections are never seen
+  React.useLayoutEffect(() => {
+    const anchor = loadMoreAnchorRef.current;
+    loadMoreAnchorRef.current = null;
+    const node = anchor && document.querySelector(`[data-month-key="${anchor.monthKey}"]`);
+    if (!node) return undefined;
+
+    const root = document.documentElement;
+    let observer = null;
+    const stop = () => {
+      observer?.disconnect();
+      root.style.overflowAnchor = '';
+    };
+    const keepInPlace = () => {
+      if (userInteractedRef.current) {
+        stop();
+        return;
+      }
+      const shift = node.getBoundingClientRect().top - anchor.top;
+      if (Math.abs(shift) >= 1) window.scrollBy({ top: shift, behavior: 'instant' });
+    };
+
+    // The browser's own scroll anchoring would add its correction to this one
+    root.style.overflowAnchor = 'none';
+    keepInPlace();
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(keepInPlace);
+      observer.observe(node.parentElement);
+    }
+    const timeoutId = setTimeout(stop, LOAD_MORE_SETTLE_MS);
+    return () => {
+      clearTimeout(timeoutId);
+      stop();
+    };
+  }, [shownFutureMonths]);
 
   const startDateObj = periodRange ? periodRange.start : defaultStartDateObj;
   const maxDateObj = useMemo(() => (periodRange

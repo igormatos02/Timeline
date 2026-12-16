@@ -44,6 +44,10 @@ export function useTimelineFilteredEvents({
     [timeline.boardTimelines, timeline.timelines]
   );
 
+  // Strings, so the list is only recomputed when the shown range really changes
+  const minStartStr = isFinancialTimeline ? format(startDateObj, 'yyyy-MM-dd') : null;
+  const maxEndStr = isFinancialTimeline ? format(maxDateObj, 'yyyy-MM-dd') : null;
+
   const filteredEvents = useMemo(() => {
     if (!timelineEvents) return [];
     return timelineEvents.filter((ev) => {
@@ -214,8 +218,6 @@ export function useTimelineFilteredEvents({
       // Respeitar os limites do horizonte de tempo. Eventos anteriores ao início de cálculo continuam visíveis
       // (a partir do mês em que começam); esses meses aparecem esbatidos e não entram nos totais.
       if (isFinancialTimeline && ev.date) {
-        const maxEndStr = format(maxDateObj, 'yyyy-MM-dd');
-        const minStartStr = format(startDateObj, 'yyyy-MM-dd');
         if (ev.date > maxEndStr || ev.date < minStartStr) {
           return false;
         }
@@ -245,6 +247,8 @@ export function useTimelineFilteredEvents({
     timeline.type,
     timeline.id,
     isFinancialTimeline,
+    minStartStr,
+    maxEndStr,
     activeFinancialTab,
     computeFromMonth,
     showSharedReminders,

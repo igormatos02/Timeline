@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { EventType, LoanAmortizationSystem, MovementKind, TimelineType, isLoanTimelineType, isWalletTimelineType, normalizeTimelineType } from '../../../shared/enums/index.js';
-import { accountingStartOf } from '../../../shared/finance/accountingStart.js';
+import { accountingStartMonthOf, ledgerSinceStart, markNotComputed } from '../../../shared/finance/accountingStart.js';
 import { computeFinancialPosition, computeMonthlyFlows } from '../../../shared/finance/financialPosition.js';
 import { ledgerAvailable, ledgerMonths, ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 import { recalculateLoanState } from '../../../shared/finance/loanCalculations.js';
@@ -44,8 +44,10 @@ export class LedgerCompareService {
   }
 
   /** The comparison itself, without reading anything. */
-  compareWith({ timeboard, timelines, pockets, entries, boardEvents }) {
-    let events = boardEvents;
+  compareWith({ timeboard, timelines, pockets, entries: allEntries, boardEvents }) {
+    // Both sides since the accounting start, as the screens count them
+    const entries = ledgerSinceStart(allEntries, timeboard);
+    let events = markNotComputed(boardEvents, timeboard, new Map(timelines.map((tl) => [String(tl.id), tl.type])));
     timelines.filter((tl) => isLoanTimelineType(tl.type)).forEach((tl) => {
       const system = tl.system || tl.amortizationSystem || tl.loanContract?.system || tl.loanContract?.amortizationSystem || LoanAmortizationSystem.PRICE;
       events = recalculateLoanState({ ...tl, system, amortizationSystem: system }, events);
@@ -55,7 +57,7 @@ export class LedgerCompareService {
     const account = timelines.find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
     const initial = accountInitialValue(wallet);
     const generalInitial = accountInitialValue(account);
-    const fromMonth = accountingStartOf(timeboard)?.substring(0, 7) || null;
+    const fromMonth = accountingStartMonthOf(timeboard);
     const thisMonth = format(new Date(), 'yyyy-MM');
 
     const differences = [];

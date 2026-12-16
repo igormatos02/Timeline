@@ -221,7 +221,7 @@ export default function InvestmentTimelineHeader({
   let customTarget = 0;
 
   eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status)) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status)) return;
     const isInvestment =
       ev.eventType === EventType.INVESTMENT ||
       ev.eventType === EventType.WITHDRAWAL ||
@@ -697,7 +697,7 @@ export default function InvestmentTimelineHeader({
                 }
 
                 eventsList.forEach((ev) => {
-                  if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+                  if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
                   const isInvestment =
                     ev.eventType === EventType.INVESTMENT ||
                     ev.eventType === EventType.WITHDRAWAL ||

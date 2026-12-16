@@ -46,8 +46,8 @@ function outsideMovement(movement, ev) {
  *   up to the income and the outflows of the total
  * - open: { receivable, payable, moves } — { rows: [{ date, name, personId, amount }], total }: what is still pending today
  *   with a date up to the end of the month; `moves` only change place (wallet, account, pockets)
- * `fromMonth`: start of the calculation, for the wallet only (the account counts from its beginning) and the open ones.
- * The opening is what is left to reach the balance: the initial value, and what was done before the start.
+ * `fromMonth`: start of the calculation. The events come marked with the ones before it (markNotComputed), which count
+ * nowhere, so the opening is always the initial value: of the wallet, and of the account with its pockets.
  */
 export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), pockets = [], fromMonth = null, month, initialAvailable = 0, initialSavings = 0 }) {
   const { available, savingsTotal } = computeMoneySummary({

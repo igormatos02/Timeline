@@ -173,7 +173,7 @@ export default function ExpenseTimelineHeader({
   const allCategoryTotals = {};
 
   eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
     const isExpense = ev.eventType === EventType.EXPENSE || ev.isExpense;
     const isIncome = ev.eventType === EventType.INCOME || ev.isIncome;
 
@@ -295,7 +295,7 @@ export default function ExpenseTimelineHeader({
   let calendarYearPaidExpense = 0;
 
   eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
     const evMonthKey = ev.date.substring(0, 7);
     if (computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== 'all' && evMonthKey < computeFromMonth) return;
     const isExpense = ev.eventType === EventType.EXPENSE || ev.isExpense;
@@ -637,7 +637,7 @@ export default function ExpenseTimelineHeader({
   
                   // Calcular volume de despesas de cada um dos 7 meses
                   eventsList.forEach((ev) => {
-                    if (!ev || !ev.date || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
+                    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
                     const isExpense = ev.eventType === EventType.EXPENSE || ev.isExpense;
                     if (isExpense) {
                       const isPaid = isPositiveStatus(ev.status) || Boolean(ev.isCompleted);

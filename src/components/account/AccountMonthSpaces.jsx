@@ -45,6 +45,7 @@ export default function AccountMonthSpaces({
   onWithdraw,
   onEditPocket,
   onDeletePocket,
+  isNotComputedMonth = false,
   renderEvents,
   t
 }) {
@@ -86,7 +87,7 @@ export default function AccountMonthSpaces({
           name={t('account.general')}
           subtitle={t('account.generalHint')}
           isGeneral
-          balance={balances.get(GENERAL_SPACE_KEY) || 0}
+          balance={isNotComputedMonth ? null : balances.get(GENERAL_SPACE_KEY) || 0}
           isFutureMonth={isFutureMonth}
           color={color}
           palette={palette}
@@ -103,7 +104,7 @@ export default function AccountMonthSpaces({
           name={pocket.name}
           // "Closed" only in the month it was closed: before that the pocket was open
           isClosed={(pocket.date_closed || pocket.dateClosed || '').substring(0, 7) === monthKey}
-          balance={balances.get(String(pocket.id)) || 0}
+          balance={isNotComputedMonth ? null : balances.get(String(pocket.id)) || 0}
           target={pocketHasTarget(pocket) ? Number(pocket.target_value ?? pocket.targetValue ?? 0) : 0}
           initialValue={Number(pocket.initial_value ?? pocket.initialValue ?? 0)}
           isFutureMonth={isFutureMonth}

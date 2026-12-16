@@ -333,7 +333,7 @@ export default function InvestmentEventBody() {
         const useForecast = isInvestmentsView && isFuture;
 
         const isMatchingSeriesEvent = (ev) => {
-          if (!ev || !ev.date) return false;
+          if (!ev || !ev.date || ev.isNotComputed) return false;
           if (ev.status === 'Cancelado' || ev.status === 'cancelled' || ev.status === 'Excluido' || ev.status === 'deleted' || ev.isDeleted) return false;
           const isInv = ev.eventType === EventType.INVESTMENT || ev.eventType === 'investimento' || ev.isInvestment;
           if (!isInv) return false;

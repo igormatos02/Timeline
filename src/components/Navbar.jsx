@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Clock,
-  Sparkles,
   Sun,
   Moon,
   Settings,
@@ -39,6 +38,7 @@ export default function Navbar({
   const { language, setLanguage, t } = useTranslation();
   // Condominiums: the people button opens the units (frações)
   const isCondominium = product?.id === ProductId.CONDOFLOW;
+  const BrandIcon = { [ProductId.CONDOFLOW]: Home, [ProductId.MYFINANCE]: Wallet }[product?.id] || Clock;
   const entitiesLabel = isCondominium ? t('header.unitsTooltip') : t('header.entitiesTooltip');
 
   return (
@@ -51,14 +51,16 @@ export default function Navbar({
           style={{ cursor: onNavigateToHub ? 'pointer' : 'default' }}
           title={onNavigateToHub ? t('header.viewHub') : undefined}
         >
-          <div className="logo-icon" style={product ? { background: product.color } : undefined}>
-            {product?.id === ProductId.CONDOFLOW ? <Home size={22} /> : product?.id === ProductId.MYFINANCE ? <Wallet size={22} /> : <Clock size={22} />}
-          </div>
-          <div>
-            <div className="brand-title">
-              {product?.name || BRAND.platform} <Sparkles size={16} style={{ color: product?.color || 'var(--primary-light)' }} />
-            </div>
-          </div>
+          {/* The icon is drawn with the gradient of the name beside it (.brand-title) */}
+          <BrandIcon size={26} stroke="url(#brand-icon-gradient)" aria-hidden="true">
+            <defs>
+              <linearGradient id="brand-icon-gradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+                <stop offset="0%" style={{ stopColor: 'var(--primary)' }} />
+                <stop offset="100%" style={{ stopColor: 'var(--accent-purple)' }} />
+              </linearGradient>
+            </defs>
+          </BrandIcon>
+          <div className="brand-title">{product?.name || BRAND.platform}</div>
           <VersionBadge style={{ marginLeft: '4px' }} />
         </div>
 

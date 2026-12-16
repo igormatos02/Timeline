@@ -11,7 +11,7 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
  * Props:
  *   name, isGeneral, isClosed    - identity of the space
  *   subtitle                     - optional second line (e.g. the General space hint)
- *   balance                      - balance at the end of the month (planned for future months)
+ *   balance                      - balance at the end of the month (planned for future months; null = month not computed)
  *   target, initialValue         - goal of a pocket (target 0 = no goal bar)
  *   isFutureMonth                - future months show forecasts
  *   color, palette               - timeline color and palette theme ({ primary, secondary })
@@ -78,7 +78,7 @@ export default function AccountSpaceCard({
               color: balance < 0 ? TimelineColor.DANGER : color
             }}
           >
-            {formatCurrency(balance)}
+            {balance === null ? '—' : formatCurrency(balance)}
           </span>
           {isClosed && (
             <span
@@ -193,7 +193,7 @@ export default function AccountSpaceCard({
               <Target size={12} />
               <span>
                 {t(isFutureMonth ? 'pocket.goalProgressForecast' : 'pocket.goalProgress', {
-                  accumulated: formatCurrency(balance),
+                  accumulated: balance === null ? '—' : formatCurrency(balance),
                   target: formatCurrency(target)
                 })}
               </span>

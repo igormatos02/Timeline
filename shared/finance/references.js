@@ -1,5 +1,5 @@
 import { EventType, EventStatus, TimelineType, MovementKind, isPositiveStatus } from '../enums/index.js';
-import { classifyMovement, isActiveMovement, isEffectiveMovement, WITHDRAWAL_REFERENCE_ID_PREFIX } from './movements.js';
+import { classifyMovement, isStandingMovement, isEffectiveMovement, WITHDRAWAL_REFERENCE_ID_PREFIX } from './movements.js';
 
 /**
  * References: read-only copies of a movement shown in a timeline that does not own it, so each timeline
@@ -80,7 +80,7 @@ export function buildDepositReferences({ events = [], walletTimelineId, timeline
   if (!walletTimelineId) return [];
   const references = [];
   (events || []).forEach((ev) => {
-    if (!ev || !ev.date || !isActiveMovement(ev)) return;
+    if (!ev || !ev.date || !isStandingMovement(ev)) return;
     const movement = classifyMovement(ev, timelineTypeMap);
     if (movement.isReference || movement.kind !== MovementKind.DEPOSIT_INTERNAL) return;
     const originTimelineId = ev.timelineId || ev.timeline_id || ev.timelineOriginId || null;
@@ -122,7 +122,7 @@ export function buildOutflowReferences({ events = [], expenseTimelineId, timelin
   if (!expenseTimelineId) return [];
   const references = [];
   (events || []).forEach((ev) => {
-    if (!ev || !ev.date || !isActiveMovement(ev)) return;
+    if (!ev || !ev.date || !isStandingMovement(ev)) return;
     const movement = classifyMovement(ev, timelineTypeMap);
     if (movement.isReference) return;
     const isSavingsExpense = movement.kind === MovementKind.SAVINGS_EXPENSE;

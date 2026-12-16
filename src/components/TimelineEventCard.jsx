@@ -548,8 +548,10 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     ))
   );
 
+  // Before the accounting start nothing is overdue (a loan keeps its own state)
   const isOverdue = Boolean(
     event.date &&
+    (!event.isNotComputed || isLoanInstallment) &&
     event.date < todayStr &&
     !isCompleted &&
     !isCancelled &&

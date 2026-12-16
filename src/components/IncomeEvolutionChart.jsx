@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { formatCurrency } from '../utils/formatCurrency';
-import { EventType, TimelineType, isWalletTimelineType, TimelineColor, isPositiveStatus, MovementKind } from '../enums/index.js';
+import { EventType, TimelineType, isLoanTimelineType, isWalletTimelineType, TimelineColor, isPositiveStatus, MovementKind } from '../enums/index.js';
 import { classifyMovement } from '../../shared/finance/movements.js';
 import { savingsEffect } from '../../shared/finance/savingsSpaces.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -130,7 +130,8 @@ export default function IncomeEvolutionChart({
     // Index existing known events by YYYY-MM
     const eventsByMonth = {};
     (events || []).forEach((ev) => {
-      if (ev && ev.date) {
+      // Loans keep their whole history: what is owed does not depend on the accounting start
+      if (ev && ev.date && (!ev.isNotComputed || isLoanTimelineType(timeline?.type))) {
         const key = ev.date.substring(0, 7); // 'YYYY-MM'
         if (!eventsByMonth[key]) eventsByMonth[key] = [];
         eventsByMonth[key].push(ev);

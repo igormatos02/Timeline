@@ -1,6 +1,6 @@
 import React from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
-import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, normalizeTimelineType } from '../../enums/index.js';
+import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
@@ -100,7 +100,7 @@ export default function TimelineMonthView({
     let mInv = 0;
 
     mG.events.forEach((ev) => {
-      if (!ev || !ev.date || ev.isDeleted) return;
+      if (!ev || !ev.date || ev.isDeleted || (ev.isNotComputed && !isLoanTimelineType(timeline?.type))) return;
       if (ev.status === EventStatus.CANCELLED || ev.status === EventStatus.DELETED || ev.status === EventStatus.ABATED || ev.isAbated || ev.isAbatida || ev.status === 'Abatida') return;
 
       // Shared financial engine: references never count, savings expenses stay in the savings
@@ -428,6 +428,7 @@ export default function TimelineMonthView({
                     monthKey={format(mGroup.monthDate, 'yyyy-MM')}
                     monthStartStr={format(mGroup.monthDate, 'yyyy-MM-01')}
                     isFutureMonth={isFutureMonth}
+                    isNotComputedMonth={isNotComputedMonth}
                     monthEvents={mGroup.events}
                     allEvents={timeline.events || []}
                     pockets={pockets}

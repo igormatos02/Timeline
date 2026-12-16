@@ -7,6 +7,7 @@ import { ledgerReadService } from './LedgerReadService.js';
 import { pocketRepository } from '../../infrastructure/database/supabase/SupabasePocketRepository.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { ReceiptPart, MovementKind, DiaryPublishStatus, TimeboardType, isCancelledStatus, isPositiveStatus, TimelineType, isWalletTimelineType, PersonRole, TimelineStatus, normalizeTimelineType, isLoanTimelineType, BalanceViewMode, EntityDirection, isKindInBalanceViewMode, paymentChannelOf } from '../../../shared/enums/index.js';
+import { accountingStartMonthOf, ledgerSinceStart, markNotComputed } from '../../../shared/finance/accountingStart.js';
 import { classifyMovement, isActiveMovement, isEffectiveMovement } from '../../../shared/finance/movements.js';
 import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
 import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
@@ -84,14 +85,23 @@ export class MeService {
     return { personId: person.id, obligatorIdentification: person.obligatorIdentification || null };
   }
 
+  /** Events of the board with the ones before its accounting start marked: no total, debt or notice counts them. */
+  async _countedEvents(timeboardId, timelinesRead) {
+    const [events, timeboard, timelines] = await Promise.all([
+      eventService.getAllEvents({ timeboardId }), timeboardRepository.getById(timeboardId), timelinesRead
+    ]);
+    return markNotComputed(events, timeboard, timelineTypeMapOf(timelines));
+  }
+
   /** Admins: the timeboard's entities with their debt balance (open obligations due up to the end of the month). */
   async getEntities(userId, { timeboardId }) {
     const access = await accessService.getTimeboardAccess(userId, timeboardId);
     if (!access || access.role !== PersonRole.ADMIN) return null;
+    const timelinesRead = timelineRepository.findByTimeboardId(timeboardId);
     const [persons, events, timelines] = await Promise.all([
       personRepository.getByTimeboardId(timeboardId),
-      eventService.getAllEvents({ timeboardId }),
-      timelineRepository.findByTimeboardId(timeboardId)
+      this._countedEvents(timeboardId, timelinesRead),
+      timelinesRead
     ]);
     const timelineTypeMap = timelineTypeMapOf(timelines);
     const todayStr = new Date().toISOString().substring(0, 10);
@@ -135,21 +145,20 @@ export class MeService {
       timelineService.getAllTimelines(timeboardId),
       pocketRepository.getByTimeboardId(timeboardId)
     ]);
-    let events = await eventService.getAllEvents({ timeboardId });
+    let events = await this._countedEvents(timeboardId, timelines);
     const loanTimelines = (timelines || []).filter((tl) => isLoanTimelineType(tl.type) && (tl.status === TimelineStatus.ACTIVE || !tl.status));
     loanTimelines.forEach((loanTimeline) => { events = recalculateLoanState(loanTimeline, events); });
 
     const incomeTimeline = (timelines || []).find((tl) => isWalletTimelineType(tl.type));
     const accountTimeline = (timelines || []).find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
-    const rawComputeFrom = String(timeboard?.computeFrom || '');
     const today = new Date();
     const horizon = new Date(today.getFullYear() + 1, today.getMonth(), 1);
     return computeMoneySummary({
-      ledgerRows: await ledgerReadService.rowsOf(timeboardId),
+      ledgerRows: ledgerSinceStart(await ledgerReadService.rowsOf(timeboardId), timeboard),
       events,
       timelineTypeMap: new Map((timelines || []).map((tl) => [String(tl.id), tl.type])),
       pockets: pockets || [],
-      fromMonth: rawComputeFrom && !rawComputeFrom.startsWith('1900-01') ? rawComputeFrom.substring(0, 7) : null,
+      fromMonth: accountingStartMonthOf(timeboard),
       asOfMonth: today.toISOString().substring(0, 7),
       horizonMonth: horizon.toISOString().substring(0, 7),
       initialAvailable: Number(incomeTimeline?.initialValue ?? incomeTimeline?.initial_value ?? 0),
@@ -166,9 +175,10 @@ export class MeService {
   async getMonthFlows(userId, { timeboardId, month }) {
     const access = await accessService.getTimeboardAccess(userId, timeboardId);
     if (!access || access.role !== PersonRole.ADMIN) return null;
+    const timelinesRead = timelineRepository.findByTimeboardId(timeboardId);
     const [timelines, events] = await Promise.all([
-      timelineRepository.findByTimeboardId(timeboardId),
-      eventService.getAllEvents({ timeboardId })
+      timelinesRead,
+      this._countedEvents(timeboardId, timelinesRead)
     ]);
     const flows = computeMonthlyFlows({ events, timelineTypeMap: timelineTypeMapOf(timelines) });
     const monthKey = /^\d{4}-\d{2}$/.test(String(month || '')) ? month : new Date().toISOString().substring(0, 7);
@@ -191,10 +201,11 @@ export class MeService {
   async getMonthMovements(userId, { timeboardId, month }) {
     const access = await accessService.getTimeboardAccess(userId, timeboardId);
     if (!access || access.role !== PersonRole.ADMIN) return null;
+    const timelinesRead = timelineRepository.findByTimeboardId(timeboardId);
     const [timelines, persons, events] = await Promise.all([
-      timelineRepository.findByTimeboardId(timeboardId),
+      timelinesRead,
       personRepository.getByTimeboardId(timeboardId),
-      eventService.getAllEvents({ timeboardId })
+      this._countedEvents(timeboardId, timelinesRead)
     ]);
     const timelineTypeMap = timelineTypeMapOf(timelines);
     const timelineNameById = new Map((timelines || []).map((tl) => [String(tl.id), tl.name]));
@@ -247,7 +258,7 @@ export class MeService {
     const timelineTypeMap = timelineTypeMapOf(timelines);
     const todayStr = new Date().toISOString().substring(0, 10);
 
-    const events = await eventService.getAllEvents({ timeboardId });
+    const events = await this._countedEvents(timeboardId, timelines);
     const own = (events || []).filter((ev) => isActiveEvent(ev) && this.isOwnObligation(ev, access));
 
     // Open amounts due up to the end of the current month, per side
@@ -369,9 +380,10 @@ export class MeService {
    * notice: personId → { overdueCount, overdueAmount }.
    */
   async getOverdueByPerson(timeboardId, today = new Date().toISOString().substring(0, 10)) {
+    const timelinesRead = timelineRepository.findByTimeboardId(timeboardId);
     const [events, timelines] = await Promise.all([
-      eventService.getAllEvents({ timeboardId }),
-      timelineRepository.findByTimeboardId(timeboardId)
+      this._countedEvents(timeboardId, timelinesRead),
+      timelinesRead
     ]);
     const timelineTypeMap = timelineTypeMapOf(timelines);
     const overdue = new Map();

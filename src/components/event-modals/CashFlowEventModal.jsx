@@ -13,7 +13,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { format, parseISO, addMonths, getDaysInMonth } from 'date-fns';
-import { canChangeFollowing } from '../../../shared/finance/seriesEdits.js';
+import { canChangeFollowing, isSeriesMonth } from '../../../shared/finance/seriesEdits.js';
 import {
   EventRecurrence,
   EventPeriodicity,
@@ -149,6 +149,11 @@ export default function CashFlowEventModal({
   const isEditing = Boolean(initialData?.id || initialData?.eventId);
   const isSeriesMovement = Boolean(initialData?.seriesId || initialData?.isRecurring || initialData?.is_recurring) ||
     (isEditing && normalizeRecurrence(initialData || {}) !== EventRecurrence.ONCE);
+  // A month of a series that still repeats (not one already changed on its own): "one-time" makes it the last one
+  const isRepeatingSeries = isEditing && isSeriesMovement && normalizeRecurrence(initialData || {}) !== EventRecurrence.ONCE;
+  // How a series repeats only changes from the current month on, and never in a month already changed on its own
+  const isRecurrenceFixed = isEditing && isSeriesMonth(initialData) &&
+    (!isRepeatingSeries || !canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')));
   const categoryMeta = config.categoryMeta;
   const isAccountDeposit = config.eventType === EventType.INVESTMENT || isInvestmentTimeline;
   // Moves between the cash wallet and the bank have no category nor person: only money changing place
@@ -191,6 +196,8 @@ export default function CashFlowEventModal({
     pocketId: null,
     isExternal: Boolean(config.defaultIsExternal)
   });
+  const isPeriodChanged = isRepeatingSeries && formData.recurrence !== EventRecurrence.ONCE &&
+    formData.periodicity !== normalizePeriodicity(initialData?.periodicity || initialData?.aggregation);
 
   // Deposits into a pocket: allowed between the pocket creation date and its closing date (if any)
   const activePocket = (effectivePockets || []).find((p) => String(p.id) === String(formData.pocketId || ''));
@@ -489,7 +496,7 @@ export default function CashFlowEventModal({
       footer={
         <>
           {/* The scope only matters for movements that repeat, from the current month on (a past month only changes itself) */}
-          {isEditing && isSeriesMovement && canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')) && (
+          {isEditing && isSeriesMovement && !isPeriodChanged && !(isRepeatingSeries && formData.recurrence === EventRecurrence.ONCE) && canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                 {t('modal.scope')}:
@@ -907,6 +914,7 @@ export default function CashFlowEventModal({
               <RecurrenceSelector
                 disabled={Boolean(initialData?.correctionOf) || (isAccountMode && accountOperation === AccountOperation.WITHDRAW)}
                 value={formData.recurrence}
+                unavailable={isRecurrenceFixed ? Object.values(EventRecurrence) : []}
                 onChange={(recId) => {
                   setFormData((prev) => {
                     if (recId === EventRecurrence.LIMITED && !prev.recurrenceEndDate) {
@@ -949,15 +957,23 @@ export default function CashFlowEventModal({
                   setIsEndMonthPickerOpen(false);
                   if (isBreakdownOpen) closeBreakdown();
                 }}
-                disabled={formData.recurrence === EventRecurrence.ONCE}
+                disabled={formData.recurrence === EventRecurrence.ONCE || isRecurrenceFixed}
                 marginBottom="0"
               />
             </div>
             )}
           </div>
 
+          {isRepeatingSeries && formData.recurrence === EventRecurrence.ONCE && (
+            <span role="note" style={{ fontSize: '0.76rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>{t('modal.onceEndsSeriesHint')}</span>
+          )}
+
+          {isPeriodChanged && (
+            <span role="note" style={{ fontSize: '0.76rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>{t('modal.periodChangeHint')}</span>
+          )}
+
           {/* Floating End Month Picker when Limited */}
-          {formData.recurrence === EventRecurrence.LIMITED && (
+          {formData.recurrence === EventRecurrence.LIMITED && !isRecurrenceFixed && (
             <MonthPickerPopover
               value={formData.recurrenceEndDate}
               onChange={(month) => setFormData({ ...formData, recurrenceEndDate: month })}

@@ -81,7 +81,8 @@ eventsRouter.put('/:id', requireCapability(Capability.EDIT), async (req, res) =>
     const updated = await eventService.updateEvent(req.params.id, req.body, { actor: actorOf(req) });
     res.json(updated);
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    // `key` / `params`: the message in the language of the screen
+    res.status(400).json({ error: err.message, code: err.code, key: err.key, params: err.params });
   }
 });
 

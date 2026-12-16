@@ -785,7 +785,7 @@ export async function updateEvent(id, updates) {
   });
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || errorData.message || 'Failed to update event');
+    throw Object.assign(new Error(errorData.error || errorData.message || 'Failed to update event'), { code: errorData.code, key: errorData.key, params: errorData.params });
   }
   return res.json();
 }

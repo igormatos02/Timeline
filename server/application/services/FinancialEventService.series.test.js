@@ -297,3 +297,102 @@ describe('cancelling and reactivating a month', () => {
     expect(statuses).toHaveLength(1);
   });
 });
+
+describe('choosing "one-time" in a month of a series', () => {
+  const once = { recurrence: EventRecurrence.ONCE, isRecurring: false, limitDate: null, endDate: null, recurrenceEndDate: null };
+  const toOnce = (key, changes = {}) => service.updateEvent(month(key).id, { ...month(key), ...once, ...changes }, { actor: editor });
+  const amounts = (...keys) => keys.map((key) => month(key)?.amount);
+
+  it('makes it the last month: the past stays, the following months leave', async () => {
+    pay(2026, 2);
+    await toOnce('2026-12');
+
+    expect(amounts('2026-01', '2026-02', '2026-11', '2026-12', '2027-01', '2027-08')).toEqual([50, 50, 50, 50, undefined, undefined]);
+    expect(statuses).toHaveLength(1);
+    expect(audit.map((entry) => entry.action)).toEqual([AuditAction.END_SERIES]);
+  });
+
+  it('also removes the changes already planned for later, and saves what was edited', async () => {
+    await save('2027-02', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
+    await save('2027-05', { amount: 70, updateScope: EventUpdateMode.SUBSEQUENT });
+    await toOnce('2027-03', { amount: 65 });
+
+    expect(amounts('2026-01', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-09')).toEqual([50, 50, 60, 65, undefined, undefined, undefined]);
+  });
+
+  it('works on the first month of a series and can be edited again', async () => {
+    rows[0].date = '2026-12-08';
+    await toOnce('2026-12');
+    expect(amounts('2026-12', '2027-01')).toEqual([50, undefined]);
+
+    await toOnce('2026-12', { amount: 80 });
+    expect(amounts('2026-12', '2027-01')).toEqual([80, undefined]);
+    expect(audit).toHaveLength(1);
+  });
+
+  it('changes nothing when it would hide months: a past month, or later months already done', async () => {
+    pay(2027, 2);
+    const before = JSON.stringify(rows);
+
+    await expect(toOnce('2026-03')).rejects.toMatchObject({ code: 'ONCE_PAST_MONTH' });
+    await expect(toOnce('2026-12', { title: 'New' })).rejects.toMatchObject({ code: 'ONCE_LATER_DONE', params: { count: 1 } });
+    await expect(toOnce('2026-12', { date: '2027-01-08' })).rejects.toMatchObject({ code: 'ONCE_OTHER_MONTH' });
+    expect(JSON.stringify(rows)).toBe(before);
+    expect(audit).toEqual([]);
+  });
+});
+
+describe('changing how often a series repeats, or when it ends', () => {
+  const SUBSEQUENT = EventUpdateMode.SUBSEQUENT;
+  const limited = (end) => ({ recurrence: EventRecurrence.LIMITED, isRecurring: true, limitDate: end, limit_date: end, recurrenceEndDate: end, endDate: end });
+  const change = (key, changes) => service.updateEvent(month(key).id, { ...month(key), updateScope: SUBSEQUENT, ...changes }, { actor: editor });
+  const shown = (from, to) => projectEvents(rows, { endDate: `${to}-28`, today: '2026-12-16' }).map((ev) => ev.date.substring(0, 7)).filter((key) => key >= from);
+
+  it('a new period is worth from that month on: the past keeps every month', async () => {
+    pay(2026, 10);
+    await save('2027-03', { amount: 60, updateScope: SUBSEQUENT });
+    await change('2026-12', { periodicity: EventPeriodicity.BIMONTHLY });
+
+    expect(shown('2026-09', '2027-06')).toEqual(['2026-09', '2026-10', '2026-11', '2026-12', '2027-02', '2027-04', '2027-06']);
+    expect([month('2026-12').amount, month('2027-02').amount, month('2027-04').amount]).toEqual([50, 50, 60]);
+    expect(audit).toEqual([expect.objectContaining({
+      action: AuditAction.CHANGE_SERIES,
+      details: { changes: [{ field: 'periodicity', from: EventPeriodicity.MONTHLY, to: EventPeriodicity.BIMONTHLY }] }
+    })]);
+  });
+
+  it('a new end is worth for the whole series, with the changes planned for later', async () => {
+    await save('2027-03', { amount: 60, updateScope: SUBSEQUENT });
+    await save('2027-09', { amount: 70, updateScope: SUBSEQUENT });
+    await change('2026-12', limited('2027-05'));
+    expect(shown('2026-12', '2027-12')).toEqual(['2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05']);
+    expect(month('2026-01').amount).toBe(50);
+
+    await change('2027-04', { recurrence: EventRecurrence.RECURRING, limitDate: null, limit_date: null, recurrenceEndDate: null, endDate: null });
+    expect(shown('2027-10', '2027-12')).toHaveLength(3);
+    expect(month('2027-10').amount).toBe(60);
+  });
+
+  it('changes nothing when the past or a month already done would disappear', async () => {
+    pay(2027, 1);
+    pay(2027, 3);
+    const before = JSON.stringify(rows);
+
+    await expect(change('2026-03', { periodicity: EventPeriodicity.BIMONTHLY })).rejects.toMatchObject({ code: 'SERIES_PAST_MONTH' });
+    await expect(change('2026-12', { title: 'New', periodicity: EventPeriodicity.BIMONTHLY })).rejects.toMatchObject({ code: 'SERIES_HIDES_DONE', params: { count: 2 } });
+    await expect(change('2026-12', limited('2027-02'))).rejects.toMatchObject({ code: 'SERIES_HIDES_DONE', params: { count: 1 } });
+    await expect(change('2026-12', limited('2026-06'))).rejects.toMatchObject({ code: 'SERIES_END_EARLY' });
+    expect(JSON.stringify(rows)).toBe(before);
+    expect(audit).toEqual([]);
+  });
+
+  it('saving a month without touching the period or the end is not a change of the series', async () => {
+    Object.assign(rows[0], limited('2027-06-30'), { periodicity: EventPeriodicity.MONTHLY });
+    await change('2026-03', { ...limited('2027-06'), amount: 45, updateScope: EventUpdateMode.SINGLE });
+    await change('2026-12', { ...limited('2027-06'), title: 'New name' });
+
+    expect([month('2026-03').amount, month('2026-04').amount, month('2027-06').title, month('2027-07')]).toEqual([45, 50, 'New name', undefined]);
+    expect(rows[0].limitDate).toBe('2027-06-30');
+    expect(audit).toEqual([]);
+  });
+});

@@ -11,6 +11,7 @@ export default function RecurrenceSelector({
   isOpen,
   onToggle,
   disabled = false,
+  unavailable = [],
   marginBottom = '0'
 }) {
   const { t } = useTranslation();
@@ -50,7 +51,7 @@ export default function RecurrenceSelector({
     { id: EventRecurrence.RECURRING, label: t('recurrence.recurring'), icon: Repeat },
     { id: EventRecurrence.ONCE, label: t('recurrence.once'), icon: Zap },
     { id: EventRecurrence.LIMITED, label: t('recurrence.limited'), icon: Calendar }
-  ];
+  ].filter((opt) => opt.id === value || !unavailable.includes(opt.id));
 
   const currentOption = options.find((opt) => opt.id === value) || options[0];
   const CurrentIcon = currentOption.icon;

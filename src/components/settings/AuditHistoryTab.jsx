@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff } from 'lucide-react';
+import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
-import { AuditAction, TimelineColor } from '../../enums/index.js';
+import { AuditAction, EventPeriodicity, TimelineColor } from '../../enums/index.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import * as api from '../../services/api.js';
 
@@ -11,16 +11,27 @@ const ACTION_STYLE = {
   [AuditAction.DELETE_EVENT]: { icon: Trash2, color: TimelineColor.DANGER },
   [AuditAction.DELETE_SERIES]: { icon: Trash2, color: TimelineColor.DANGER },
   [AuditAction.END_SERIES]: { icon: CalendarOff, color: TimelineColor.WARNING },
+  [AuditAction.CHANGE_SERIES]: { icon: CalendarSync, color: TimelineColor.PRIMARY },
   [AuditAction.REACTIVATE]: { icon: RotateCcw, color: TimelineColor.SUCCESS },
   [AuditAction.REVERT_TO_PENDING]: { icon: Undo2, color: TimelineColor.WARNING },
   [AuditAction.CANCEL]: { icon: Ban, color: TimelineColor.SLATE },
   [AuditAction.CORRECT]: { icon: Wrench, color: TimelineColor.PRIMARY }
 };
 
+const PERIODICITY_LABEL = {
+  [EventPeriodicity.MONTHLY]: 'periodicity.monthly',
+  [EventPeriodicity.BIWEEKLY]: 'periodicity.biweekly',
+  [EventPeriodicity.BIMONTHLY]: 'periodicity.bimonthly',
+  [EventPeriodicity.SEMIANNUAL]: 'periodicity.biannual',
+  [EventPeriodicity.ANNUAL]: 'periodicity.annual'
+};
+
 // Fields shown with their old and new values; the others (ids, internal codes) only say that they changed
 const VALUE_FIELDS = {
   amount: (value) => formatCurrency(Math.abs(Number(value || 0))),
   date: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),
+  seriesEnd: (value) => (value ? format(parseISO(`${value}-01`), 'MM/yyyy') : ''),
+  periodicity: (value, t) => t(PERIODICITY_LABEL[value] || PERIODICITY_LABEL[EventPeriodicity.MONTHLY]),
   title: String,
   description: String
 };
@@ -107,8 +118,8 @@ export default function AuditHistoryTab({ timeboardId }) {
                       {VALUE_FIELDS[change.field]
                         ? t('auditLog.fieldChange', {
                           field: t(`auditLog.fields.${change.field}`),
-                          from: VALUE_FIELDS[change.field](change.from) || t('auditLog.emptyValue'),
-                          to: VALUE_FIELDS[change.field](change.to) || t('auditLog.emptyValue')
+                          from: VALUE_FIELDS[change.field](change.from, t) || t('auditLog.emptyValue'),
+                          to: VALUE_FIELDS[change.field](change.to, t) || t('auditLog.emptyValue')
                         })
                         : t('auditLog.fieldChanged', { field: t(`auditLog.fields.${change.field}`) })}
                     </span>

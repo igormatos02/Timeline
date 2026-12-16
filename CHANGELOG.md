@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.15.0](https://github.com/igormatos02/Timeline/compare/v0.14.0...v0.15.0) (2026-12-16)
+
+
+### Features
+
+* correct in place, end series and recorded deletions with a reason ([cf6b921](https://github.com/igormatos02/Timeline/commit/cf6b921ea41ba80c07b40b044a3d0d51df4d5141))
+
 ## [0.14.0](https://github.com/igormatos02/Timeline/compare/v0.13.1...v0.14.0) (2026-12-16)
 
 

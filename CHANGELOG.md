@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.19.0](https://github.com/igormatos02/Timeline/compare/v0.18.0...v0.19.0) (2026-12-16)
+
+
+### Features
+
+* balances up to today read from the ledger, behind a switch ([c754778](https://github.com/igormatos02/Timeline/commit/c7547782e225e035c5e93960c505ea46b406ba00))
+
 ## [0.18.0](https://github.com/igormatos02/Timeline/compare/v0.17.0...v0.18.0) (2026-12-16)
 
 

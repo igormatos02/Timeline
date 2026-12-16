@@ -22,8 +22,8 @@ cronRouter.get('/reminders', async (req, res) => {
     const reminders = await pushNotificationService.sendTodayReminders();
     const overdue = await condoNotificationService.runMonthlyOverdue();
     const outbox = overdue.skipped ? await condoNotificationService.processOutbox() : null;
-    // Last, and on its own: movements still to be written in the ledger
-    const ledger = await ledgerService.catchUp().catch((err) => ({ error: err.message }));
+    // Last, and on its own: the automatic movements of today and what is still to be written in the ledger
+    const ledger = await ledgerService.markAutomatic().then(() => ledgerService.catchUp()).catch((err) => ({ error: err.message }));
     res.json({ ...reminders, overdue, outbox, ledger });
   } catch (err) {
     res.status(500).json({ error: err.message });

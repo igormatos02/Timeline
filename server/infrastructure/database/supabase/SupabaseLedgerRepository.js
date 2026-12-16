@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient.js';
 // Table or function that does not exist (migration 0022 not applied, or rolled back)
 const MISSING = new Set(['PGRST202', 'PGRST205', '42P01', '42883']);
 const RETRY_MS = 5 * 60 * 1000;
+const PAGE = 1000; // the API answers at most this many rows
 
 /**
  * Infrastructure Adapter: SupabaseLedgerRepository
@@ -30,6 +31,30 @@ export class SupabaseLedgerRepository {
     const { data, error } = await supabase.rpc('ledger_apply', { p_event_id: String(eventId), p_version: version, p_entries: entries });
     if (error) throw new Error(`Supabase ledger_apply: ${error.message}`);
     return Boolean(data);
+  }
+
+  async _all(query) {
+    const rows = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await query().range(from, from + PAGE - 1);
+      if (error) throw Object.assign(new Error(`Supabase ledger: ${error.message}`), { code: error.code });
+      rows.push(...data);
+      if (data.length < PAGE) return rows;
+    }
+  }
+
+  /** Every entry of a timeboard: [{ event_id, occurrence_date, kind, amount }]. */
+  async entriesOfBoard(timeboardId) {
+    return this._all(() => supabase.from('ledger_entries').select('event_id, occurrence_date, kind, amount')
+      .eq('timeboard_id', String(timeboardId)).order('event_id').order('occurrence_date'));
+  }
+
+  /** Ids of the series with automatic movements; none while the ledger is not installed. */
+  async automaticSeries() {
+    await this.pending(1);
+    if (Date.now() < this._missingUntil) return [];
+    const rows = await this._all(() => supabase.from('financial_events').select('id, event_id').eq('automatic', true).order('id'));
+    return [...new Set(rows.map((row) => String(row.event_id)))];
   }
 
   /** Puts a series on the list, at the end. */

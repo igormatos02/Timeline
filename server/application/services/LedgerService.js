@@ -83,6 +83,11 @@ export class LedgerService {
       const timelines = await timelineRepository.findByTimeboardId(timeboardId);
       timelineTypes.set(timeboardId, new Map((timelines || []).map((tl) => [String(tl.id), tl.type])));
     }
+    return this.entriesOf(rows, statuses, timelineTypes.get(timeboardId));
+  }
+
+  /** Entries of one series (or one-time movement) from its stored rows and statuses, without reading anything. */
+  entriesOf(rows, statuses, timelineTypes) {
     // Up to the last month with a status: some are paid in advance
     const lastMonth = statuses.map((row) => `${row.year}-${String(row.month).padStart(2, '0')}-28`).sort().pop() || '';
     const today = format(new Date(), 'yyyy-MM-dd');
@@ -90,7 +95,14 @@ export class LedgerService {
     const occurrences = financialEventService.projectWithStatuses(
       rows, financialEventStatusRepository.toFullStatusMap(statuses), new Map(), { endDate: until, recurringEndDate: until }
     );
-    return ledgerEntriesFor(occurrences, timelineTypes.get(timeboardId));
+    return ledgerEntriesFor(occurrences, timelineTypes);
+  }
+
+  /** Daily: an automatic movement is done when its day comes, without any change that would put it on the list. */
+  async markAutomatic() {
+    const seriesIds = await ledgerRepository.automaticSeries();
+    for (const id of seriesIds) await ledgerRepository.mark(id);
+    return seriesIds.length;
   }
 }
 

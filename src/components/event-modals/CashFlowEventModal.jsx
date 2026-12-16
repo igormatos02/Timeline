@@ -39,6 +39,7 @@ import RecurrenceSelector from '../ui/RecurrenceSelector.jsx';
 import PeriodicitySelector from '../ui/PeriodicitySelector.jsx';
 import MonthPickerPopover from '../ui/MonthPickerPopover.jsx';
 import CategorySelector from '../ui/CategorySelector.jsx';
+import ReasonField from '../ui/ReasonField.jsx';
 import DueDatePicker, { clampDueDate } from '../ui/DueDatePicker.jsx';
 import AccountSpaceSelector from '../ui/AccountSpaceSelector.jsx';
 import OptionBoxGroup from '../ui/OptionBoxGroup.jsx';
@@ -169,6 +170,7 @@ export default function CashFlowEventModal({
   const [endMonthPickerYear, setEndMonthPickerYear] = useState(new Date().getFullYear());
   const [updateScope, setUpdateScope] = useState(EventUpdateMode.SINGLE);
   const [breakdownItems, setBreakdownItems] = useState([]);
+  const [correctionReason, setCorrectionReason] = useState('');
 
   const [formData, setFormData] = useState({
     title: '',
@@ -321,6 +323,7 @@ export default function CashFlowEventModal({
       setBreakdownItems([]);
     }
     setIsBreakdownOpen(false);
+    setCorrectionReason('');
     setUpdateScope(canChangeFollowing(initialData?.date, today) ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE);
   }, [initialData, defaultDate, isOpen, isEditing, eventType, isCondoflow, baseFeeAmount]);
 
@@ -335,6 +338,7 @@ export default function CashFlowEventModal({
   const handleSubmit = (e) => {
     if (e) e.preventDefault();
     if (!formData.title.trim()) return;
+    if (initialData?.correctionOf && !correctionReason.trim()) return;
 
     const baseYearStr = format(parseISO(formData.date), 'yyyy');
     const baseMonthStr = format(parseISO(formData.date), 'MM');
@@ -384,8 +388,9 @@ export default function CashFlowEventModal({
       // Deposits: new money from outside or money coming from the wallet
       ...(config.showIsExternal ? { isExternal: Boolean(formData.isExternal), is_external: Boolean(formData.isExternal) } : {}),
       updateScope: isEditing ? updateScope : undefined,
-      // "Correct" an effective movement: the original occurrence is cancelled once this one is saved
-      correctionOf: initialData?.correctionOf || undefined
+      // "Correct" a movement already done: changed in place, with the reason
+      correctionOf: initialData?.correctionOf || undefined,
+      correctionReason: initialData?.correctionOf ? correctionReason.trim() : undefined
     };
 
     if (isAccountMode) {
@@ -546,6 +551,7 @@ export default function CashFlowEventModal({
         </>
       }
     >
+      {initialData?.correctionOf && <ReasonField value={correctionReason} onChange={setCorrectionReason} />}
       <div onKeyDown={handleKeyDown} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {/* 🌟 TYPE SELECTOR (PRIMEIRA ESCOLHA NO CORPO - FLUID SLIDING SEGMENTED CONTROL) */}
         {allowTypeSwitch && (
@@ -897,7 +903,7 @@ export default function CashFlowEventModal({
             {/* Recurrence */}
             <div>
               <RecurrenceSelector
-                disabled={isAccountMode && accountOperation === AccountOperation.WITHDRAW}
+                disabled={Boolean(initialData?.correctionOf) || (isAccountMode && accountOperation === AccountOperation.WITHDRAW)}
                 value={formData.recurrence}
                 onChange={(recId) => {
                   setFormData((prev) => {

@@ -96,8 +96,8 @@ export function useEventCrudActions({
     setIsEventModalOpen(true);
   }, [handleOpenWithdrawalModal]);
 
-  // "Correct" an effective movement: opens the matching form pre-filled with its data (as a new one-time
-  // movement); the original occurrence is cancelled only when the correction is saved (see handleSaveEvent)
+  // "Correct" an effective movement: opens the matching form pre-filled with its data ; the
+  // movement itself is changed when the form is saved (see handleSaveEvent)
   const handleCorrectEvent = useCallback((eventObj) => {
     if (!eventObj) return;
     focusedMonthRef.current = eventObj.date ? eventObj.date.substring(0, 7) : null;
@@ -141,11 +141,9 @@ export function useEventCrudActions({
 
   // editTarget: the event being edited (the event modal's one by default; the account outflow modal passes its own)
   const handleSaveEvent = (rawEventData, editTarget = editingEvent) => {
-    // "Correct": the new movement keeps the original's effective status and the original occurrence is cancelled
-    const { correctionOf, ...correctedData } = rawEventData || {};
-    const eventData = sanitizeFutureEventStatus(correctionOf
-      ? { ...correctedData, status: correctionOf.status || correctedData.status, isCompleted: Boolean(correctionOf.status) || correctedData.isCompleted }
-      : correctedData);
+    // "Correct": the movement already done is changed in place, with the reason (recorded in the audit log)
+    const { correctionOf, correctionReason, ...formData } = rawEventData || {};
+    const eventData = sanitizeFutureEventStatus(formData);
     const savedScrollPos = scrollYBeforeModalRef.current || window.scrollY;
 
     // 1. Determinar se o evento pertence a um contrato específico (empréstimo) ou é dinâmico do Timeboard
@@ -158,7 +156,11 @@ export function useEventCrudActions({
 
     const saveAsync = async () => {
       try {
-        if (editTarget && editTarget.id) {
+        if (correctionOf?.id) {
+          await api.correctEvent(correctionOf.id, { date: correctionOf.date, reason: correctionReason, updates: formData });
+          showToast(t('toast.eventCorrectedSuccess'), 'success');
+          await refreshTimelines();
+        } else if (editTarget && editTarget.id) {
           const updated = {
             ...editTarget,
             ...eventData,
@@ -204,10 +206,7 @@ export function useEventCrudActions({
             setRawEvents((prev) => prev.filter((ev) => String(ev.id) !== String(newEvent.id)));
             throw err;
           }
-          if (correctionOf?.id) {
-            await api.setEventStatus(correctionOf.id, { date: correctionOf.date, status: EventStatus.CANCELLED, timeboardId: activeTimeboardId, reason: StatusChangeReason.CORRECTION });
-          }
-          showToast(t(correctionOf ? 'toast.eventCorrectedSuccess' : 'toast.eventCreatedSuccess'), 'success');
+          showToast(t('toast.eventCreatedSuccess'), 'success');
           await refreshTimelines();
         }
 
@@ -346,6 +345,20 @@ export function useEventCrudActions({
     setTimelines((prev) => prev.map((tl) => (tl.events ? { ...tl, events: tl.events.map(applyPatch) } : tl)));
   }, []);
 
+  // A cancelled movement is pending again (recorded in the audit log)
+  const handleReactivateEvent = useCallback(async (eventObj) => {
+    if (!eventObj?.id) return;
+    try {
+      await api.setEventStatus(eventObj.id, {
+        date: eventObj.date, status: EventStatus.PENDING, timeboardId: activeTimeboardId, reason: StatusChangeReason.REACTIVATE
+      });
+      showToast(t('toast.eventReactivated'), 'success');
+      await refreshTimelines();
+    } catch (err) {
+      showToast(err?.message || t('toast.eventSaveError'), 'error');
+    }
+  }, [activeTimeboardId, refreshTimelines, showToast, t]);
+
   const handleRequestDeleteEvent = useCallback((eventOrId) => {
     scrollYBeforeModalRef.current = window.scrollY;
     if (!eventOrId) return;
@@ -362,7 +375,7 @@ export function useEventCrudActions({
     }
   }, [activeTimeline]);
 
-  const handleConfirmDeleteEvent = (eventId, deleteScope = EventDeletionMode.EVERYTHING) => {
+  const handleConfirmDeleteEvent = (eventId, deleteScope = EventDeletionMode.EVERYTHING, { reason = '' } = {}) => {
     let targetEvent = deletingEvent && (deletingEvent.id === eventId || String(deletingEvent.id) === String(eventId)) ? deletingEvent : null;
     if (!targetEvent) {
       timelines.forEach((tl) => {
@@ -400,7 +413,8 @@ export function useEventCrudActions({
             deletionMode: mode,
             deleteScope: mode,
             eventId: seriesId,
-            date: targetEvent.date
+            date: targetEvent.date,
+            reason
           });
         } catch (err) {
           if (previousEvents) setRawEvents(previousEvents);
@@ -450,6 +464,7 @@ export function useEventCrudActions({
     handleConfirmDeleteEvent,
     handleCorrectEvent,
     handleDuplicateEvent,
+    handleReactivateEvent,
     handleOpenCreateEvent,
     handleOpenEditEvent,
     handlePatchEventLocal,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventDeletionMode, EventRecurrence, EventStatus, EventUpdateMode } from '../enums/index.js';
+import { EventDeletionMode, EventRecurrence, EventStatus, EventType, EventUpdateMode } from '../enums/index.js';
 import { changesOccurrence, deletionModesFor, occurrenceFields, reachesOccurrence, seriesUpdateScope, seriesWideFields } from './seriesEdits.js';
 
 const today = '2026-12-16';
@@ -50,11 +50,18 @@ describe('reachesOccurrence', () => {
 });
 
 describe('deletionModesFor', () => {
-  it('a month changed on its own is deleted alone by default, never with the whole series', () => {
-    const changed = { recurrence: EventRecurrence.ONCE, isOverridden: true, eventId: 's1' };
+  const { ONLY_THIS, FROM_NOW_ON, EVERYTHING } = EventDeletionMode;
 
-    expect(deletionModesFor(changed)[0]).toBe(EventDeletionMode.ONLY_THIS);
-    expect(deletionModesFor({ recurrence: EventRecurrence.RECURRING })[0]).toBe(EventDeletionMode.ONLY_THIS);
-    expect(deletionModesFor({ recurrence: EventRecurrence.ONCE })).toEqual([EventDeletionMode.EVERYTHING]);
+  it('a month of recorded money is never deleted alone, nor as if it were a one-time movement', () => {
+    const fee = { eventType: EventType.INCOME, recurrence: EventRecurrence.RECURRING };
+    const changedAlone = { ...fee, recurrence: EventRecurrence.ONCE, isOverridden: true };
+
+    expect(deletionModesFor(fee)).toEqual([FROM_NOW_ON, EVERYTHING]);
+    expect(deletionModesFor(changedAlone)).toEqual([FROM_NOW_ON, EVERYTHING]);
+    expect(deletionModesFor({ ...fee, recurrence: EventRecurrence.ONCE })).toEqual([EVERYTHING]);
+  });
+
+  it('a reminder can still lose only one month', () => {
+    expect(deletionModesFor({ eventType: EventType.REMINDER, category: null, recurrence: EventRecurrence.RECURRING })[0]).toBe(ONLY_THIS);
   });
 });

@@ -1,12 +1,13 @@
 import { auditLogRepository } from '../../infrastructure/database/supabase/SupabaseAuditLogRepository.js';
+import { createT } from '../../../shared/i18n/index.js';
 import { userRepository } from '../../infrastructure/database/supabase/SupabaseUserRepository.js';
 
 /**
  * Records the actions that change money already recorded (see shared/enums/AuditAction.js).
- * Recording never blocks the action itself: a failure (e.g. migration 0010 not run yet) is only logged.
+ * `required`: the entry is written before the action and a failure stops it (nothing changes without a trace).
  */
 export class AuditService {
-  async record({ actor = null, timeboardId, action, event = null, occurrenceDate = null, details = null, snapshot = null }) {
+  async record({ actor = null, timeboardId, action, event = null, occurrenceDate = null, details = null, snapshot = null, required = false }) {
     try {
       let userName = actor?.name || null;
       if (!userName && actor?.userId) {
@@ -29,7 +30,12 @@ export class AuditService {
       });
     } catch (err) {
       console.warn('Audit log not recorded:', err.message);
+      if (required) throw Object.assign(new Error(createT('en')('backend.validation.auditRequired')), { code: 'AUDIT_FAILED', status: 503 });
     }
+  }
+
+  async lastFor(entityId, occurrenceDate) {
+    return auditLogRepository.findLast(entityId, occurrenceDate);
   }
 
   async list(timeboardId) {

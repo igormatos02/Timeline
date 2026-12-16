@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Trash2, Undo2, Ban, Wrench, History, Loader2 } from 'lucide-react';
+import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { AuditAction, TimelineColor } from '../../enums/index.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
@@ -10,9 +10,19 @@ import * as api from '../../services/api.js';
 const ACTION_STYLE = {
   [AuditAction.DELETE_EVENT]: { icon: Trash2, color: TimelineColor.DANGER },
   [AuditAction.DELETE_SERIES]: { icon: Trash2, color: TimelineColor.DANGER },
+  [AuditAction.END_SERIES]: { icon: CalendarOff, color: TimelineColor.WARNING },
+  [AuditAction.REACTIVATE]: { icon: RotateCcw, color: TimelineColor.SUCCESS },
   [AuditAction.REVERT_TO_PENDING]: { icon: Undo2, color: TimelineColor.WARNING },
   [AuditAction.CANCEL]: { icon: Ban, color: TimelineColor.SLATE },
   [AuditAction.CORRECT]: { icon: Wrench, color: TimelineColor.PRIMARY }
+};
+
+// Fields shown with their old and new values; the others (ids, internal codes) only say that they changed
+const VALUE_FIELDS = {
+  amount: (value) => formatCurrency(Math.abs(Number(value || 0))),
+  date: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),
+  title: String,
+  description: String
 };
 
 /**
@@ -92,7 +102,26 @@ export default function AuditHistoryTab({ timeboardId }) {
                       {t('auditLog.statusChange', { from: t(`status.${entry.details.previousStatus}`), to: t(`status.${entry.details.newStatus}`) })}
                     </span>
                   )}
-                  {entry.details?.touchesEffective && (
+                  {(entry.details?.changes || []).map((change) => (
+                    <span key={change.field} style={{ fontSize: '0.74rem', color: 'var(--text-main)' }}>
+                      {VALUE_FIELDS[change.field]
+                        ? t('auditLog.fieldChange', {
+                          field: t(`auditLog.fields.${change.field}`),
+                          from: VALUE_FIELDS[change.field](change.from) || t('auditLog.emptyValue'),
+                          to: VALUE_FIELDS[change.field](change.to) || t('auditLog.emptyValue')
+                        })
+                        : t('auditLog.fieldChanged', { field: t(`auditLog.fields.${change.field}`) })}
+                    </span>
+                  ))}
+                  {entry.details?.reason && (
+                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{t('auditLog.reason', { reason: entry.details.reason })}</span>
+                  )}
+                  {entry.details?.doneCount > 0 && (
+                    <span style={{ fontSize: '0.72rem', color: TimelineColor.WARNING, fontWeight: '700' }}>
+                      {t('auditLog.doneRemoved', { count: entry.details.doneCount, amount: formatCurrency(entry.details.doneTotal) })}
+                    </span>
+                  )}
+                  {entry.details?.touchesEffective && entry.details.doneCount === undefined && (
                     <span style={{ fontSize: '0.72rem', color: TimelineColor.WARNING, fontWeight: '700' }}>{t('auditLog.hadEffective')}</span>
                   )}
                 </div>

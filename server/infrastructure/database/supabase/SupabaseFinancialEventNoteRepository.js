@@ -41,6 +41,15 @@ export class SupabaseFinancialEventNoteRepository {
     return map;
   }
 
+  /** Every row of these events. Unlike getAll, a failure is thrown: an empty answer would hide months already done. */
+  async getForEvents(eventIds) {
+    const ids = [...new Set((eventIds || []).filter(Boolean).map(String))];
+    if (ids.length === 0) return [];
+    const { data, error } = await supabase.from(this.tableName).select('*').in('event_id', ids);
+    if (error) throw new Error(`Supabase getForEvents [${this.tableName}]: ${error.message}`);
+    return data || [];
+  }
+
   async create(row) {
     const { data, error } = await supabase
       .from(this.tableName)

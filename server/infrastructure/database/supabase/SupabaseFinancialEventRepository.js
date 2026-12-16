@@ -1051,6 +1051,15 @@ export class SupabaseFinancialEventRepository extends IRepository {
     return this.getById(data[0].id);
   }
 
+  /** Every stored row of a series (or of a one-time event). A failure is thrown, never answered as an empty series. */
+  async getSeriesRows(seriesId) {
+    const id = String(seriesId || '');
+    const query = supabase.from(this.tableName).select('*');
+    const { data, error } = await (UUID_PATTERN.test(id) ? query.or(`event_id.eq.${id},id.eq.${id}`) : query.eq('event_id', id));
+    if (error) throw new Error(`Supabase getSeriesRows [${this.tableName}]: ${error.message}`);
+    return (data || []).map((row) => this._toEntity(row));
+  }
+
   async deleteByEventId(eventId) {
     if (!eventId) return true;
     const ids = Array.isArray(eventId) ? eventId.filter(Boolean).map(String) : [String(eventId)];

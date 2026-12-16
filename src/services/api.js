@@ -844,6 +844,26 @@ export async function deleteEventNote(noteId) {
   return true;
 }
 
+const eventError = async (res) => {
+  const body = await res.json().catch(() => ({}));
+  return Object.assign(new Error(body.error || res.statusText), { code: body.code });
+};
+
+/** Corrects a movement already done, in place: { date, reason, updates }. */
+export async function correctEvent(id, payload) {
+  const res = await apiFetch(`${API_BASE}/events/${id}/correct`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(payload) });
+  if (!res.ok) throw await eventError(res);
+  return res.json();
+}
+
+/** Months already done that a deletion would take away: { doneCount, doneTotal, receiptCount }. */
+export async function fetchDeletionImpact(id, { date, deletionMode }) {
+  const query = new URLSearchParams({ date: date || '', deletionMode });
+  const res = await apiFetch(`${API_BASE}/events/${id}/deletion-impact?${query}`, { headers: getHeaders() });
+  if (!res.ok) throw await eventError(res);
+  return res.json();
+}
+
 export async function deleteEvent(id, options = {}) {
   const res = await apiFetch(`${API_BASE}/events/${id}`, {
     method: 'DELETE',

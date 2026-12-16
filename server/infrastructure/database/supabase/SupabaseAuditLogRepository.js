@@ -39,6 +39,19 @@ export class SupabaseAuditLogRepository {
     if (error) throw new Error(`Supabase create [${TABLE}]: ${error.message}`);
   }
 
+  /** Last entry of one occurrence of an event (null when there is none). */
+  async findLast(entityId, occurrenceDate) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select('*')
+      .eq('entity_id', String(entityId))
+      .eq('occurrence_date', occurrenceDate)
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (error) throw new Error(`Supabase findLast [${TABLE}]: ${error.message}`);
+    return data?.[0] ? toEntry(data[0]) : null;
+  }
+
   async listByTimeboard(timeboardId, { limit = 200 } = {}) {
     const { data, error } = await supabase
       .from(TABLE)

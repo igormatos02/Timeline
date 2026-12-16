@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EventDeletionMode, EventPeriodicity, EventRecurrence, EventStatus, EventType, EventUpdateMode, PersonRole } from '../../../shared/enums/index.js';
+import { AuditAction, EventDeletionMode, EventPeriodicity, EventRecurrence, EventStatus, EventType, EventUpdateMode, PersonRole, StatusChangeReason } from '../../../shared/enums/index.js';
 
 // Nothing may reach the database: any call that is not replaced below fails the test
 vi.mock('../../infrastructure/database/supabase/supabaseClient.js', () => ({
@@ -12,15 +12,21 @@ const { followupRepository } = await import('../../infrastructure/database/supab
 const { todoRepository } = await import('../../infrastructure/database/supabase/SupabaseTodoRepository.js');
 const { diaryRepository } = await import('../../infrastructure/database/supabase/SupabaseDiaryRepository.js');
 const { financialEventNoteRepository } = await import('../../infrastructure/database/supabase/SupabaseFinancialEventNoteRepository.js');
-const { auditService } = await import('./AuditService.js');
+const { auditLogRepository } = await import('../../infrastructure/database/supabase/SupabaseAuditLogRepository.js');
+const { receiptCodeRepository } = await import('../../infrastructure/database/supabase/SupabaseReceiptCodeRepository.js');
+const { recordedMovementService } = await import('./RecordedMovementService.js');
 const { FinancialEventService } = await import('./FinancialEventService.js');
 const { projectEvents } = await import('../../domain/services/ProjectionEngine.js');
 
 const service = new FinancialEventService();
 let rows;
 let statuses;
+let audit;
 
 const month = (key) => projectEvents(rows, { endDate: '2027-12-31', today: '2026-12-16' }).find((ev) => ev.date.startsWith(key));
+const pay = (year, m, extra = {}) => statuses.push({ year, month: m, event_id: 's1', status: EventStatus.RECEIVED, ...extra });
+const admin = { role: PersonRole.ADMIN };
+const editor = { role: PersonRole.CONTRIBUTOR };
 // The app sends the whole card with the changed fields
 const save = (key, changes) => service.updateEvent(month(key).id, { ...month(key), ...changes });
 
@@ -31,7 +37,8 @@ beforeEach(() => {
     category: 'fees', isExternal: false, eventType: EventType.INCOME, recurrence: EventRecurrence.RECURRING, isRecurring: true,
     status: EventStatus.PENDING, version: 0
   }];
-  statuses = new Map();
+  statuses = [];
+  audit = [];
   let nextId = 1;
   [followupRepository, todoRepository, diaryRepository].forEach((repo) => vi.spyOn(repo, 'getById').mockResolvedValue(null));
   vi.spyOn(eventRepository, 'getAll').mockImplementation(async () => rows.map((row) => ({ ...row })));
@@ -48,13 +55,27 @@ beforeEach(() => {
     return rows.find((row) => row.id === id);
   });
   vi.spyOn(eventRepository, 'delete').mockImplementation(async (id) => { rows = rows.filter((row) => row.id !== id); });
-  vi.spyOn(financialEventStatusRepository, 'getStatusMap').mockImplementation(async () => statuses);
-  vi.spyOn(financialEventStatusRepository, 'getAll').mockResolvedValue([]);
-  vi.spyOn(financialEventStatusRepository, 'deleteStatus').mockResolvedValue(null);
-  vi.spyOn(financialEventStatusRepository, 'upsertStatus').mockResolvedValue(null);
+  vi.spyOn(eventRepository, 'getSeriesRows').mockImplementation(async (id) => rows.filter((row) => row.eventId === id || row.id === id).map((row) => ({ ...row })));
+  vi.spyOn(eventRepository, 'deleteByEventId').mockImplementation(async (ids) => { rows = rows.filter((row) => !ids.includes(row.eventId) && !ids.includes(row.id)); });
+  const isMonth = (row, year, rowMonth) => row.year === Number(year) && row.month === Number(rowMonth);
+  vi.spyOn(financialEventStatusRepository, 'getStatusMap').mockImplementation(async () => new Map(statuses.map((s) => [`${s.year}_${s.month}_${s.event_id}`, s.status])));
+  vi.spyOn(financialEventStatusRepository, 'getForEvents').mockImplementation(async (ids) => statuses.filter((s) => ids.includes(s.event_id)));
+  vi.spyOn(financialEventStatusRepository, 'getAll').mockImplementation(async (f) => statuses.filter((s) => isMonth(s, f.year, f.month) && s.event_id === f.eventId));
+  vi.spyOn(financialEventStatusRepository, 'deleteStatus').mockImplementation(async (year, m, ids) => { statuses = statuses.filter((s) => !(isMonth(s, year, m) && [ids].flat().includes(s.event_id))); });
+  vi.spyOn(financialEventStatusRepository, 'upsertStatus').mockImplementation(async (year, m, id, status, o = {}) => {
+    const old = statuses.find((s) => isMonth(s, year, m) && s.event_id === id) || {};
+    statuses = statuses.filter((s) => s !== old);
+    statuses.push({ ...old, year, month: m, event_id: id, status, receipt_date: o.receiptDate || old.receipt_date, cont_year: o.contYear ?? old.cont_year });
+  });
   vi.spyOn(financialEventStatusRepository, 'deleteStatusFromMonthOnward').mockResolvedValue(true);
+  vi.spyOn(financialEventStatusRepository, 'deleteAllStatusForEvent').mockResolvedValue(true);
+  vi.spyOn(financialEventNoteRepository, 'getForEvents').mockResolvedValue([]);
+  vi.spyOn(financialEventNoteRepository, 'moveMonth').mockResolvedValue(null);
+  vi.spyOn(eventRepository, 'getAllWithStatuses').mockImplementation(async () => rows.map((row) => ({ ...row })));
+  vi.spyOn(receiptCodeRepository, 'voidActive').mockResolvedValue(null);
   vi.spyOn(financialEventNoteRepository, 'deleteAllForEvent').mockResolvedValue(true);
-  vi.spyOn(auditService, 'record').mockResolvedValue(null);
+  vi.spyOn(auditLogRepository, 'create').mockImplementation(async (entry) => { audit.push(entry); });
+  vi.spyOn(auditLogRepository, 'findLast').mockImplementation(async (id, date) => [...audit].reverse().find((e) => e.entityId === id && e.occurrenceDate === date) || null);
 });
 
 afterEach(() => {
@@ -82,7 +103,7 @@ describe('updateEvent on a recurring series', () => {
   });
 
   it('never changes a later month already paid', async () => {
-    statuses.set('2027_2_s1', EventStatus.RECEIVED);
+    pay(2027, 2);
     await save('2026-12', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
 
     expect([month('2027-01').amount, month('2027-02').amount, month('2027-03').amount]).toEqual([60, 50, 60]);
@@ -106,7 +127,7 @@ describe('updateEvent on a recurring series', () => {
   it('a paid month is locked, but can still be renamed after a raise', async () => {
     await save('2026-06', { amount: 55 });
     await save('2026-12', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
-    statuses.set('2027_1_s1', EventStatus.RECEIVED);
+    pay(2027, 1);
 
     await expect(save('2027-01', { status: EventStatus.RECEIVED, amount: 70 })).rejects.toThrow();
     await save('2027-01', { status: EventStatus.RECEIVED, title: 'Quota', name: 'Quota' });
@@ -114,62 +135,164 @@ describe('updateEvent on a recurring series', () => {
   });
 });
 
+const remove = (key, deletionMode, options = {}) => {
+  const card = month(key);
+  return service.deleteEvent(card.id, { deletionMode, eventId: card.eventId, date: card.date, actor: editor, ...options });
+};
+const shown = (from, to) => projectEvents(rows, { endDate: '2027-12-31', today: '2026-12-16' })
+  .filter((ev) => ev.date.substring(0, 7) >= from && ev.date.substring(0, 7) <= to)
+  .map((ev) => `${ev.date.substring(0, 7)}=${ev.amount}`);
+const { ONLY_THIS, FROM_NOW_ON, EVERYTHING } = EventDeletionMode;
+
 describe('deleteEvent on a recurring series', () => {
-  const remove = (key, deletionMode, options = {}) => {
-    const card = month(key);
-    return service.deleteEvent(card.id, { deletionMode, deleteScope: deletionMode, eventId: card.eventId, date: card.date, ...options });
-  };
-  const shown = (from, to) => projectEvents(rows, { endDate: '2027-12-31', today: '2026-12-16' })
-    .filter((ev) => ev.date.substring(0, 7) >= from && ev.date.substring(0, 7) <= to)
-    .map((ev) => `${ev.date.substring(0, 7)}=${ev.amount}`);
-
-  it('deletes only the chosen month: past, first, current or future', async () => {
+  it('never deletes one month of recorded money: it is cancelled instead', async () => {
     const before = shown('2026-01', '2027-12');
-    for (const key of ['2026-03', '2026-01', '2026-12', '2027-05']) await remove(key, EventDeletionMode.ONLY_THIS);
 
-    expect(shown('2026-01', '2027-12')).toEqual(before.filter((m) => !/^(2026-03|2026-01|2026-12|2027-05)=/.test(m)));
+    await expect(remove('2026-03', ONLY_THIS, { actor: admin })).rejects.toMatchObject({ code: 'SERIES_MONTH' });
+    expect(shown('2026-01', '2027-12')).toEqual(before);
   });
 
-  it('deletes only the month where a raise starts, and the raise goes on', async () => {
-    await save('2026-12', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
-    await remove('2026-12', EventDeletionMode.ONLY_THIS);
-
-    expect(shown('2026-11', '2027-02')).toEqual(['2026-11=50', '2027-01=60', '2027-02=60']);
-  });
-
-  it('deletes only a month that had been changed on its own', async () => {
-    await save('2026-03', { amount: 45 });
-    await remove('2026-03', EventDeletionMode.ONLY_THIS);
-
-    expect(shown('2026-02', '2026-04')).toEqual(['2026-02=50', '2026-04=50']);
-  });
-
-  it('deletes a month and the following ones, even after a later raise, and keeps the months before', async () => {
+  it('ends the series from a month on, even after a later raise, and keeps the months before', async () => {
     await save('2027-03', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
-    await remove('2026-12', EventDeletionMode.FROM_NOW_ON);
+    pay(2026, 10);
+    await remove('2026-12', FROM_NOW_ON);
 
     expect(shown('2026-10', '2027-12')).toEqual(['2026-10=50', '2026-11=50']);
+    expect(audit.at(-1)).toMatchObject({ action: AuditAction.END_SERIES, details: { doneCount: 0 } });
   });
 
-  it('deletes from a month that had been moved to a later day', async () => {
+  it('ends the series from a month that had been moved to a later day', async () => {
     await save('2026-12', { date: '2026-12-20' });
-    await remove('2026-12', EventDeletionMode.FROM_NOW_ON);
+    await remove('2026-12', FROM_NOW_ON);
 
     expect(shown('2026-11', '2027-03')).toEqual(['2026-11=50']);
   });
 
-  it('keeps the other occurrence of the same month in a series of every two weeks', async () => {
-    rows = rows.map((row) => ({ ...row, periodicity: EventPeriodicity.BIWEEKLY }));
-    await remove('2026-01', EventDeletionMode.ONLY_THIS);
+  it('deletes a whole series without paid months, with a record', async () => {
+    await remove('2026-12', EVERYTHING);
 
-    expect(month('2026-01')?.date).toBe('2026-01-22');
+    expect(rows).toEqual([]);
+    expect(audit).toHaveLength(1);
   });
 
-  it('deleting a paid month needs an admin', async () => {
-    statuses.set('2026_3_s1', EventStatus.RECEIVED);
+  it('with paid months only an admin deletes it, with a reason', async () => {
+    pay(2026, 1);
 
-    await expect(remove('2026-03', EventDeletionMode.ONLY_THIS)).rejects.toThrow();
-    await remove('2026-03', EventDeletionMode.ONLY_THIS, { actor: { role: PersonRole.ADMIN } });
-    expect(shown('2026-02', '2026-04')).toEqual(['2026-02=50', '2026-04=50']);
+    await expect(remove('2026-12', EVERYTHING, { reason: 'x' })).rejects.toMatchObject({ code: 'EVENT_LOCKED' });
+    await expect(remove('2026-12', EVERYTHING, { actor: admin, reason: ' ' })).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+    expect(rows).toHaveLength(1);
+    expect(audit).toEqual([]);
+  });
+
+  it('keeps a full copy before deleting: rows, statuses, the value of each paid month and its receipt', async () => {
+    await save('2026-12', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
+    pay(2026, 1, { cont_year: 7, receipt_date: '2026-01-09' });
+    pay(2026, 12);
+    const stored = rows.length;
+    await remove('2026-06', EVERYTHING, { actor: admin, reason: 'Created by mistake' });
+
+    expect(rows).toEqual([]);
+    expect(audit.at(-1)).toMatchObject({
+      action: AuditAction.DELETE_SERIES,
+      details: { reason: 'Created by mistake', doneCount: 2, doneTotal: 110, receiptCount: 1 },
+      snapshot: { done: [{ date: '2026-01-08', amount: 50, receiptNumber: 7, receiptDate: '2026-01-09' }, { date: '2026-12-08', amount: 60 }] }
+    });
+    expect(audit.at(-1).snapshot.rows).toHaveLength(stored);
+    expect(receiptCodeRepository.voidActive).toHaveBeenCalledWith('s1', '2026-01-08');
+  });
+
+  it('deletes nothing when the record cannot be written', async () => {
+    auditLogRepository.create.mockRejectedValue(new Error('down'));
+
+    await expect(remove('2026-12', EVERYTHING)).rejects.toMatchObject({ code: 'AUDIT_FAILED' });
+    expect(rows).toHaveLength(1);
+  });
+
+  it('a one-time movement follows the same rule', async () => {
+    rows = [{ ...rows[0], recurrence: EventRecurrence.ONCE, isRecurring: false }];
+    pay(2026, 1);
+
+    await expect(remove('2026-01', EVERYTHING)).rejects.toMatchObject({ code: 'EVENT_LOCKED' });
+    await remove('2026-01', EVERYTHING, { actor: admin, reason: 'Duplicated' });
+    expect(rows).toEqual([]);
+  });
+
+  it('a change of one occurrence of a series of every two weeks keeps the other of the same month', async () => {
+    rows = rows.map((row) => ({ ...row, periodicity: EventPeriodicity.BIWEEKLY }));
+    await save('2026-01', { amount: 45, updateScope: EventUpdateMode.SINGLE });
+
+    expect(shown('2026-01', '2026-01')).toEqual(['2026-01=45', '2026-01=50']);
+  });
+});
+
+describe('correcting a movement already done', () => {
+  const correct = (key, updates, reason = 'Wrong value') => recordedMovementService.correct(month(key).id, { date: month(key).date, updates, reason, actor: editor });
+
+  it('changes that month in place, still paid, and records before and after', async () => {
+    pay(2026, 3, { cont_year: 9, receipt_date: '2026-03-10' });
+    const result = await correct('2026-03', { amount: 45 });
+
+    expect(shown('2026-02', '2026-04')).toEqual(['2026-02=50', '2026-03=45', '2026-04=50']);
+    expect(statuses).toEqual([expect.objectContaining({ month: 3, status: EventStatus.RECEIVED, receipt_date: '2026-03-10', cont_year: undefined })]);
+    expect(result.hadReceipt).toBe(true);
+    expect(audit).toEqual([expect.objectContaining({
+      action: AuditAction.CORRECT, entityId: 's1', occurrenceDate: '2026-03-08',
+      details: { reason: 'Wrong value', changes: [{ field: 'amount', from: 50, to: 45 }], receiptNumber: 9 }
+    })]);
+  });
+
+  it('can be corrected again', async () => {
+    pay(2026, 3);
+    await correct('2026-03', { amount: 45 });
+    await correct('2026-03', { amount: 48 });
+
+    expect(shown('2026-03', '2026-04')).toEqual(['2026-03=48', '2026-04=50']);
+  });
+
+  it('needs a reason, a real change, a movement already done and the same month', async () => {
+    await expect(correct('2026-03', { amount: 45 })).rejects.toMatchObject({ code: 'NOT_DONE' });
+    pay(2026, 3);
+    await expect(correct('2026-03', { amount: 45 }, ' ')).rejects.toMatchObject({ code: 'REASON_REQUIRED' });
+    await expect(correct('2026-03', { amount: 50 })).rejects.toMatchObject({ code: 'NOTHING_CHANGED' });
+    await expect(correct('2026-03', { date: '2026-04-08' })).rejects.toMatchObject({ code: 'OTHER_MONTH' });
+    expect(audit).toEqual([]);
+  });
+
+  it('changes nothing when the record cannot be written', async () => {
+    pay(2026, 3);
+    auditLogRepository.create.mockRejectedValue(new Error('down'));
+
+    await expect(correct('2026-03', { amount: 45 })).rejects.toMatchObject({ code: 'AUDIT_FAILED' });
+    expect(shown('2026-03', '2026-03')).toEqual(['2026-03=50']);
+  });
+
+  it('a one-time movement may move to another month, with its payment', async () => {
+    rows = [{ ...rows[0], recurrence: EventRecurrence.ONCE, isRecurring: false }];
+    pay(2026, 1);
+    await correct('2026-01', { date: '2026-02-03' });
+
+    expect(shown('2026-01', '2026-12')).toEqual(['2026-02=50']);
+    expect(statuses).toEqual([expect.objectContaining({ month: 2, status: EventStatus.RECEIVED })]);
+  });
+});
+
+describe('cancelling and reactivating a month', () => {
+  const setStatus = (status, reason) => service.setEventStatus('s1_2026-12-08', { date: '2026-12-08', status, reason, actor: editor });
+
+  it('records both, with the value of that month, and only comes back when asked on purpose', async () => {
+    await save('2026-12', { amount: 60, updateScope: EventUpdateMode.SUBSEQUENT });
+    await setStatus(EventStatus.CANCELLED);
+    await expect(setStatus(EventStatus.PENDING)).rejects.toMatchObject({ code: 'EVENT_CANCELLED' });
+    await setStatus(EventStatus.PENDING, StatusChangeReason.REACTIVATE);
+
+    expect(statuses).toEqual([]);
+    expect(audit.map(({ action, amount }) => [action, amount])).toEqual([[AuditAction.CANCEL, 60], [AuditAction.REACTIVATE, 60]]);
+  });
+
+  it('does not bring back a movement replaced by an old correction', async () => {
+    await setStatus(EventStatus.CANCELLED, StatusChangeReason.CORRECTION);
+
+    await expect(setStatus(EventStatus.PENDING, StatusChangeReason.REACTIVATE)).rejects.toMatchObject({ code: 'REPLACED' });
+    expect(statuses).toHaveLength(1);
   });
 });

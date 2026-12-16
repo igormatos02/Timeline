@@ -6,8 +6,9 @@ import { createContext, useContext } from 'react';
  * - saveReceiptNumber(event, number): stores the receipt number of an occurrence -> { ok } | { error }
  * - getProposedReceiptNumber(event): next sequential receipt number of the event's timeline
  * - addEventNote(event, text) / deleteEventNote(event, noteId): comments of that occurrence (year / month)
- * - correctEvent(event): "Correct" an effective movement (pre-filled form; the original is cancelled on save)
+ * - correctEvent(event): "Correct" an effective movement (pre-filled form; changed in place, with a reason)
  * - duplicateEvent(event): opens a pre-filled form to repeat a one-time movement in another month
+ * - reactivateEvent(event): a cancelled movement is pending again
  * - currentUserId: id of the signed-in user (authors can delete their own comments)
  */
 const EventActionsContext = createContext({
@@ -18,6 +19,7 @@ const EventActionsContext = createContext({
   deleteEventNote: null,
   correctEvent: null,
   duplicateEvent: null,
+  reactivateEvent: null,
   currentUserId: null
 });
 

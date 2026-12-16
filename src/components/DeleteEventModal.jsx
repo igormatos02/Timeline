@@ -4,26 +4,26 @@ import { format, parseISO } from 'date-fns';
 import { formatCurrency } from '../utils/formatCurrency';
 import { EventType, EventDeletionMode, TimelineColor } from '../enums/index.js';
 import { deletionModesFor, isSeriesMonth } from '../../shared/finance/seriesEdits.js';
+import { fetchDeletionImpact } from '../services/api.js';
+import ReasonField from './ui/ReasonField.jsx';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { usePermissions } from '../context/PermissionsContext.jsx';
-import { isLockedMovement } from '../../shared/finance/corrections.js';
+import { isLockableMovement } from '../../shared/finance/corrections.js';
 
 // Categories of one-time movements that were stored with a recurring flag in older data
 const ONE_TIME_LEGACY_CATEGORIES = ['saida_esporadica', 'entrada_esporadica', 'amortizacao'];
 
-const seriesKeyOf = (ev) => String(ev?.eventId || ev?.seriesId || String(ev?.id || '').split('_')[0] || '');
-
 /**
  * Deletes an event, or part of a recurring series:
- * - only this occurrence, this month onwards, or the whole series;
- * - effective movements are only deleted by admins (the options are disabled for the other roles, with the
- *   reason), and the admin is warned of how many effective movements will be removed (recorded in the audit log).
+ * - recorded money: the series ends from this month on, or is deleted whole (one month is cancelled, not deleted);
+ * - when months already done disappear, only an admin can do it, sees what they add up to and writes the reason
+ *   (the server keeps a full copy in the audit log first);
+ * - reminders can also lose only one month.
  */
 export default function DeleteEventModal({
   isOpen,
   onClose,
   event,
-  events = [],
   onConfirmDelete
 }) {
   const { t, dateLocale } = useTranslation();
@@ -38,38 +38,31 @@ export default function DeleteEventModal({
     !ONE_TIME_LEGACY_CATEGORIES.includes(event.category) &&
     !event.isAmortization;
 
-  // Effective movements touched by each option
-  const { occurrenceLocked, fromHereLocked, seriesLocked } = useMemo(() => {
-    if (!event) return { occurrenceLocked: [], fromHereLocked: [], seriesLocked: [] };
-    const key = seriesKeyOf(event);
-    const series = isRecurring
-      ? (events || []).filter((ev) => ev && seriesKeyOf(ev) === key && isLockedMovement(ev))
-      : [];
-    const own = isLockedMovement(event) ? [event] : [];
-    return {
-      occurrenceLocked: own,
-      fromHereLocked: series.filter((ev) => ev.date >= event.date),
-      seriesLocked: series.length ? series : own
-    };
-  }, [event, events, isRecurring]);
-
-  const lockedFor = (mode) => (
-    mode === EventDeletionMode.ONLY_THIS ? occurrenceLocked
-      : mode === EventDeletionMode.FROM_NOW_ON ? fromHereLocked
-        : seriesLocked
-  );
-  const isModeAllowed = (mode) => canOverride || lockedFor(mode).length === 0;
-
-  const [deletionMode, setDeletionMode] = useState(EventDeletionMode.ONLY_THIS);
+  const isRecorded = Boolean(event) && isLockableMovement(event);
+  const modes = useMemo(() => (isRecurring ? deletionModesFor(event) : [EventDeletionMode.EVERYTHING]), [event, isRecurring]);
+  const [deletionMode, setDeletionMode] = useState(modes[0]);
+  const [reason, setReason] = useState('');
+  // What each option takes away (months already done), asked to the server: the screen may not have every year loaded
+  const [impacts, setImpacts] = useState({});
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    if (!isOpen) return;
-    // Safest allowed option first
-    const order = isRecurring ? deletionModesFor(event) : [EventDeletionMode.EVERYTHING];
-    setDeletionMode(order.find((mode) => canOverride || lockedFor(mode).length === 0) || order[0]);
-    // lockedFor only depends on the memoized lists above
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, event, isRecurring, canOverride, occurrenceLocked, fromHereLocked, seriesLocked]);
+    if (!isOpen || !event) return undefined;
+    let active = true;
+    setDeletionMode(modes[0]);
+    setReason('');
+    setImpacts({});
+    setLoadError('');
+    if (isRecorded) {
+      Promise.all(modes.map(async (mode) => [mode, await fetchDeletionImpact(event.id, { date: event.date, deletionMode: mode })]))
+        .then((entries) => { if (active) setImpacts(Object.fromEntries(entries)); })
+        .catch(() => { if (active) setLoadError(t('deleteEventModal.impactError')); });
+    }
+    return () => { active = false; };
+  }, [isOpen, event, isRecorded, modes, t]);
+
+  const doneIn = (mode) => impacts[mode]?.doneCount || 0;
+  const isModeAllowed = (mode) => canOverride || doneIn(mode) === 0;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,14 +76,15 @@ export default function DeleteEventModal({
   if (!isOpen || !event) return null;
 
   const formattedDate = event.date ? format(parseISO(event.date), 'PPP', { locale: dateLocale }) : '';
-  const selectedLocked = lockedFor(deletionMode);
-  const selectedAllowed = isModeAllowed(deletionMode);
-  const lockedTotal = selectedLocked.reduce((sum, ev) => sum + Math.abs(Number(ev.amount || 0)), 0);
+  const impact = impacts[deletionMode];
+  const needsReason = isRecorded && doneIn(deletionMode) > 0;
+  const selectedAllowed = isModeAllowed(deletionMode) && (!isRecorded || Boolean(impact)) && (!needsReason || Boolean(reason.trim()));
+  const isEnding = deletionMode === EventDeletionMode.FROM_NOW_ON;
 
   const handleDelete = () => {
     if (!selectedAllowed) return;
     if (onConfirmDelete) {
-      onConfirmDelete(event.id, deletionMode, { event, deletionMode });
+      onConfirmDelete(event.id, deletionMode, { event, deletionMode, reason: reason.trim() });
     }
     onClose();
   };
@@ -98,12 +92,11 @@ export default function DeleteEventModal({
   const scopeOption = (mode, titleKey, descKey) => {
     const allowed = isModeAllowed(mode);
     const isSelected = deletionMode === mode;
-    const locked = lockedFor(mode);
     return (
       <div
         key={mode}
         onClick={() => allowed && setDeletionMode(mode)}
-        title={allowed ? undefined : t('deleteEventModal.lockedOption', { count: locked.length })}
+        title={allowed ? undefined : t('deleteEventModal.lockedOption', { count: doneIn(mode) })}
         style={{
           background: isSelected ? `${TimelineColor.EXPENSE}1f` : 'var(--bg-app)',
           border: isSelected ? `2px solid ${TimelineColor.EXPENSE}` : '1px solid var(--border-glass)',
@@ -132,7 +125,7 @@ export default function DeleteEventModal({
           <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{t(descKey)}</span>
           {!allowed && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', fontWeight: '700', color: TimelineColor.WARNING }}>
-              <Lock size={11} /> {t('deleteEventModal.lockedOption', { count: locked.length })}
+              <Lock size={11} /> {t('deleteEventModal.lockedOption', { count: doneIn(mode) })}
             </span>
           )}
         </div>
@@ -236,7 +229,7 @@ export default function DeleteEventModal({
         {/* Scope of the deletion */}
         {isRecurring ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '14px' }}>
-            {scopeOption(EventDeletionMode.ONLY_THIS, 'deleteEventModal.onlyThisTitle', 'deleteEventModal.onlyThisDesc')}
+            {modes.includes(EventDeletionMode.ONLY_THIS) && scopeOption(EventDeletionMode.ONLY_THIS, 'deleteEventModal.onlyThisTitle', 'deleteEventModal.onlyThisDesc')}
             {scopeOption(EventDeletionMode.FROM_NOW_ON, 'deleteEventModal.fromNowOnTitle', 'deleteEventModal.fromNowOnDesc')}
             {scopeOption(EventDeletionMode.EVERYTHING, 'deleteEventModal.everythingTitle', 'deleteEventModal.everythingDesc')}
           </div>
@@ -246,26 +239,38 @@ export default function DeleteEventModal({
           </p>
         )}
 
-        {/* Admins deleting effective movements: what disappears, and that it is recorded */}
-        {canOverride && selectedLocked.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: '10px',
-              alignItems: 'flex-start',
-              padding: '10px 12px',
-              marginBottom: '16px',
-              borderRadius: '10px',
-              background: `${TimelineColor.WARNING}1f`,
-              border: `1px solid ${TimelineColor.WARNING}59`,
-              fontSize: '0.8rem',
-              color: 'var(--text-main)'
-            }}
-          >
-            <AlertTriangle size={16} style={{ color: TimelineColor.WARNING, flexShrink: 0, marginTop: '1px' }} />
-            <span>{t('deleteEventModal.effectiveWarning', { count: selectedLocked.length, amount: formatCurrency(lockedTotal) })}</span>
-          </div>
+        {isRecurring && isRecorded && (
+          <p style={{ margin: '0 0 14px 0', fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('deleteEventModal.cancelHint')}</p>
         )}
+
+        {/* Admins deleting months already done: what disappears, why, and that a full copy is kept */}
+        {canOverride && needsReason && (
+          <>
+            <div
+              style={{
+                display: 'flex',
+                gap: '10px',
+                alignItems: 'flex-start',
+                padding: '10px 12px',
+                marginBottom: '14px',
+                borderRadius: '10px',
+                background: `${TimelineColor.WARNING}1f`,
+                border: `1px solid ${TimelineColor.WARNING}59`,
+                fontSize: '0.8rem',
+                color: 'var(--text-main)'
+              }}
+            >
+              <AlertTriangle size={16} style={{ color: TimelineColor.WARNING, flexShrink: 0, marginTop: '1px' }} />
+              <span>
+                {t('deleteEventModal.effectiveWarning', { count: impact.doneCount, amount: formatCurrency(impact.doneTotal) })}
+                {impact.receiptCount > 0 ? ` ${t('deleteEventModal.receiptsWarning', { count: impact.receiptCount })}` : ''}
+              </span>
+            </div>
+            <ReasonField value={reason} onChange={setReason} />
+          </>
+        )}
+
+        {loadError && <p role="alert" style={{ margin: '0 0 14px 0', fontSize: '0.8rem', color: TimelineColor.DANGER }}>{loadError}</p>}
 
         {/* Action Buttons */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '10px' }}>
@@ -299,7 +304,7 @@ export default function DeleteEventModal({
             }}
           >
             <Trash2 size={15} />
-            <span>{t('common.delete')}</span>
+            <span>{t(isRecurring && isEnding ? 'deleteEventModal.endSeries' : 'common.delete')}</span>
           </button>
         </div>
       </div>

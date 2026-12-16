@@ -167,6 +167,31 @@ eventsRouter.post('/:id/send-receipt', requireCapability(Capability.EDIT), async
   }
 });
 
+// POST /api/events/:id/correct { date, reason, updates } — fixes a movement already done, in place (recorded). The old
+// receipt is voided and, when there was one, the movement gets a new code and number
+eventsRouter.post('/:id/correct', requireCapability(Capability.EDIT), async (req, res) => {
+  try {
+    const { date, reason, updates } = req.body || {};
+    const corrected = await eventService.correctEvent(req.params.id, { date, reason, updates, actor: actorOf(req) });
+    await receiptCodeService.onStatusChanged({ id: req.params.id, date: corrected.previousDate, status: EventStatus.PENDING });
+    if (corrected.hadReceipt) await receiptCodeService.onStatusChanged({ id: req.params.id, date: corrected.date, status: corrected.status });
+    res.json(corrected);
+  } catch (err) {
+    res.status(err.status || 400).json({ error: err.message, code: err.code });
+  }
+});
+
+// GET /api/events/:id/deletion-impact?date&deletionMode — months already done that a deletion would take away
+eventsRouter.get('/:id/deletion-impact', requireCapability(Capability.EDIT), async (req, res) => {
+  try {
+    const { date, deletionMode } = req.query;
+    const { doneCount, doneTotal, receiptCount } = await eventService.deletionImpact(req.params.id, { date, deletionMode });
+    res.json({ doneCount, doneTotal, receiptCount });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message, code: err.code });
+  }
+});
+
 // DELETE /api/events/:id
 eventsRouter.delete('/:id', requireCapability(Capability.EDIT), async (req, res) => {
   try {
@@ -174,7 +199,6 @@ eventsRouter.delete('/:id', requireCapability(Capability.EDIT), async (req, res)
     const deleted = await eventService.deleteEvent(req.params.id, options);
     res.json({ success: deleted });
   } catch (err) {
-    // Effective movements cannot be deleted (409), anything else is a server error
-    res.status(err.code === 'EVENT_LOCKED' ? 409 : 500).json({ error: err.message, code: err.code });
+    res.status(err.status || 500).json({ error: err.message, code: err.code });
   }
 });

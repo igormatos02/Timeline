@@ -1,3 +1,4 @@
+import { recordedMovementService } from './RecordedMovementService.js';
 import { financialEventService } from './FinancialEventService.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { TimeboardType } from '../../../shared/enums/index.js';
@@ -54,6 +55,14 @@ export class EventService {
 
   async deleteEvent(id, options = {}) {
     return financialEventService.deleteEvent(id, options);
+  }
+
+  async correctEvent(id, options = {}) {
+    return recordedMovementService.correct(id, options);
+  }
+
+  async deletionImpact(id, options = {}) {
+    return recordedMovementService.deletionImpact(id, options);
   }
 
   async payUpTo(payload) {

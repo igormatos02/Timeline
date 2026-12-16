@@ -53,6 +53,11 @@ export class SupabaseEventRepository {
     return [...fin, ...rem];
   }
 
+  async getSeriesRows(seriesId) {
+    const [fin, rem] = await Promise.all([this.financial.getSeriesRows(seriesId), this.reminders.getSeriesRows(seriesId)]);
+    return [...fin, ...rem];
+  }
+
   async findByDateRange(startDate, endDate, additionalFilter = {}) {
     return this.getAll({ startDate, endDate, ...additionalFilter });
   }

@@ -3,7 +3,7 @@ import { useEventCard } from './EventCardContext.jsx';
 import { canDuplicateMovement } from '../../../shared/finance/duplicates.js';
 import { pendingStatusFor } from '../../../shared/finance/statusRules.js';
 import { DiaryPublishStatus, EventStatus, EventUpdateMode, TimelineColor, isCancelledStatus, isPositiveStatus } from '../../enums/index.js';
-import { Ban, CheckCircle2, Copy, Edit3, FileText, Layers, Lock, Printer, Trash2, Undo2, Wrench, Zap } from 'lucide-react';
+import { Ban, CheckCircle2, Copy, Edit3, FileText, Layers, Lock, Printer, RotateCcw, Trash2, Undo2, Wrench, Zap } from 'lucide-react';
 import { effectiveStatusFor } from '../../../shared/finance/statusRules.js';
 import CancelEventConfirmModal from '../CancelEventConfirmModal.jsx';
 
@@ -16,6 +16,7 @@ export default function EventActionButtons() {
     canOverride,
     correctEvent,
     duplicateEvent,
+    reactivateEvent,
     currentMonthEndStr,
     effectiveStatus,
     event,
@@ -251,7 +252,7 @@ export default function EventActionButtons() {
         </button>
       )}
 
-      {/* "Correct" an effective movement: pre-filled form; the original is cancelled when the correction is saved */}
+      {/* "Correct" an effective movement: pre-filled form; the movement is changed in place and recorded */}
       {isLockedPositive && !isCancelled && !blocksChanges && correctEvent && !isPocketClosingTransfer && (
         <button
           type="button"
@@ -280,24 +281,42 @@ export default function EventActionButtons() {
         </button>
       )}
 
-      {/* Botão Cancelar Evento: pede confirmação; um evento cancelado não pode ser reativado */}
+      {/* Botão Cancelar Evento: pede confirmação; um evento cancelado só volta com "Reativar" */}
       {!isAnchorCard && !isLoanInstallment && !isCondoPost && onToggleLoanPayment && canEdit && (isCancelled ? (
-        <span
-          className="action-icon-btn"
-          title={t('cancelEventConfirm.locked')}
-          style={{
-            padding: '3px 5px',
-            borderRadius: '5px',
-            color: isFlatPositive ? TimelineColor.WHITE : TimelineColor.WARNING,
-            background: isFlatPositive ? `${TimelineColor.WHITE}40` : `${TimelineColor.WARNING}24`,
-            border: `1px solid ${isFlatPositive ? `${TimelineColor.WHITE}66` : `${TimelineColor.WARNING}59`}`,
-            cursor: 'default',
-            display: 'inline-flex',
-            alignItems: 'center'
-          }}
-        >
-          <Ban size={13} />
-        </span>
+        <>
+          <button
+            type="button"
+            className="action-icon-btn"
+            disabled={!reactivateEvent || blocksChanges}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsCancelConfirmOpen(true);
+            }}
+            title={t('actionReactivateEvent')}
+            style={{
+              padding: '3px 5px',
+              borderRadius: '5px',
+              color: isFlatPositive ? TimelineColor.WHITE : TimelineColor.WARNING,
+              background: isFlatPositive ? `${TimelineColor.WHITE}40` : `${TimelineColor.WARNING}24`,
+              border: `1px solid ${isFlatPositive ? `${TimelineColor.WHITE}66` : `${TimelineColor.WARNING}59`}`,
+              display: 'inline-flex',
+              alignItems: 'center'
+            }}
+          >
+            <RotateCcw size={13} />
+          </button>
+          <CancelEventConfirmModal
+            isOpen={isCancelConfirmOpen}
+            eventTitle={event.title || event.name}
+            onClose={() => setIsCancelConfirmOpen(false)}
+            onConfirm={() => reactivateEvent(event)}
+            titleKey="reactivateEventConfirm.title"
+            messageKey="reactivateEventConfirm.message"
+            confirmKey="reactivateEventConfirm.confirm"
+            icon={RotateCcw}
+            color={TimelineColor.PRIMARY}
+          />
+        </>
       ) : (
         <>
           <button

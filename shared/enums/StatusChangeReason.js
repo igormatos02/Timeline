@@ -1,4 +1,6 @@
-// Why a status changes (recorded in the audit log): a correction cancels the original movement
+// Why a status changes (recorded in the audit log)
 export const StatusChangeReason = Object.freeze({
-  CORRECTION: 'correction'
+  // Until 0.13 a correction cancelled the original and created another movement
+  CORRECTION: 'correction',
+  REACTIVATE: 'reactivate'
 });

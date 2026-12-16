@@ -1,4 +1,5 @@
 import { EventDeletionMode, EventPriority, EventRecurrence, EventUpdateMode, isCancelledStatus, isPositiveStatus, normalizeRecurrence } from '../enums/index.js';
+import { isLockableMovement } from './corrections.js';
 
 /**
  * Editing one occurrence of a recurring series. The past is a record and the future is a forecast:
@@ -80,7 +81,12 @@ export function reachesOccurrence({ edited, other, scope }) {
 export const isSeriesMonth = (ev) => Boolean(ev)
   && (Boolean(ev.isOverridden || ev.sobrepositionOver) || normalizeRecurrence(ev) !== EventRecurrence.ONCE);
 
-/** Ways an event can be deleted, the safest first: a month of a series is never deleted as if it were the whole series. */
-export const deletionModesFor = (ev) => (isSeriesMonth(ev)
-  ? [EventDeletionMode.ONLY_THIS, EventDeletionMode.FROM_NOW_ON, EventDeletionMode.EVERYTHING]
-  : [EventDeletionMode.EVERYTHING]);
+/**
+ * Ways an event can be deleted, the safest first. One month of recorded money is cancelled, never deleted: its
+ * series can only end from a month on, or be deleted whole.
+ */
+export const deletionModesFor = (ev) => {
+  if (!isSeriesMonth(ev)) return [EventDeletionMode.EVERYTHING];
+  const wholeOrEnd = [EventDeletionMode.FROM_NOW_ON, EventDeletionMode.EVERYTHING];
+  return isLockableMovement(ev) ? wholeOrEnd : [EventDeletionMode.ONLY_THIS, ...wholeOrEnd];
+};

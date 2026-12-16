@@ -4,6 +4,7 @@ import { format, parseISO, getDaysInMonth, addMonths } from 'date-fns';
 import ModalShell from './ui/ModalShell.jsx';
 import EuroInput from './ui/EuroInput.jsx';
 import DueDatePicker from './ui/DueDatePicker.jsx';
+import ReasonField from './ui/ReasonField.jsx';
 import DayPickerPopover from './ui/DayPickerPopover.jsx';
 import OptionBoxGroup from './ui/OptionBoxGroup.jsx';
 import RecurrenceSelector from './ui/RecurrenceSelector.jsx';
@@ -86,6 +87,7 @@ export default function AccountOutflowModal({
   const { isCondoflow } = useTimeboard();
 
   const isEditing = Boolean(initialData && initialData.id);
+  const isCorrection = Boolean(initialData?.correctionOf);
   const expenseCategoryMeta = isCondoflow ? CONDO_EXPENSE_CATEGORY_META : EXPENSE_CATEGORY_META;
   const expenseTranslationPrefix = isCondoflow ? 'condoExpenseCategories' : 'expenseCategories';
 
@@ -130,6 +132,7 @@ export default function AccountOutflowModal({
   const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [endMonthPickerYear, setEndMonthPickerYear] = useState(new Date().getFullYear());
   const [error, setError] = useState(null);
+  const [correctionReason, setCorrectionReason] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Default destination of a transfer: the first open pocket other than the origin (or General from a pocket)
@@ -161,6 +164,7 @@ export default function AccountOutflowModal({
       setIsEndMonthPickerOpen(false);
       setIsCategoryOpen(false);
       setError(null);
+      setCorrectionReason('');
       setLoading(false);
     }
     // defaultTargetFor only depends on the pockets
@@ -176,9 +180,9 @@ export default function AccountOutflowModal({
     events,
     pockets,
     side: 'realized',
-    excludeEventId: initialData?.id || null,
+    excludeEventId: initialData?.id || initialData?.correctionOf?.id || null,
     generalInitial
-  }), [events, pockets, initialData?.id, generalInitial]);
+  }), [events, pockets, initialData?.id, initialData?.correctionOf?.id, generalInitial]);
 
   if (!isOpen) return null;
 
@@ -267,8 +271,14 @@ export default function AccountOutflowModal({
     const endDate = !isWithdrawal && recurrence === EventRecurrence.LIMITED && recurrenceEndDate ? recurrenceEndDate : null;
     const originPocket = (pockets || []).find((p) => String(p.id) === String(originId)) || null;
 
+    if (isCorrection && !correctionReason.trim()) {
+      setError(t('backend.validation.reasonRequired'));
+      return;
+    }
+
     const payload = {
       ...(initialData || {}),
+      correctionReason: isCorrection ? correctionReason.trim() : undefined,
       id: initialData?.id || generateUUID(),
       title: trimmedTitle,
       name: trimmedTitle,
@@ -378,6 +388,8 @@ export default function AccountOutflowModal({
           {error}
         </div>
       )}
+
+      {isCorrection && <ReasonField value={correctionReason} onChange={setCorrectionReason} />}
 
       {/* Outflow type (fixed when editing, and for a pocket contribution / withdrawal) */}
       {!isEditing && !pocketTransferKind && (
@@ -497,7 +509,7 @@ export default function AccountOutflowModal({
       ))}
 
       {/* Recurrence of expenses and transfers (one-time, recurring or period), like the other events */}
-      {!isWithdrawal && !isEditing && (
+      {!isWithdrawal && !isEditing && !isCorrection && (
         <>
           <RecurrenceSelector
             value={recurrence}

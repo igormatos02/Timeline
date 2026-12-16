@@ -76,7 +76,7 @@ export default function StatusDropdownButton({ buttonProps, children, readOnly =
           alignItems: 'center',
           gap: '5px'
         }}
-        title={t('cancelEventConfirm.locked')}
+        title={t('backend.validation.eventCancelledLocked')}
       >
         {children}
       </div>

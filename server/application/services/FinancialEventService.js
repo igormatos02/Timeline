@@ -46,6 +46,8 @@ import { timeboardRepository } from '../../infrastructure/database/supabase/Supa
 import { needsAccountingStart } from '../../../shared/finance/accountingStart.js';
 import { isLockableMovement, changedLockedFields } from '../../../shared/finance/corrections.js';
 import { auditService } from './AuditService.js';
+import { receiptCodeRepository } from '../../infrastructure/database/supabase/SupabaseReceiptCodeRepository.js';
+import { recordedMovementService } from './RecordedMovementService.js';
 
 const t = createT('en');
 
@@ -67,9 +69,9 @@ export class FinancialEventService {
     const month = parseInt(dateStr.substring(5, 7), 10);
     if (isNaN(year) || isNaN(month)) return;
 
-    // A cancelled occurrence can never be reactivated: only cancelling again or deleting is allowed
+    // A cancelled occurrence only comes back when asked on purpose ("Reactivate", recorded in the audit log)
     const isCancelling = status === EventStatus.CANCELLED || isCancelledStatus(status);
-    if (status !== EventStatus.DELETED && !isCancelling) {
+    if (status !== EventStatus.DELETED && !isCancelling && !options.isReactivating) {
       const ids = [eventId, ...(Array.isArray(options.aliases) ? options.aliases : [])].filter(Boolean).map(String);
       for (const rowEventId of new Set(ids)) {
         const currentRows = await financialEventStatusRepository.getAll({ year, month, eventId: rowEventId });
@@ -598,6 +600,9 @@ export class FinancialEventService {
       if (isCancelledStatus(currentStatus)) return null;
       return { action: reason === StatusChangeReason.CORRECTION ? AuditAction.CORRECT : AuditAction.CANCEL, previousStatus: currentStatus };
     }
+    if (isCancelledStatus(currentStatus)) {
+      return reason === StatusChangeReason.REACTIVATE ? { action: AuditAction.REACTIVATE, previousStatus: currentStatus } : null;
+    }
     const isRevert = !isPositiveStatus(newStatus) && newStatus !== EventStatus.DELETED && isPositiveStatus(currentStatus);
     if (!isRevert) return null;
     if (actor?.role !== PersonRole.ADMIN) {
@@ -610,51 +615,19 @@ export class FinancialEventService {
 
   async _recordStatusAudit(audit, { actor, targetEvent, targetDate, newStatus }) {
     if (!audit) return;
+    // The value in force on that month: a series keeps one row for each value it had
+    const { occurrence, seriesId } = await recordedMovementService.load(targetEvent.id, targetDate);
     await auditService.record({
       actor,
+      required: true,
       timeboardId: targetEvent.timeboardId || targetEvent.timeboard_id,
       action: audit.action,
-      event: targetEvent,
+      event: { ...occurrence, eventId: seriesId },
       occurrenceDate: targetDate,
       details: { previousStatus: audit.previousStatus, newStatus },
-      snapshot: { event: targetEvent }
+      snapshot: { event: occurrence }
     });
   }
-
-  // Effective movements are never deleted (only cancelled or corrected): neither the occurrence being deleted nor,
-  // when deleting a whole series, any of its occurrences may be effective ("from now on" stays available)
-  async _assertDeletable(id, directEvent, allRawEvents, deletionMode, options = {}) {
-    const rootId = String(id).split('_')[0];
-    const target = directEvent || (allRawEvents || []).find((e) => e.id === rootId || e.eventId === rootId);
-    if (!target || !isLockableMovement(target)) return null;
-    const hasOccurrenceDate = /_\d{4}-\d{2}-\d{2}$/.test(String(id));
-    const occurrenceDate = hasOccurrenceDate ? String(id).slice(-10) : (options.date ? String(options.date).substring(0, 10) : null);
-    const occurrenceId = !hasOccurrenceDate && options.date ? `${rootId}_${occurrenceDate}` : id;
-    const { status } = await this._getOccurrenceState(occurrenceId, target);
-    const seriesKeys = new Set([target.eventId, target.id, rootId].filter(Boolean).map(String));
-    const statusMap = await financialEventStatusRepository.getStatusMap();
-    const seriesStatuses = [];
-    for (const [key, value] of statusMap.entries()) {
-      const [year, month, ...rest] = String(key).split('_');
-      if (seriesKeys.has(rest.join('_'))) seriesStatuses.push({ year: Number(year), month: Number(month), status: value });
-    }
-    const isWholeSeries = deletionMode === EventDeletionMode.EVERYTHING;
-    const touchesEffective = isPositiveStatus(status) || (isWholeSeries && seriesStatuses.some((row) => isPositiveStatus(row.status)));
-    // Contributors never reach this (route guard); non-admin editors cannot delete effective movements
-    if (touchesEffective && options.actor?.role !== PersonRole.ADMIN) {
-      const error = new Error(t('backend.validation.eventLockedDelete'));
-      error.code = 'EVENT_LOCKED';
-      throw error;
-    }
-    return {
-      action: isWholeSeries || deletionMode === EventDeletionMode.FROM_NOW_ON ? AuditAction.DELETE_SERIES : AuditAction.DELETE_EVENT,
-      target,
-      occurrenceDate,
-      details: { deletionMode, touchesEffective, occurrenceStatus: status || null },
-      snapshot: { event: target, statuses: seriesStatuses }
-    };
-  }
-
 
   // Account transfers: origin and destination spaces must differ (null = General) and the amount must be positive
   _validateAccountTransfer(data) {
@@ -1147,15 +1120,10 @@ export class FinancialEventService {
 
   // Changes one occurrence of a series, and the following ones when the scope says so (plan in seriesEditPlan.js)
   async _updateSeriesOccurrence({ id, seriesId, rows, occurrenceDate, updates, scope, version }) {
-    const statusMap = await financialEventStatusRepository.getStatusMap();
-    const seriesKeys = new Set([seriesId, id, ...rows.map((row) => row.id)].filter(Boolean).map(String));
-    const closedMonths = new Set();
-    for (const [key, status] of statusMap) {
-      const [, year, month, eventId] = String(key).match(/^(\d+)_(\d+)_(.+)$/) || [];
-      if (seriesKeys.has(eventId) && (isPositiveStatus(status) || isCancelledStatus(status))) {
-        closedMonths.add(`${year}-${String(month).padStart(2, '0')}`);
-      }
-    }
+    const statusRows = await financialEventStatusRepository.getForEvents([seriesId, id, ...rows.map((row) => row.id)]);
+    const closedMonths = new Set(statusRows
+      .filter(({ status }) => isPositiveStatus(status) || isCancelledStatus(status))
+      .map(({ year, month }) => `${year}-${String(month).padStart(2, '0')}`));
     const plan = planSeriesEdit({
       rows, seriesId, occurrenceDate, updates, scope, closedMonths, version, today: format(new Date(), 'yyyy-MM-dd')
     });
@@ -1231,12 +1199,12 @@ export class FinancialEventService {
     const toggled = calcToggledStatus(targetEvent, explicitStatus);
     const targetEventId = targetEvent.eventId || targetEvent.id;
 
+    await this._recordStatusAudit(statusAudit, { actor, targetEvent, targetDate, newStatus: toggled.status });
     await this._syncStatus(targetDate, targetEventId, toggled.status, {
       timelineId: targetEvent.timelineId || targetEvent.timeline_id,
       timeboardId: targetEvent.timeboardId || targetEvent.timeboard_id,
       aliases: [targetEvent.id, rootId]
     });
-    await this._recordStatusAudit(statusAudit, { actor, targetEvent, targetDate, newStatus: toggled.status });
 
     if (targetEvent.id && !String(id).includes('_')) {
       try {
@@ -1331,15 +1299,18 @@ export class FinancialEventService {
       }
     }
 
+    const isReactivating = options.reason === StatusChangeReason.REACTIVATE && !isPositiveStatus(effectiveStatus) && !isCancelledStatus(effectiveStatus);
+    if (isReactivating) await recordedMovementService.assertCanReactivate(targetEventId, String(targetDate).substring(0, 10));
+    await this._recordStatusAudit(statusAudit, { actor: options.actor || null, targetEvent, targetDate, newStatus: effectiveStatus });
     await this._syncStatus(targetDate, targetEventId, effectiveStatus, {
+      isReactivating,
+      aliases: isReactivating ? [targetEvent.id, rootId] : undefined,
       timelineId: options.timelineId || targetEvent.timelineId || targetEvent.timeline_id,
       timeboardId: options.timeboardId || targetEvent.timeboardId || targetEvent.timeboard_id,
       contYear: options.contYear !== undefined ? options.contYear : options.cont_year,
       cont_year: options.cont_year !== undefined ? options.cont_year : options.contYear,
       receiptDate: options.receiptDate !== undefined ? options.receiptDate : options.receipt_date
     });
-
-    await this._recordStatusAudit(statusAudit, { actor: options.actor || null, targetEvent, targetDate, newStatus: effectiveStatus });
 
     const contYearVal = options.contYear !== undefined ? options.contYear : options.cont_year;
     const receiptDateVal = options.receiptDate !== undefined ? options.receiptDate : options.receipt_date;
@@ -1355,22 +1326,20 @@ export class FinancialEventService {
     };
   }
 
+  // Deleting recorded money follows RecordedMovementService: who may do it, the reason and the copy kept first
   async deleteEvent(id, options = {}) {
-    const context = { ...options };
-    const result = await this._deleteEvent(id, context);
-    const audit = context.__audit;
-    if (audit) {
-      await auditService.record({
-        actor: options.actor,
-        timeboardId: audit.target.timeboardId || audit.target.timeboard_id,
-        action: audit.action,
-        event: audit.target,
-        occurrenceDate: audit.occurrenceDate,
-        details: audit.details,
-        snapshot: audit.snapshot
-      });
+    const deletionMode = options.deletionMode || options.deleteScope || EventDeletionMode.ONLY_THIS;
+    const rootId = String(id).split('_')[0];
+    const target = await eventRepository.getById(rootId) || (await eventRepository.getSeriesRows(rootId))[0];
+    const isRecorded = Boolean(target) && isLockableMovement(target);
+    const recorded = isRecorded
+      ? await recordedMovementService.recordDeletion(id, { ...options, deletionMode })
+      : null;
+    const deleted = await this._deleteEvent(id, options);
+    for (const date of recorded?.dates || []) {
+      await receiptCodeRepository.voidActive(recorded.seriesId, date).catch((err) => console.warn('Receipt code not voided:', err.message));
     }
-    return result;
+    return deleted;
   }
 
   async _deleteEvent(id, options = {}) {
@@ -1392,7 +1361,6 @@ export class FinancialEventService {
     const deletionMode = options.deletionMode || options.deleteScope || EventDeletionMode.ONLY_THIS;
     const allRawEvents = await eventRepository.getAll();
     const directEvent = await eventRepository.getById(id);
-    options.__audit = await this._assertDeletable(id, directEvent, allRawEvents, deletionMode, options);
 
     if (directEvent && (directEvent.isAmortizationEvent?.() || directEvent.eventType === EventType.AMORTIZATION || directEvent.category === AmortizationEventCategory.REDUCE_TERM || directEvent.category === AmortizationEventCategory.REDUCE_INSTALLMENT)) {
       if (directEvent.date) {

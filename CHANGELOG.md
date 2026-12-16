@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.20.0](https://github.com/igormatos02/Timeline/compare/v0.19.1...v0.20.0) (2026-12-16)
+
+
+### Features
+
+* counter of the event cards drawn on the page ([e351e1f](https://github.com/igormatos02/Timeline/commit/e351e1fb4e119a3c05cc85cedcba6bfe1add8ae3))
+* load the future of the series up to the end of next year ([90a1f9f](https://github.com/igormatos02/Timeline/commit/90a1f9fe6f65ca8be0ebc357960e8f6ceb0e285c))
+
 ### [0.19.1](https://github.com/igormatos02/Timeline/compare/v0.19.0...v0.19.1) (2026-12-16)
 
 ## [0.19.0](https://github.com/igormatos02/Timeline/compare/v0.18.0...v0.19.0) (2026-12-16)

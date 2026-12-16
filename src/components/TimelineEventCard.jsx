@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { EventCardProvider } from './event-card/EventCardContext.jsx';
 import { hexToRgba } from './event-card/cardUtils.js';
+import { useCountAsRendered } from '../utils/renderedCards.js';
 import {
   CheckSquare,
   Calendar,
@@ -116,6 +117,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const onToggleLoanPayment = blocksStatusChanges ? undefined : onToggleLoanPaymentProp;
   const onPayUpToHere = blocksStatusChanges ? undefined : onPayUpToHereProp;
   const onPrintReceipt = !canPrint || isInMemoryEvent ? undefined : onPrintReceiptProp;
+  useCountAsRendered();
   const [isNotesExpanded, setIsNotesExpanded] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isRevertConfirmOpen, setIsRevertConfirmOpen] = useState(false);

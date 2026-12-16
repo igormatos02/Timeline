@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { EventStatus, EventType, ExpenseEventCategory, IncomeEventCategory, TimelineType } from '../enums/index.js';
+import { computeMonthClosing } from './monthClosing.js';
+
+const types = new Map([['wallet', TimelineType.WALLET], ['account', TimelineType.INVESTMENT], ['loan', TimelineType.LOAN]]);
+const event = (id, date, amount, extra = {}) => ({
+  id, eventId: id, date, amount, timelineId: 'wallet', eventType: EventType.INCOME, status: EventStatus.RECEIVED, category: IncomeEventCategory.CONDO_PAYMENT, ...extra
+});
+const expense = { eventType: EventType.EXPENSE, status: EventStatus.PAID, category: ExpenseEventCategory.ELECTRICITY };
+const account = { timelineId: 'account', eventType: EventType.INVESTMENT, status: EventStatus.COMPLETED };
+const events = [
+  event('old', '2025-12-08', 7),
+  event('fee', '2026-09-08', 200.1),
+  event('bank-fee', '2026-10-05', 500, { ...account, isExternal: true, category: IncomeEventCategory.CONDO_PAYMENT }),
+  event('light', '2026-10-03', 30.3, expense),
+  event('bank-light', '2026-10-04', 12, { ...account, eventType: EventType.POCKET_EXPENSE, category: ExpenseEventCategory.ELECTRICITY }),
+  event('loan', '2026-10-06', 15, { timelineId: 'loan', eventType: EventType.LOAN_INSTALLMENT, status: EventStatus.PAID }),
+  event('save', '2026-10-07', 60, account),
+  event('back', '2026-10-09', 40, { ...account, eventType: EventType.WITHDRAWAL }),
+  event('gone', '2026-10-10', 25, { ...account, eventType: EventType.WITHDRAWAL, isExternal: true }),
+  event('move', '2026-10-11', 35, { ...account, eventType: EventType.POCKET_TRANSFER, targetPocketId: 'p1' }),
+  event('late', '2026-10-12', 999, { status: EventStatus.PENDING }),
+  event('cancelled', '2026-10-12', 999, { status: EventStatus.CANCELLED }),
+  event('next', '2026-11-08', 70)
+];
+const closing = (extra = {}) => computeMonthClosing({
+  events, timelineTypeMap: types, pockets: [{ id: 'p1', initial_value: 50 }], month: '2026-10', initialAvailable: 100, initialSavings: 1000, ...extra
+});
+const cents = (value) => Math.round(value * 100);
+
+describe('closing of a month', () => {
+  it('has the balances at its end: only what is done, up to that month', () => {
+    const { wallet, account: bank, total } = closing();
+
+    // 100 + 7 + 200.10 + 40 back from the bank - 30.30 - 15 - 60 to the bank
+    expect(wallet).toEqual({ opening: 100, income: 247.1, outflows: 105.3, balance: 241.8 });
+    // 1000 + 50 of the pocket + 500 + 60 - 12 - 40 - 25
+    expect(bank).toEqual({ opening: 1050, income: 560, outflows: 77, balance: 1533 });
+    expect(total.balance).toBe(1774.8);
+  });
+
+  it('the total leaves out the money that only changed place', () => {
+    expect(closing().total).toEqual({ opening: 1150, income: 707.1, outflows: 82.3, balance: 1774.8 });
+  });
+
+  it('joins a category of the wallet and of the account, and the tables add up to the total', () => {
+    const { categories, total } = closing();
+
+    expect(categories.income).toEqual([{ group: 'income', key: 'condo_payment', wallet: 207.1, account: 500, total: 707.1, percent: 100 }]);
+    expect(categories.outflows.map((row) => [row.key, row.wallet, row.account, row.total]))
+      .toEqual([['electricity', 30.3, 12, 42.3], ['outsideWithdrawals', 0, 25, 25], ['installments', 15, 0, 15]]);
+    expect(cents(categories.outflows.reduce((sum, row) => sum + row.percent, 0))).toBe(10000);
+    expect(cents(categories.outflows.reduce((sum, row) => sum + row.total, 0))).toBe(cents(total.outflows));
+  });
+
+  it('lists what is still open up to the end of the month, apart from what only changes place', () => {
+    const pending = { status: EventStatus.PENDING };
+    const more = [
+      ...events,
+      event('older', '2026-08-31', 10, { ...pending, title: 'Older', obligationPersonId: 'ana' }),
+      event('water', '2026-10-31', 20, { ...expense, ...pending }),
+      event('to-bank', '2026-10-20', 30, { ...account, ...pending }),
+      event('after', '2026-11-01', 40, pending)
+    ];
+    const { open, wallet } = closing({ events: more });
+
+    expect(open.receivable.rows.map((row) => [row.date, row.amount])).toEqual([['2026-08-31', 10], ['2026-10-12', 999]]);
+    expect(open.receivable.rows[0]).toEqual({ date: '2026-08-31', name: 'Older', personId: 'ana', amount: 10 });
+    expect(open.receivable.total).toBe(1009);
+    expect(open.payable).toMatchObject({ total: 20, rows: [{ date: '2026-10-31' }] });
+    expect(open.moves).toMatchObject({ total: 30, rows: [{ date: '2026-10-20' }] });
+    expect(wallet).toEqual(closing().wallet);
+    expect(closing({ events: more, fromMonth: '2026-09' }).open.receivable.total).toBe(999);
+  });
+
+  it('always adds up, for any month and any start of the calculation', () => {
+    for (const month of ['2025-11', '2025-12', '2026-09', '2026-10', '2026-11']) {
+      for (const fromMonth of [null, '1900-01', '2026-01', '2026-10']) {
+        const result = closing({ month, fromMonth });
+        for (const row of [result.wallet, result.account, result.total]) {
+          expect(cents(row.opening) + cents(row.income) - cents(row.outflows)).toBe(cents(row.balance));
+        }
+        expect(cents(result.wallet.balance) + cents(result.account.balance)).toBe(cents(result.total.balance));
+        expect(cents(result.wallet.opening) + cents(result.account.opening)).toBe(cents(result.total.opening));
+      }
+    }
+  });
+});

@@ -6,7 +6,7 @@ vi.mock('../../infrastructure/database/supabase/supabaseClient.js', () => ({
   supabase: new Proxy({}, { get: () => () => { throw new Error('Supabase is not available in tests'); } })
 }));
 
-const { ledgerEntriesFor } = await import('../../domain/services/ledgerEntries.js');
+const { ledgerEntriesFor } = await import('../../../shared/finance/ledgerEntries.js');
 const { LedgerCompareService } = await import('./LedgerCompareService.js');
 
 const service = new LedgerCompareService();

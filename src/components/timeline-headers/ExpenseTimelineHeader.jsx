@@ -36,6 +36,8 @@ import { useHeaderCollapsed, useTimeboard } from '../../context/TimeboardContext
 import { collectBoardEvents, computeMonthlyFlows, sumMonthlyFlows } from '../../../shared/finance/financialPosition.js';
 import { isReferenceMovement } from '../../../shared/finance/movements.js';
 import { CONDO_EXPENSE_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
+import { useLedgerRows } from '../../context/LedgerContext.jsx';
+import { ledgerPosition } from '../../../shared/finance/ledgerTotals.js';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -68,6 +70,8 @@ export default function ExpenseTimelineHeader({
   onToggleIndividualView
 }) {
   const { t, language } = useTranslation();
+  // Balance up to today from the ledger (whole board, so not with an entity picked)
+  const ledgerRows = useLedgerRows(!selectedEntityId);
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
   const { isCondoflow } = useTimeboard();
   const [chartMode, setChartMode] = useState('realized');
@@ -275,11 +279,10 @@ export default function ExpenseTimelineHeader({
   const currentCalendarYear = new Date().getFullYear().toString();
 
   // Accumulation of the available money, realized up to the current month
-  const accumulatedRealizedBalance = sumMonthlyFlows(boardFlows, {
-    fromMonth: computeFromMonth === '1900-01' ? null : computeFromMonth,
-    toMonth: currentMonthStr,
-    side: 'realized'
-  }).availableNet;
+  const accumulationFrom = computeFromMonth === '1900-01' ? null : computeFromMonth;
+  const accumulatedRealizedBalance = ledgerRows
+    ? ledgerPosition(ledgerRows, { fromMonth: accumulationFrom, asOfMonth: currentMonthStr }).availableNet
+    : sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: currentMonthStr, side: 'realized' }).availableNet;
 
   const incomeTimeline = (allTimelines || []).find((t) => isWalletTimelineType(t?.type));
   const incomeInitialValue = Number(incomeTimeline?.initialValue ?? incomeTimeline?.initial_value ?? 0);

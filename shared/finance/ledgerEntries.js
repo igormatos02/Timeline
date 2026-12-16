@@ -1,5 +1,5 @@
-import { MovementKind } from '../../../shared/enums/index.js';
-import { classifyMovement, isActiveMovement } from '../../../shared/finance/movements.js';
+import { MovementKind } from '../enums/index.js';
+import { classifyMovement, isActiveMovement } from './movements.js';
 
 const text = (value) => (value ? String(value) : null);
 

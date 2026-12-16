@@ -2,6 +2,7 @@ import { MovementKind } from '../enums/index.js';
 import { classifyMovement, isActiveMovement } from './movements.js';
 import { computeFinancialPosition } from './financialPosition.js';
 import { computeSpaceBalances, GENERAL_SPACE_KEY } from './savingsSpaces.js';
+import { ledgerPosition, ledgerSpaces } from './ledgerTotals.js';
 
 const round = (value) => Math.round((Number(value) || 0) * 100) / 100;
 
@@ -15,6 +16,7 @@ const round = (value) => Math.round((Number(value) || 0) * 100) / 100;
  * - initialSavings: starting balance of the account's General space (initial value of the savings timeline)
  * - fromMonth: calculation start ('yyyy-MM' or null); horizonMonth: limit of "expected to receive"
  * - loans: [{ remainingDebt, amortizedCapital }] from the loan metrics (owed and amortized capital)
+ * - ledgerRows: sums of the ledger for what is already done (null = calculated from the events)
  * Wealth = available + savings - owed (transfers never change it).
  */
 export function computeMoneySummary({
@@ -26,9 +28,12 @@ export function computeMoneySummary({
   horizonMonth,
   initialAvailable = 0,
   initialSavings = 0,
-  loans = []
+  loans = [],
+  ledgerRows = null
 }) {
-  const { realized } = computeFinancialPosition({ events, timelineTypeMap, fromMonth, asOfMonth, horizonMonth });
+  const realized = ledgerRows
+    ? ledgerPosition(ledgerRows, { fromMonth, asOfMonth })
+    : computeFinancialPosition({ events, timelineTypeMap, fromMonth, asOfMonth, horizonMonth }).realized;
   const hasLowerBound = Boolean(fromMonth) && fromMonth !== '1900-01';
 
   // Income still expected: active, not effective, up to the horizon
@@ -42,7 +47,7 @@ export function computeMoneySummary({
     expectedToReceive += movement.amount;
   });
 
-  const spaceBalances = computeSpaceBalances({ events, pockets, timelineTypeMap, side: 'realized', upToMonth: asOfMonth, generalInitial: initialSavings });
+  const spaceBalances = ledgerRows ? ledgerSpaces(ledgerRows, { pockets: pockets || [], generalInitial: initialSavings, upToMonth: asOfMonth }) : computeSpaceBalances({ events, pockets, timelineTypeMap, side: 'realized', upToMonth: asOfMonth, generalInitial: initialSavings });
   const spaces = [
     { id: GENERAL_SPACE_KEY, isGeneral: true, balance: round(spaceBalances.get(GENERAL_SPACE_KEY)) },
     ...(pockets || []).map((pocket) => ({ id: pocket.id, name: pocket.name, balance: round(spaceBalances.get(String(pocket.id))) }))

@@ -29,6 +29,8 @@ import { computeMonthDiff } from '../../utils/timelineCharts.js';
 import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import { useLedgerRows } from '../../context/LedgerContext.jsx';
+import { ledgerPosition } from '../../../shared/finance/ledgerTotals.js';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -61,6 +63,8 @@ export default function IncomeTimelineHeader({
   onToggleIndividualView
 }) {
   const { t, language } = useTranslation();
+  // Balance up to today from the ledger (whole board, so not with an entity picked)
+  const ledgerRows = useLedgerRows(!selectedEntityId);
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
   const [chartMode, setChartMode] = useState('realized');
   const dateLocale = language === 'en' ? enUS : pt;
@@ -208,7 +212,9 @@ export default function IncomeTimelineHeader({
 
   // Accumulation of the available money: realized up to the current month, projected up to the end of the year
   const accumulationFrom = computeFromMonth === '1900-01' ? null : computeFromMonth;
-  const accumulatedRealizedBalance = sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: currentMonthStr, side: 'realized' }).availableNet;
+  const accumulatedRealizedBalance = ledgerRows
+    ? ledgerPosition(ledgerRows, { fromMonth: accumulationFrom, asOfMonth: currentMonthStr }).availableNet
+    : sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: currentMonthStr, side: 'realized' }).availableNet;
   const accumulatedProjectedBalance = sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: endOfYearMonthStr, side: 'projected' }).availableNet;
 
   const initialValueAmount = Number(timeline.initialValue ?? timeline.initial_value ?? 0);

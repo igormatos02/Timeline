@@ -17,6 +17,8 @@ export function useBoardDataLoading({
   timelines
 }) {
   const [isLoadingSystem, setIsLoadingSystem] = useState(true);
+  // Ledger sums and the events read together with them (useBoardLedger)
+  const [ledger, setLedger] = useState(null);
   // Month focused by the last opened modal (the timeline scrolls back to it after saving)
   const focusedMonthRef = React.useRef(null);
   const scrollYBeforeModalRef = React.useRef(0);
@@ -35,8 +37,9 @@ export function useBoardDataLoading({
         timeboardId: activeTimeboardId
       };
 
-      const evData = await api.fetchEvents(params);
+      const [evData, rows] = await Promise.all([api.fetchEvents(params), api.fetchLedger(activeTimeboardId)]);
       if (Array.isArray(evData)) {
+        setLedger({ timeboardId: activeTimeboardId, rows, events: evData });
         if (forceReload) {
           setRawEvents(evData);
         } else {
@@ -96,12 +99,16 @@ export function useBoardDataLoading({
     try {
       // Timelines and events are asked together (the server shares the work of both) and applied in the same
       // tick, so the board is recomputed once instead of once per answer
-      const [tlData, evData] = await Promise.all([
+      const [tlData, evData, rows] = await Promise.all([
         api.fetchTimelines({ timeboardId: activeTimeboardId }),
-        api.fetchEvents({ timeboardId: activeTimeboardId })
+        api.fetchEvents({ timeboardId: activeTimeboardId }),
+        api.fetchLedger(activeTimeboardId)
       ]);
       if (Array.isArray(tlData)) setTimelines(tlData);
-      if (Array.isArray(evData)) setRawEvents(evData);
+      if (Array.isArray(evData)) {
+        setRawEvents(evData);
+        setLedger({ timeboardId: activeTimeboardId, rows, events: evData });
+      }
       return tlData;
     } catch (e) {
       console.error('Error refreshing timelines:', e);
@@ -130,6 +137,7 @@ export function useBoardDataLoading({
     focusedMonthRef,
     handleLoadMoreFuture,
     isLoadingSystem,
+    ledger,
     refreshTimelines,
     scrollYBeforeModalRef
   };

@@ -753,6 +753,17 @@ export async function fetchEvents(params = {}) {
   return res.json();
 }
 
+/** Sums of the ledger for the balances up to today; null = calculate them from the events (also when it fails). */
+export async function fetchLedger(timeboardId) {
+  try {
+    const res = await apiFetch(`${API_BASE}/events/ledger?timeboardId=${encodeURIComponent(timeboardId)}`, { headers: getHeaders() });
+    return res.ok ? (await res.json()).rows : null;
+  } catch (err) {
+    console.warn('Ledger not loaded:', err.message);
+    return null;
+  }
+}
+
 export async function fetchEventById(id) {
   const res = await apiFetch(`${API_BASE}/events/${id}`, {
     headers: getHeaders()

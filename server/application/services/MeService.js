@@ -3,6 +3,7 @@ import { accessService } from './AccessService.js';
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
 import { personRepository } from '../../infrastructure/database/supabase/SupabasePersonRepository.js';
 import { timelineService } from './TimelineService.js';
+import { ledgerReadService } from './LedgerReadService.js';
 import { pocketRepository } from '../../infrastructure/database/supabase/SupabasePocketRepository.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { ReceiptPart, MovementKind, DiaryPublishStatus, TimeboardType, isCancelledStatus, isPositiveStatus, TimelineType, isWalletTimelineType, PersonRole, TimelineStatus, normalizeTimelineType, isLoanTimelineType, BalanceViewMode, EntityDirection, isKindInBalanceViewMode, paymentChannelOf } from '../../../shared/enums/index.js';
@@ -144,6 +145,7 @@ export class MeService {
     const today = new Date();
     const horizon = new Date(today.getFullYear() + 1, today.getMonth(), 1);
     return computeMoneySummary({
+      ledgerRows: await ledgerReadService.rowsOf(timeboardId),
       events,
       timelineTypeMap: new Map((timelines || []).map((tl) => [String(tl.id), tl.type])),
       pockets: pockets || [],

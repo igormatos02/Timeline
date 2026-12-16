@@ -22,6 +22,8 @@ import { accountInitialValue, computeSpaceBalances, savingsEffect, GENERAL_SPACE
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import { useLedgerRows } from '../../context/LedgerContext.jsx';
+import { ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 
 export default function InvestmentTimelineHeader({
   timeline,
@@ -68,6 +70,9 @@ export default function InvestmentTimelineHeader({
     ? allPockets.filter((p) => p.id === activePocketId)
     : allPockets;
 
+  // The ledger has no entities: with one picked, or a single pocket, the balances come from the listed movements
+  const ledgerRows = useLedgerRows(!isPocketFiltered && filteredEvents === undefined && !selectedEntityId);
+
   if (!timeline) return null;
 
   const metrics = timeline.metrics || {};
@@ -87,7 +92,7 @@ export default function InvestmentTimelineHeader({
   // Balance of each space (shared engine): initial value + effective movements (external ones included)
   // The account's own opening balance belongs to the General space: it is left out when one pocket is selected
   const generalInitial = !isPocketFiltered || activePocketId === GENERAL_SPACE_KEY ? accountInitialValue(timeline) : 0;
-  const pocketBalances = computeSpaceBalances({ events: eventsList, pockets, side: 'realized', generalInitial });
+  const pocketBalances = ledgerRows ? ledgerSpaces(ledgerRows, { pockets, generalInitial }) : computeSpaceBalances({ events: eventsList, pockets, side: 'realized', generalInitial });
   let totalPocketsAccumulated = 0;
   // A closed pocket leaves the list once its closing date has passed (its months still count in the totals),
   // unless it is the pocket picked in the sidebar filter

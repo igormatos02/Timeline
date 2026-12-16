@@ -254,6 +254,7 @@ function Last6MonthsTimeSeriesChart({ series = [], t }) {
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import { useLedgerRows } from '../../context/LedgerContext.jsx';
 
 export default function BalanceTimelineHeader({
   // Extra control shown next to the header actions (the balance mode switch)
@@ -336,6 +337,9 @@ export default function BalanceTimelineHeader({
     }
     return set;
   }, [allTimelines, timeline]);
+
+  // Balances up to today from the ledger, when the header shows the whole board
+  const ledgerRows = useLedgerRows(filteredEvents === undefined && !selectedEntityId);
 
   const eventsList = React.useMemo(() => {
     if (filteredEvents !== undefined) {
@@ -643,12 +647,14 @@ export default function BalanceTimelineHeader({
     timelineTypeMap,
     computeFromMonth,
     currentMonthStr,
-    targetHorizonMonthStr
+    targetHorizonMonthStr,
+    ledgerRows
   });
 
   // "Where is my money" (shared engine): effective movements up to the current month, loans from their metrics
   const moneySummary = activeViewMode === WHERE_VIEW_MODE
     ? computeMoneySummary({
+        ledgerRows,
         events: eventsList,
         timelineTypeMap,
         pockets: effectivePockets,

@@ -1,7 +1,15 @@
 import { recordedMovementService } from './RecordedMovementService.js';
 import { financialEventService } from './FinancialEventService.js';
+import { ledgerService } from './LedgerService.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { TimeboardType } from '../../../shared/enums/index.js';
+
+// Runs a change of the movements and then lets the ledger follow it, without making the person wait
+const withLedger = async (change) => {
+  const result = await change();
+  ledgerService.catchUpLater();
+  return result;
+};
 
 export class EventService {
   async getServiceForTimeboard(timeboardId) {
@@ -29,20 +37,20 @@ export class EventService {
 
   async createEvent(eventData) {
     const service = await this.getServiceForTimeboard(eventData.timeboardId);
-    return service.createEvent(eventData);
+    return withLedger(() => service.createEvent(eventData));
   }
 
   async updateEvent(id, updates, context = {}) {
     const service = await this.getServiceForTimeboard(updates.timeboardId);
-    return service.updateEvent(id, updates, context);
+    return withLedger(() => service.updateEvent(id, updates, context));
   }
 
   async toggleEventPayment(id, explicitStatus = null, actor = null) {
-    return financialEventService.toggleEventPayment(id, explicitStatus, actor);
+    return withLedger(() => financialEventService.toggleEventPayment(id, explicitStatus, actor));
   }
 
   async setEventStatus(id, options = {}) {
-    return financialEventService.setEventStatus(id, options);
+    return withLedger(() => financialEventService.setEventStatus(id, options));
   }
 
   async addEventNote(id, options = {}) {
@@ -54,11 +62,11 @@ export class EventService {
   }
 
   async deleteEvent(id, options = {}) {
-    return financialEventService.deleteEvent(id, options);
+    return withLedger(() => financialEventService.deleteEvent(id, options));
   }
 
   async correctEvent(id, options = {}) {
-    return recordedMovementService.correct(id, options);
+    return withLedger(() => recordedMovementService.correct(id, options));
   }
 
   async deletionImpact(id, options = {}) {
@@ -66,7 +74,7 @@ export class EventService {
   }
 
   async payUpTo(payload) {
-    return financialEventService.payUpTo(payload);
+    return withLedger(() => financialEventService.payUpTo(payload));
   }
 }
 

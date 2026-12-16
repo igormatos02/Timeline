@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.16.0](https://github.com/igormatos02/Timeline/compare/v0.15.0...v0.16.0) (2026-12-16)
+
+
+### Features
+
+* a change of a series is worth until the next one already planned ([a1990e5](https://github.com/igormatos02/Timeline/commit/a1990e575e26c5c5ee16ebc81b17865b5ea092c4))
+* read one timeboard in a single call, without the row limit ([b30462f](https://github.com/igormatos02/Timeline/commit/b30462f0591dab234ecbe7c1112a6779146c012d))
+
+
+### Bug Fixes
+
+* editing one month of a series no longer fails on the id of the month ([4537ac3](https://github.com/igormatos02/Timeline/commit/4537ac3f7c64ae85673c5b92dbb6230325c3cc2d))
+
 ## [0.15.0](https://github.com/igormatos02/Timeline/compare/v0.14.0...v0.15.0) (2026-12-16)
 
 

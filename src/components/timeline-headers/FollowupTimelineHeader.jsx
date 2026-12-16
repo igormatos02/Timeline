@@ -99,6 +99,7 @@ export default function FollowupTimelineHeader({
       headerColor={headerColor}
       left={
         <HeaderTitleBlock
+          collapsed={collapsed}
           color={headerColor}
           name={timeline.name || t('followupHeader.defaultTitle')}
           description={t('followupHeader.followupsCount', { count: totalCount })}

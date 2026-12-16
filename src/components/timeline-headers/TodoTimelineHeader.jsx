@@ -80,6 +80,7 @@ export default function TodoTimelineHeader({
       style={{ borderTop: `3px solid ${headerColor}` }}
       header={
         <HeaderTitleBlock
+          collapsed={collapsed}
           color={headerColor}
           name={timeline.name || t('todoHeader.defaultTitle')}
           description={t('todoHeader.tasksCount', { count: totalCount })}

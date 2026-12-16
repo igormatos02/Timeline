@@ -96,6 +96,7 @@ export default function IncomeTimelineHeader({
         headerColor={headerColor}
         left={
           <HeaderTitleBlock
+            collapsed={collapsed}
             color={headerColor}
             name={timeline.name}
             description={timeline.description}

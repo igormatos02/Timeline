@@ -4,6 +4,7 @@ import CopyIdButton from './CopyIdButton.jsx';
 export default function HeaderTitleBlock({
   name,
   description,
+  collapsed = false,
   id
 }) {
   return (
@@ -14,7 +15,7 @@ export default function HeaderTitleBlock({
           {id && <CopyIdButton id={id} />}
         </h1>
       </div>
-      {description && (
+      {!collapsed && description && (
         <p
           style={{
             margin: '2px 0 0',

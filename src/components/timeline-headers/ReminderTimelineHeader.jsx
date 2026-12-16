@@ -203,6 +203,7 @@ export default function ReminderTimelineHeader({
       headerColor={headerColor}
       left={
         <HeaderTitleBlock
+          collapsed={collapsed}
           color={headerColor}
           name={timeline.name}
           description={timeline.description}

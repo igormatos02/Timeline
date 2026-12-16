@@ -9,7 +9,7 @@ export default function FutureHorizonButton({
 }) {
   if (!onLoadMoreFuture) return null;
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', padding: '16px 0 28px 0', position: 'relative', zIndex: 10 }}>
+    <div className="future-horizon-row">
       <button
         type="button"
         className="btn btn-secondary btn-sm"

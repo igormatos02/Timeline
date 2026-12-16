@@ -144,6 +144,7 @@ export default function IndividualTimelineHeader({
       headerColor={headerColor}
       left={
         <HeaderTitleBlock
+          collapsed={collapsed}
           color={headerColor}
           name={timeline.name}
           description={timeline.description}

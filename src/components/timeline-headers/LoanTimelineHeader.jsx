@@ -226,7 +226,13 @@ export default function LoanTimelineHeader({
           : 'none'
       }}
       left={
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        <div
+          style={
+            collapsed
+              ? { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 12px' }
+              : { display: 'flex', flexDirection: 'column', gap: '2px' }
+          }
+        >
           <div
             style={{
               display: 'flex',
@@ -346,7 +352,7 @@ export default function LoanTimelineHeader({
 
           <div
             style={{
-              margin: '3px 0 0',
+              margin: collapsed ? 0 : '3px 0 0',
               fontSize: '0.78rem',
               color: textColorMuted,
               display: 'flex',
@@ -355,7 +361,7 @@ export default function LoanTimelineHeader({
               flexWrap: 'wrap'
             }}
           >
-            {timeline.description && (
+            {!collapsed && timeline.description && (
               <span>
                 {timeline.description}
               </span>

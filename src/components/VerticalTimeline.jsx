@@ -530,7 +530,8 @@ function VerticalTimeline({
 
       const navHeight = navbar ? navbar.offsetHeight : 68;
       const dockHeight = stickyDock ? stickyDock.offsetHeight : 80;
-      const totalStickyOffset = navHeight + 24 + dockHeight + 14;
+      const headerGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-gap')) || 0;
+      const totalStickyOffset = navHeight + headerGap + dockHeight + 14;
 
       const elementDocTop = targetNode.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
       const targetY = elementDocTop - totalStickyOffset;

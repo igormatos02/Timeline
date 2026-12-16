@@ -1,6 +1,8 @@
 :root {
   --navbar-height: 68px;
-  --header-gap: 24px;
+  --header-gap: 10px;
+  /* Shared by the sidebar top and the minimized timeline header (borders included) */
+  --panel-bar-height: 50px;
   --sticky-top: calc(var(--navbar-height) + var(--header-gap));
 }
 
@@ -169,6 +171,8 @@
 /* Unified Sidebar Top Header (Workspace Switcher) */
 .sidebar-unified-header {
   position: relative;
+  /* The sidebar adds its own 1px top border */
+  height: calc(var(--panel-bar-height) - 1px);
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -305,8 +309,8 @@
   top: var(--sticky-top);
   z-index: 38;
   background: transparent;
-  padding: 0 0 10px 0;
-  margin-bottom: 8px;
+  /* With the 10px margin of the header: 15px down to the timeline */
+  padding: 0 0 5px 0;
 }
 
 /* Active Timeline Banner Card */
@@ -602,7 +606,7 @@
    ======================================================== */
 .vertical-timeline-container {
   position: relative;
-  padding: 10px 0 40px 0;
+  padding: 0 0 40px 0;
 }
 
 /* Central or Left Spine Line */
@@ -740,6 +744,15 @@
   margin-left: 45px;
   flex: 1;
   min-width: 0;
+}
+
+/* Load more months button, aligned with the left edge of the cards (date column + card margin) */
+.future-horizon-row {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 0 15px 165px;
 }
 
 /* Grouping Container Cards (Weeks, Months, Years) */
@@ -1219,6 +1232,10 @@
     padding-left: 50px;
     padding-right: 0;
     margin-bottom: 8px;
+  }
+
+  .future-horizon-row {
+    padding-left: 50px;
   }
 
   .day-content-col {

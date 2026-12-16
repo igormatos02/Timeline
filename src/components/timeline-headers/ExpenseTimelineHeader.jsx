@@ -100,6 +100,7 @@ export default function ExpenseTimelineHeader({
         headerColor={headerColor}
         left={
           <HeaderTitleBlock
+            collapsed={collapsed}
             color={headerColor}
             name={timeline.name}
             description={timeline.description}

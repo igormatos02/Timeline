@@ -126,6 +126,7 @@ export default function DiaryTimelineHeader({
       headerColor={headerColor}
       left={
         <HeaderTitleBlock
+          collapsed={collapsed}
           color={headerColor}
           icon={<BookOpen size={18} />}
           name={timeline.name}

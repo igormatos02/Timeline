@@ -556,6 +556,7 @@ export default function BalanceTimelineHeader({
         headerColor={headerColor}
         left={
           <HeaderTitleBlock
+            collapsed={collapsed}
             color={headerColor}
             name={timeline.name}
             description={timeline.description}

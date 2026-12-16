@@ -31,7 +31,7 @@ export default function HeaderShell({
       className={`timeline-hero glass-panel ${collapsed ? 'hero-collapsed' : ''}`}
       style={{
         '--active-timeline-color': actualColor,
-        padding: '14px 20px',
+        padding: collapsed ? '0 20px' : '14px 20px',
         marginBottom: '10px',
         boxShadow: 'var(--shadow-sm)',
         ...actualStyle
@@ -44,6 +44,8 @@ export default function HeaderShell({
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '12px',
+          // Minimum only: on narrow screens the content wraps and the bar grows
+          minHeight: collapsed ? 'calc(var(--panel-bar-height) - 2px)' : undefined,
           paddingBottom: collapsed ? '0' : '12px',
           borderBottom: collapsed ? 'none' : `1px solid ${actualColor || 'var(--border-glass)'}`
         }}

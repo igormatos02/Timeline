@@ -449,8 +449,8 @@ export default function CreateTimelineModal({
             />
           </div>
 
-          {/* Valor Inicial para Entradas */}
-          {isWalletTimelineType(formData.type) && (
+          {/* Initial value of the wallet / account */}
+          {(isWalletTimelineType(formData.type) || normalizeTimelineType(formData.type) === TimelineType.INVESTMENT) && (
             <div className="form-group">
               <label className="form-label">{t('createTimelineModal.initialValueLabel')}</label>
               <input

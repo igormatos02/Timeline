@@ -1,3 +1,4 @@
+import { accountInitialTotal } from '../../shared/finance/savingsSpaces.js';
 import React, { useState, useMemo } from 'react';
 import {
   TrendingUp,
@@ -100,16 +101,9 @@ export default function IncomeEvolutionChart({
     const data = [];
     let runningTotal = 0;
     if (activeFinancialTab === 'investimentos' || isInvestment) {
-      let pocketsSum = 0;
-      if (Array.isArray(timeline?.pockets) && timeline.pockets.length > 0) {
-        timeline.pockets.forEach((p) => {
-          pocketsSum += Number(p.initial_value ?? p.initialValue ?? 0);
-        });
-      }
-      if (pocketsSum > 0) {
-        runningTotal += pocketsSum;
-      } else if (Number(timeline?.initialValue ?? timeline?.initial_value ?? 0) > 0) {
-        runningTotal += Number(timeline?.initialValue ?? timeline?.initial_value);
+      const initialTotal = accountInitialTotal({ account: timeline, pockets: timeline?.pockets });
+      if (initialTotal > 0) {
+        runningTotal += initialTotal;
       } else {
         const seenInitial = new Set();
         (events || []).forEach((ev) => {

@@ -23,6 +23,8 @@ import {
   ExpenseEventCategory,
   InvestmentEventCategory,
   TimelineColor,
+  TimelineType,
+  normalizeTimelineType,
   normalizeRecurrence,
   PocketTransferKind,
   normalizePeriodicity
@@ -30,7 +32,7 @@ import {
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { generateUUID } from '../utils/uuid.js';
-import { computeSpaceBalances, GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
+import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
 
 // Outflows of the account: withdrawal (back to the available money), expense paid by the account, transfer
 // between two spaces (General / pockets)
@@ -74,6 +76,7 @@ export default function AccountOutflowModal({
   defaultPocketId = null,
   pockets = [],
   timeline = null,
+  allTimelines = [],
   events = []
 }) {
   const { t, dateLocale } = useTranslation();
@@ -155,13 +158,18 @@ export default function AccountOutflowModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialData, initialDay, expenseCategoryMeta, defaultPocketId, pockets]);
 
+  // The form also opens outside the account (e.g. from the balance): its opening balance comes from the account
+  const account = [timeline, ...(allTimelines || [])].find((tl) => normalizeTimelineType(tl?.type) === TimelineType.INVESTMENT);
+  const generalInitial = accountInitialValue(account);
+
   // Effective balance of every space (the movement being edited is left out)
   const spaceBalances = useMemo(() => computeSpaceBalances({
     events,
     pockets,
     side: 'realized',
-    excludeEventId: initialData?.id || null
-  }), [events, pockets, initialData?.id]);
+    excludeEventId: initialData?.id || null,
+    generalInitial
+  }), [events, pockets, initialData?.id, generalInitial]);
 
   if (!isOpen) return null;
 

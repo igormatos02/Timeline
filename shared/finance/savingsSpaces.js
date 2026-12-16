@@ -29,6 +29,19 @@ export function savingsEffect(movement) {
   return 0;
 }
 
+/** Opening balance of the account's General space (initial value of the account timeline). */
+export function accountInitialValue(account) {
+  return Number(account?.initialValue ?? account?.initial_value ?? 0) || 0;
+}
+
+/** Opening balance of the whole account: the General space plus every pocket. */
+export function accountInitialTotal({ account = null, pockets = [] } = {}) {
+  return (pockets || []).reduce(
+    (sum, p) => sum + (Number(p.initial_value ?? p.initialValue ?? 0) || 0),
+    accountInitialValue(account)
+  );
+}
+
 /**
  * Balance of each savings space (each pocket + the General space), including the pockets' initial values.
  * Transfers move money between two spaces without changing the total.

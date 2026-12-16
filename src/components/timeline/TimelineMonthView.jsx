@@ -11,6 +11,7 @@ import AddEventButton from './AddEventButton.jsx';
 import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
 import MonthProjectionBadges from '../MonthProjectionBadges.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { accountInitialValue } from '../../../shared/finance/savingsSpaces.js';
 import AccountMonthSpaces from '../account/AccountMonthSpaces.jsx';
 import LazyMonthBody from './LazyMonthBody.jsx';
 
@@ -403,6 +404,7 @@ export default function TimelineMonthView({
                     monthEvents={mGroup.events}
                     allEvents={timeline.events || []}
                     pockets={pockets}
+                    generalInitial={accountInitialValue(timeline)}
                     spaceFilter={selectedCategoryFilter}
                     color={timeline.color || TimelineColor.INVESTMENT}
                     palette={paletteTheme}

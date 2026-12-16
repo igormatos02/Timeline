@@ -16,6 +16,7 @@ const ALL_SPACES_FILTERS = [EventStatus.ALL, 'all', 'Todos'];
  *   monthEvents        - movements of the month (already filtered by the sidebar)
  *   allEvents          - every movement of the account (for the balances)
  *   pockets            - pockets of the account
+ *   generalInitial     - opening balance of the account's General space
  *   spaceFilter        - pocket filter of the sidebar: all, GENERAL_SPACE_KEY or a pocket id
  *   color, palette     - timeline color and palette theme
  *   onAddMovement(dateStr, null)       - movement of the current account
@@ -31,6 +32,7 @@ export default function AccountMonthSpaces({
   monthEvents = [],
   allEvents = [],
   pockets = [],
+  generalInitial = 0,
   spaceFilter = EventStatus.ALL,
   color = TimelineColor.INVESTMENT,
   palette,
@@ -61,8 +63,9 @@ export default function AccountMonthSpaces({
     events: allEvents,
     pockets,
     side: isFutureMonth ? 'projected' : 'realized',
-    upToMonth: monthKey
-  }), [allEvents, pockets, isFutureMonth, monthKey]);
+    upToMonth: monthKey,
+    generalInitial
+  }), [allEvents, pockets, isFutureMonth, monthKey, generalInitial]);
 
   const activeMonthEvents = (monthEvents || []).filter(
     (ev) => ev && !ev.isDeleted && !isCancelledStatus(ev.status) && ev.status !== EventStatus.DELETED

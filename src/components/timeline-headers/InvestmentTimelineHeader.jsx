@@ -18,7 +18,7 @@ import IncomeEvolutionChart from '../IncomeEvolutionChart.jsx';
 import { computeMonthDiff } from '../../utils/timelineCharts.js';
 import { pocketHasTarget } from '../../utils/pocketUtils.js';
 import { classifyMovement, isActiveMovement } from '../../../shared/finance/movements.js';
-import { computeSpaceBalances, savingsEffect, GENERAL_SPACE_KEY } from '../../../shared/finance/savingsSpaces.js';
+import { accountInitialValue, computeSpaceBalances, savingsEffect, GENERAL_SPACE_KEY } from '../../../shared/finance/savingsSpaces.js';
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
@@ -85,7 +85,9 @@ export default function InvestmentTimelineHeader({
   const pocketColors = paletteTheme.colors && paletteTheme.colors.length > 1 ? paletteTheme.colors : TIMELINE_COLOR_PRESETS;
 
   // Balance of each space (shared engine): initial value + effective movements (external ones included)
-  const pocketBalances = computeSpaceBalances({ events: eventsList, pockets, side: 'realized' });
+  // The account's own opening balance belongs to the General space: it is left out when one pocket is selected
+  const generalInitial = !isPocketFiltered || activePocketId === GENERAL_SPACE_KEY ? accountInitialValue(timeline) : 0;
+  const pocketBalances = computeSpaceBalances({ events: eventsList, pockets, side: 'realized', generalInitial });
   let totalPocketsAccumulated = 0;
   // A closed pocket leaves the list once its closing date has passed (its months still count in the totals),
   // unless it is the pocket picked in the sidebar filter
@@ -209,7 +211,6 @@ export default function InvestmentTimelineHeader({
 
   // 3. ATUAL: TOTAL RECEBIDO / APORTADO (INCLUINDO APORTE INICIAL & DEPÓSITOS EXTERNOS) & TARGET
   let totalInstallmentsReceived = 0;
-  let initialContribution = 0;
   let totalReceivedCount = 0;
   let highestTargetVersion = -1;
   let customTarget = 0;
@@ -229,9 +230,6 @@ export default function InvestmentTimelineHeader({
         totalInstallmentsReceived += savingsEffect(movement);
         totalReceivedCount += 1;
       }
-      if (Number(ev.initialInvestedAmount || 0) > 0 && (ev.isFirstOccurrence || !ev.isProjected)) {
-        initialContribution += Number(ev.initialInvestedAmount);
-      }
       const evVer = Number(ev.version !== undefined ? ev.version : (ev.eventVersion !== undefined ? ev.eventVersion : (ev.event_version || 0)));
       if (Number(ev.targetAmount || 0) > 0 && evVer >= highestTargetVersion) {
         highestTargetVersion = evVer;
@@ -250,8 +248,8 @@ export default function InvestmentTimelineHeader({
   });
 
   const initialValueAmount = isPocketFiltered
-    ? Number(selectedPocket?.initial_value ?? selectedPocket?.initialValue ?? 0)
-    : (pocketsInitialSum > 0 ? pocketsInitialSum : Number(timeline.initialValue ?? timeline.initial_value ?? initialContribution ?? 0));
+    ? Number(selectedPocket?.initial_value ?? selectedPocket?.initialValue ?? generalInitial)
+    : pocketsInitialSum + generalInitial;
 
   const totalReceived = initialValueAmount + totalInstallmentsReceived;
 

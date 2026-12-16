@@ -171,6 +171,7 @@ export default function AppModals({
         defaultPocketId={withdrawalDefaultPocketId}
         pockets={pockets}
         timeline={activeTimeline}
+        allTimelines={activeTimeboardTimelines}
         events={activeTimeline?.events || rawEvents || []}
       />
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, Settings, Trash2, RotateCcw } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-import { TimelineStatus, TimelineColor, TIMELINE_COLOR_PRESETS, getFixedTimelineColor, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
+import { TimelineStatus, TimelineType, TimelineColor, TIMELINE_COLOR_PRESETS, getFixedTimelineColor, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
 import { findPaletteByColor } from '../../shared/config/colorPalettes.js';
 
 export default function EditTimelineSettingsModal({
@@ -23,7 +23,8 @@ export default function EditTimelineSettingsModal({
   });
 
   const resolvedType = normalizeTimelineType(initialData?.type);
-  const isIncome = isWalletTimelineType(resolvedType);
+  // The wallet and the account start from an opening balance
+  const hasInitialValue = isWalletTimelineType(resolvedType) || resolvedType === TimelineType.INVESTMENT;
   // Balance, wallet and savings keep their palette: no color choice for them
   const fixedColor = getFixedTimelineColor(resolvedType);
 
@@ -193,8 +194,8 @@ export default function EditTimelineSettingsModal({
             />
           </div>
 
-          {/* Initial Value for Income */}
-          {isIncome && (
+          {/* Initial value of the wallet / account */}
+          {hasInitialValue && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <label style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-dim)' }}>
                 {t('editTimelineSettingsModal.initialValueLabel')}

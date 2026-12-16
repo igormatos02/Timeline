@@ -1,33 +1,20 @@
 import { EventType, TimelineType, normalizeTimelineType } from '../enums/index.js';
 import { classifyMovement } from '../../shared/finance/movements.js';
+import { accountInitialTotal } from '../../shared/finance/savingsSpaces.js';
 import { computeFinancialPosition } from '../../shared/finance/financialPosition.js';
 
 /**
- * Initial value of the savings pockets (used in "Poupado" of the balance header).
+ * Initial value of the account: its own opening balance and the one of its pockets (used in "Poupado" of the balance header).
  */
 export function computePocketsInitialTotal({ pockets = [], timelines = [], events = [] }) {
-    // Use pockets directly (timelines from API does not include .pockets sub-arrays)
-    if (Array.isArray(pockets) && pockets.length > 0) {
-      return pockets.reduce((sum, p) => sum + Number(p.initial_value ?? p.initialValue ?? 0), 0);
-    }
-
-    // Fallback: check timelines.pockets (populated when timeline objects include them)
-    let sum = 0;
-    (timelines || []).forEach((tl) => {
-      if (normalizeTimelineType(tl?.type) === TimelineType.INVESTMENT) {
-        let pocketsSum = 0;
-        if (Array.isArray(tl.pockets) && tl.pockets.length > 0) {
-          tl.pockets.forEach((p) => {
-            pocketsSum += Number(p.initial_value ?? p.initialValue ?? 0);
-          });
-        }
-        if (pocketsSum > 0) {
-          sum += pocketsSum;
-        } else {
-          sum += Number(tl.initialValue ?? tl.initial_value ?? 0);
-        }
-      }
-    });
+    // `pockets` has the pockets of the whole board; without it, the ones that come inside the timelines are used
+    const hasPockets = Array.isArray(pockets) && pockets.length > 0;
+    const accounts = (timelines || []).filter((tl) => normalizeTimelineType(tl?.type) === TimelineType.INVESTMENT);
+    let sum = accounts.reduce(
+      (total, account) => total + accountInitialTotal({ account, pockets: hasPockets ? [] : account.pockets }),
+      hasPockets ? accountInitialTotal({ pockets }) : 0
+    );
+    if (hasPockets) return sum;
 
     if (sum === 0) {
       const seenInitial = new Set();

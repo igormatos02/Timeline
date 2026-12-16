@@ -86,7 +86,7 @@ function resolveObligator({ obligationPerson, persons = [], event = null }) {
   return { obligatorName, obligatorDetails };
 }
 
-function resolveIssuer({ timeboard, currentUser, t }) {
+export function resolveIssuer({ timeboard, currentUser, t }) {
   const adminName = currentUser?.name || currentUser?.user_metadata?.full_name || currentUser?.email || t('email.roleAdmin');
   const timeboardName = timeboard?.description || t('receipt.timeboard');
   const rawPrintTemplate = timeboard?.print_template ?? timeboard?.printTemplate ?? '';
@@ -100,7 +100,7 @@ function resolveIssuer({ timeboard, currentUser, t }) {
   return { adminName, timeboardName, timeboardDesc };
 }
 
-const RECEIPT_STYLES = `
+export const RECEIPT_STYLES = `
         * { box-sizing: border-box; margin: 0; padding: 0; }
         .verify-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px dashed ${PrintTheme.border}; }
         .verify-qr svg { display: block; width: 64px; height: 64px; }
@@ -460,7 +460,7 @@ ${RECEIPT_STYLES}
 }
 
 // Table styles shared by the printable documents (declarations, history)
-const DOCUMENT_TABLE_STYLES = `
+export const DOCUMENT_TABLE_STYLES = `
         .charges-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
         .charges-table th, .charges-table td { padding: 6px 8px; text-align: left; border-bottom: 1px solid currentColor; }
         .charges-table th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -772,7 +772,7 @@ ${DOCUMENT_TABLE_STYLES}
 }
 
 // Escapes user-provided text (names, titles) before it is inserted into the printable HTML
-const escapeHtml = (value) => String(value ?? '')
+export const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;')
   .replace(/</g, '&lt;')
   .replace(/>/g, '&gt;')

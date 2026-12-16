@@ -6,7 +6,7 @@ import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
 import { differenceInCalendarMonths, format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
-import { Calendar, Clock, EyeOff, TrendingDown } from 'lucide-react';
+import { Calendar, Clock, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
 import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
 import MonthProjectionBadges from '../MonthProjectionBadges.jsx';
@@ -67,6 +67,7 @@ export default function TimelineMonthView({
   onOpenAmortizationModal,
   onOpenCreatePocket,
   onOpenEditInstallment,
+  onOpenMonthClosing,
   onOpenWithdrawModal,
   onPayUpToHere,
   onToggleLoanPayment,
@@ -335,6 +336,34 @@ export default function TimelineMonthView({
                           </button>
                         );
                       })()}
+
+                      {onOpenMonthClosing && isBalancoView && !isFutureMonth && !isNotComputedMonth && (
+                        <button
+                          type="button"
+                          className="action-icon-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenMonthClosing(monthKeyStr);
+                          }}
+                          title={t('monthClosing.open', { month: monthTitleStr })}
+                          aria-label={t('monthClosing.open', { month: monthTitleStr })}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '26px',
+                            height: '26px',
+                            padding: 0,
+                            borderRadius: '6px',
+                            border: '1px solid var(--border-glass)',
+                            background: 'transparent',
+                            color: 'var(--text-muted)',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Printer size={14} />
+                        </button>
+                      )}
 
                       <AddEventButton
                         targetDayStr={format(mGroup.monthDate, 'yyyy-MM-01')}

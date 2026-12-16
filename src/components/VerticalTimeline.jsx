@@ -88,6 +88,7 @@ import { GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
 
 
 import ReceiptModal from './modals/ReceiptModal.jsx';
+import MonthClosingModal from './reports/MonthClosingModal.jsx';
 import HistoryPrintModal from './modals/HistoryPrintModal.jsx';
 import { EventActionsProvider } from '../context/EventActionsContext.jsx';
 import { usePermissions } from '../context/PermissionsContext.jsx';
@@ -164,7 +165,9 @@ function VerticalTimeline({
   // Read-only users (individual role) cannot create or change anything on the timeline.
   // Actions follow the role on the timeboard (shared/permissions.js): creating / editing needs `canEdit`,
   // pockets and timelines need `canManage`; `isReadOnly` (individual) also restricts the filters shown
-  const { isReadOnly, canEdit, canManage } = usePermissions();
+  const { isReadOnly, canEdit, canManage, canPrint } = usePermissions();
+  // Month ('yyyy-MM') whose closing is open
+  const [closingMonth, setClosingMonth] = useState(null);
   const onOpenCreatePocket = canManage ? onOpenCreatePocketProp : undefined;
   const onEditPocket = canManage ? onEditPocketProp : undefined;
   const onDeletePocket = canManage ? onDeletePocketProp : undefined;
@@ -1783,6 +1786,7 @@ function VerticalTimeline({
                 onOpenAmortizationModal={onOpenAmortizationModal}
                 onOpenCreatePocket={onOpenCreatePocket}
                 onOpenEditInstallment={onOpenEditInstallment}
+                onOpenMonthClosing={canPrint && !isReadOnly ? setClosingMonth : undefined}
                 onOpenWithdrawModal={onOpenWithdrawModal}
                 onPayUpToHere={onPayUpToHere}
                 onToggleLoanPayment={onToggleLoanPayment}
@@ -1885,6 +1889,19 @@ function VerticalTimeline({
         )}
 
         {/* Modal de Impressão / Pré-visualização do Recibo */}
+        {closingMonth && (
+          <MonthClosingModal
+            month={closingMonth}
+            onClose={() => setClosingMonth(null)}
+            timeboard={activeTimeboard}
+            timeline={timeline}
+            pockets={pockets}
+            persons={persons}
+            fromMonth={computeFromMonth}
+            currentUser={currentUser}
+          />
+        )}
+
         {receiptModalData && receiptModalData.isOpen && (
           <ReceiptModal
             isOpen={receiptModalData.isOpen}

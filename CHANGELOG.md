@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.21.0](https://github.com/igormatos02/Timeline/compare/v0.20.0...v0.21.0) (2026-12-16)
+
+
+### Features
+
+* printable closing of each month in the balance ([39397fe](https://github.com/igormatos02/Timeline/commit/39397fee7e0ce4ba3a101da1e5d9b2a59309b9c6))
+
 ## [0.20.0](https://github.com/igormatos02/Timeline/compare/v0.19.1...v0.20.0) (2026-12-16)
 
 

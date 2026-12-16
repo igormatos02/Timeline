@@ -499,6 +499,7 @@ export const translations = {
     actionSave: "Save",
     actionCancel: "Cancel",
     actionCancelEvent: "Cancel Event",
+    actionDuplicateEvent: "Duplicate to another month",
     actionCorrectEvent: "Correct",
     actionCorrectEventHint: "Opens a pre-filled form: when you save it, this movement is cancelled and the correct one is created",
     actionReactivateEvent: "Reactivate Event",
@@ -602,6 +603,7 @@ export const translations = {
 
     // Modal Events
     modal: {
+      duplicateMovement: "Duplicate movement",
       correctMovement: "Correct movement",
       day: "Day",
       condoDepositNew: "New Entry",
@@ -3443,6 +3445,7 @@ export const translations = {
     actionSave: "Guardar",
     actionCancel: "Cancelar",
     actionCancelEvent: "Cancelar Evento",
+    actionDuplicateEvent: "Duplicar para outro mês",
     actionCorrectEvent: "Corrigir",
     actionCorrectEventHint: "Abre o formulário preenchido: ao guardar, este movimento é cancelado e o correto é criado",
     actionReactivateEvent: "Reativar Evento",
@@ -3546,6 +3549,7 @@ export const translations = {
 
     // Modal Events
     modal: {
+      duplicateMovement: "Duplicar movimento",
       correctMovement: "Corrigir movimento",
       day: "Dia",
       condoDepositNew: "Nova Entrada",

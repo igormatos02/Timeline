@@ -444,6 +444,8 @@ export default function CashFlowEventModal({
       title={
         initialData?.correctionOf
           ? t('modal.correctMovement')
+          : initialData?.isDuplicate
+          ? t('modal.duplicateMovement')
           : isEditing
             ? t(config.titleKeys.editKey)
             : (allowTypeSwitch ? t('buttons.addMovement') : t(config.titleKeys.newKey))

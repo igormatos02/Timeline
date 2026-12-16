@@ -118,7 +118,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isRevertConfirmOpen, setIsRevertConfirmOpen] = useState(false);
   // Payment date edited directly on the ticket (paid / received events)
-  const { saveReceiptDate, saveReceiptNumber, getProposedReceiptNumber, addEventNote, deleteEventNote, correctEvent, currentUserId } = useEventActions();
+  const { saveReceiptDate, saveReceiptNumber, getProposedReceiptNumber, addEventNote, deleteEventNote, correctEvent, duplicateEvent, currentUserId } = useEventActions();
   const [isReceiptDateOpen, setIsReceiptDateOpen] = useState(false);
   const [receiptDateDraft, setReceiptDateDraft] = useState(null);
   const [isSavingReceiptDate, setIsSavingReceiptDate] = useState(false);
@@ -1247,6 +1247,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     categoryPickerPopoverRef,
     categoryPickerPos,
     correctEvent,
+    duplicateEvent,
     currentMonthEndStr,
     draftSubparts,
     editingSubpartIdx,

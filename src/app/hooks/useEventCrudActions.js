@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { format } from 'date-fns';
 import { buildCorrectionDraft, isLockableMovement, isLockedMovement } from '../../../shared/finance/corrections.js';
+import { buildDuplicateDraft } from '../../../shared/finance/duplicates.js';
 import { AmortizationEventCategory, EventDeletionMode, EventRecurrence, EventStatus, EventType, FINANCIAL_ADVANCE_PAYMENT_TYPES, FollowupStatus, TimelineType, isAccountOutflowEvent, isCancelledStatus, isPocketTransferEvent, isPositiveStatus, normalizePeriodicity, normalizeRecurrence, StatusChangeReason } from '../../enums/index.js';
 import * as api from '../../services/api';
 import { generateUUID } from '../../utils/uuid.js';
@@ -75,6 +76,18 @@ export function useEventCrudActions({
     setEventModalDefaultNature(nature);
     setIsEventModalOpen(true);
   }, [handleOpenAmortizationModal, handleOpenWithdrawalModal]);
+
+  // "Duplicate" a one-time movement: the form opens as a new movement, pre-filled, in the next month
+  const handleDuplicateEvent = useCallback((eventObj) => {
+    if (!eventObj?.date) return;
+    focusedMonthRef.current = eventObj.date.substring(0, 7);
+    scrollYBeforeModalRef.current = window.scrollY;
+    const draft = buildDuplicateDraft(eventObj);
+    setEditingEvent(draft);
+    setSelectedDateForNewEvent(draft.date);
+    setEventModalDefaultNature(eventObj.eventType);
+    setIsEventModalOpen(true);
+  }, []);
 
   // "Correct" an effective movement: opens the matching form pre-filled with its data (as a new one-time
   // movement); the original occurrence is cancelled only when the correction is saved (see handleSaveEvent)
@@ -424,6 +437,7 @@ export function useEventCrudActions({
   return {
     handleConfirmDeleteEvent,
     handleCorrectEvent,
+    handleDuplicateEvent,
     handleOpenCreateEvent,
     handleOpenEditEvent,
     handlePatchEventLocal,

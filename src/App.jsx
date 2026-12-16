@@ -430,6 +430,7 @@ export default function App() {
   const {
     handleConfirmDeleteEvent,
     handleCorrectEvent,
+    handleDuplicateEvent,
     handleOpenCreateEvent: openCreateEventModal,
     handleOpenEditEvent,
     handlePatchEventLocal,
@@ -796,6 +797,7 @@ export default function App() {
         handleAddFloatingTask={handleAddFloatingTask}
         handleCompleteFloatingTask={handleCompleteFloatingTask}
         handleCorrectEvent={handleCorrectEvent}
+        handleDuplicateEvent={handleDuplicateEvent}
         handleDeleteChecklistItem={handleDeleteChecklistItem}
         handleLoadMoreFuture={handleLoadMoreFuture}
         handleLoadMorePast={handleLoadMorePast}

@@ -1,8 +1,9 @@
 import React from 'react';
 import { useEventCard } from './EventCardContext.jsx';
+import { canDuplicateMovement } from '../../../shared/finance/duplicates.js';
 import { pendingStatusFor } from '../../../shared/finance/statusRules.js';
 import { DiaryPublishStatus, EventStatus, TimelineColor, isCancelledStatus, isPositiveStatus } from '../../enums/index.js';
-import { Ban, CheckCircle2, Edit3, FileText, Layers, Lock, Printer, Trash2, Undo2, Wrench, Zap } from 'lucide-react';
+import { Ban, CheckCircle2, Copy, Edit3, FileText, Layers, Lock, Printer, Trash2, Undo2, Wrench, Zap } from 'lucide-react';
 import { effectiveStatusFor } from '../../../shared/finance/statusRules.js';
 import CancelEventConfirmModal from '../CancelEventConfirmModal.jsx';
 
@@ -14,6 +15,7 @@ export default function EventActionButtons() {
     canEdit,
     canOverride,
     correctEvent,
+    duplicateEvent,
     currentMonthEndStr,
     effectiveStatus,
     event,
@@ -58,6 +60,7 @@ export default function EventActionButtons() {
     setLocalStatus,
     setPostPublishStatus,
     t,
+    timelineType,
     todayStr
   } = useEventCard();
 
@@ -407,6 +410,26 @@ export default function EventActionButtons() {
         >
           <Lock size={13} />
         </span>
+      )}
+
+      {/* Duplicate a one-time movement into another month */}
+      {duplicateEvent && !blocksChanges && canDuplicateMovement(event, timelineType) && (
+        <button
+          type="button"
+          className="action-icon-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            duplicateEvent(event);
+          }}
+          title={t('actionDuplicateEvent')}
+          style={{
+            padding: '3px 5px',
+            borderRadius: '5px',
+            color: isFlatPositive ? TimelineColor.WHITE : undefined
+          }}
+        >
+          <Copy size={13} />
+        </button>
       )}
 
       {/* Botão Editar Evento - Não permitido para parcelas de empréstimo, eventos virtuais ou eventos trancados/cancelados */}

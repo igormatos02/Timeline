@@ -10,6 +10,7 @@ export function useTimelineReceipts({
   currentUser,
   language,
   onCorrectEvent,
+  onDuplicateEvent,
   onPatchEventLocal,
   persons,
   showToast,
@@ -430,9 +431,10 @@ export function useTimelineReceipts({
       addEventNote,
       deleteEventNote,
       correctEvent: onCorrectEvent || null,
+      duplicateEvent: onDuplicateEvent || null,
       currentUserId: currentUser?.id || null
     }),
-    [saveReceiptDate, saveReceiptNumber, getProposedReceiptNumber, addEventNote, deleteEventNote, onCorrectEvent, currentUser?.id]
+    [saveReceiptDate, saveReceiptNumber, getProposedReceiptNumber, addEventNote, deleteEventNote, onCorrectEvent, onDuplicateEvent, currentUser?.id]
   );
 
   return {

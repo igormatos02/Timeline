@@ -25,6 +25,7 @@ export default function AppMainArea({
   handleAddFloatingTask,
   handleCompleteFloatingTask,
   handleCorrectEvent,
+  handleDuplicateEvent,
   handleDeleteChecklistItem,
   handleLoadMoreFuture,
   handleLoadMorePast,
@@ -104,6 +105,7 @@ export default function AppMainArea({
           onLoadMorePast={handleLoadMorePast}
           onEditEvent={handleOpenEditEvent}
           onCorrectEvent={handleCorrectEvent}
+          onDuplicateEvent={handleDuplicateEvent}
           onUpdateEventDirect={handleUpdateEventDirect}
           onDeleteEvent={handleRequestDeleteEvent}
           onToggleTask={handleToggleTask}

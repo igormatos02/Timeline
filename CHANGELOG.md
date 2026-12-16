@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.23.0](https://github.com/igormatos02/Timeline/compare/v0.22.0...v0.23.0) (2026-12-16)
+
+
+### Features
+
+* balance header counts wallet and account, money shown as a tree ([7be9237](https://github.com/igormatos02/Timeline/commit/7be9237244a96c3e78893d1702783993eb9bc5c8))
+
 ## [0.22.0](https://github.com/igormatos02/Timeline/compare/v0.21.0...v0.22.0) (2026-12-16)
 
 

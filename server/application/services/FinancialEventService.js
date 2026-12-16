@@ -147,57 +147,9 @@ export class FinancialEventService {
 
   // GET /timelines (metrics) and GET /events ask for the same timeboard at the same time after every change:
   // while one computation of a timeboard is running, the other request shares it instead of starting another
-  async getAllEvents(filter = {}) {
-    const keys = Object.keys(filter || {}).filter((k) => filter[k] !== undefined && filter[k] !== null);
-    const sharedKey = keys.length === 1 && keys[0] === 'timeboardId' ? String(filter.timeboardId) : null;
-    if (!sharedKey) return this._computeAllEvents(filter);
-    if (!this._inFlightEvents) this._inFlightEvents = new Map();
-    if (this._inFlightEvents.has(sharedKey)) return this._inFlightEvents.get(sharedKey);
-    const pending = this._computeAllEvents(filter).finally(() => this._inFlightEvents.delete(sharedKey));
-    this._inFlightEvents.set(sharedKey, pending);
-    return pending;
-  }
-
-  async _computeAllEvents(filter = {}) {
-    let rawEvents = [];
-    // Everything of the timeboard in one call; null when the database function is not installed (separate reads)
-    const ledger = filter.timeboardId ? await boardLedgerRepository.read(filter.timeboardId) : null;
-    if (ledger) {
-      rawEvents = [...ledger.events, ...ledger.reminders];
-    } else if (filter.timeboardId) {
-      let tlIds = [];
-      try {
-        const timelines = await timelineRepository.getAllByTimeboardId(filter.timeboardId);
-        tlIds = (timelines || []).map((tl) => tl.id);
-      } catch (err) {
-        console.warn('Could not fetch timelines for timeboardId in getAllEvents:', err.message);
-      }
-
-      // Only this timeboard's rows are read (the filter below stays as a safety net)
-      const allCandidateEvents = await eventRepository.getAllWithStatuses({ timeboardId: filter.timeboardId, timelineIds: tlIds });
-      rawEvents = allCandidateEvents.filter((ev) =>
-        ev.timeboardId === filter.timeboardId ||
-        tlIds.includes(ev.timelineId) ||
-        tlIds.includes(ev.timelineOriginId)
-      );
-    } else if (filter.timelineId) {
-      const allCandidateEvents = await eventRepository.getAllWithStatuses({ timelineId: filter.timelineId });
-      rawEvents = allCandidateEvents;
-    } else {
-      rawEvents = await eventRepository.getAllWithStatuses();
-    }
-
-    // Diary entries live in the 'diaries' table; ignore any legacy copies left in financial_events
-    rawEvents = rawEvents.filter((ev) => ev.eventType !== EventType.REGISTER);
-
-    const fullStatusMap = ledger
-      ? financialEventStatusRepository.toFullStatusMap(ledger.statuses)
-      : await financialEventStatusRepository.getFullStatusMap();
-    // Comments are stored per occurrence (year / month / event), like the statuses
-    const notesMap = ledger
-      ? financialEventNoteRepository.toNotesMap(ledger.notes)
-      : await financialEventNoteRepository.getNotesMap(filter.timeboardId ? { timeboardId: filter.timeboardId } : {});
-
+  // Occurrences of the stored rows with the status, receipt and comments of each month (no database access).
+  // The boards and the ledger both use it, so that they never disagree about what is done.
+  projectWithStatuses(rawEvents, fullStatusMap, notesMap, filter = {}) {
     // Mapear também os status dinâmicos que vieram no join dos rawEvents
     const joinedStatusMap = new Map();
     for (const rawEv of rawEvents) {
@@ -300,6 +252,62 @@ export class FinancialEventService {
         ev.monthNotes = [];
       }
     }
+
+    return projectedEvents;
+  }
+
+  async getAllEvents(filter = {}) {
+    const keys = Object.keys(filter || {}).filter((k) => filter[k] !== undefined && filter[k] !== null);
+    const sharedKey = keys.length === 1 && keys[0] === 'timeboardId' ? String(filter.timeboardId) : null;
+    if (!sharedKey) return this._computeAllEvents(filter);
+    if (!this._inFlightEvents) this._inFlightEvents = new Map();
+    if (this._inFlightEvents.has(sharedKey)) return this._inFlightEvents.get(sharedKey);
+    const pending = this._computeAllEvents(filter).finally(() => this._inFlightEvents.delete(sharedKey));
+    this._inFlightEvents.set(sharedKey, pending);
+    return pending;
+  }
+
+  async _computeAllEvents(filter = {}) {
+    let rawEvents = [];
+    // Everything of the timeboard in one call; null when the database function is not installed (separate reads)
+    const ledger = filter.timeboardId ? await boardLedgerRepository.read(filter.timeboardId) : null;
+    if (ledger) {
+      rawEvents = [...ledger.events, ...ledger.reminders];
+    } else if (filter.timeboardId) {
+      let tlIds = [];
+      try {
+        const timelines = await timelineRepository.getAllByTimeboardId(filter.timeboardId);
+        tlIds = (timelines || []).map((tl) => tl.id);
+      } catch (err) {
+        console.warn('Could not fetch timelines for timeboardId in getAllEvents:', err.message);
+      }
+
+      // Only this timeboard's rows are read (the filter below stays as a safety net)
+      const allCandidateEvents = await eventRepository.getAllWithStatuses({ timeboardId: filter.timeboardId, timelineIds: tlIds });
+      rawEvents = allCandidateEvents.filter((ev) =>
+        ev.timeboardId === filter.timeboardId ||
+        tlIds.includes(ev.timelineId) ||
+        tlIds.includes(ev.timelineOriginId)
+      );
+    } else if (filter.timelineId) {
+      const allCandidateEvents = await eventRepository.getAllWithStatuses({ timelineId: filter.timelineId });
+      rawEvents = allCandidateEvents;
+    } else {
+      rawEvents = await eventRepository.getAllWithStatuses();
+    }
+
+    // Diary entries live in the 'diaries' table; ignore any legacy copies left in financial_events
+    rawEvents = rawEvents.filter((ev) => ev.eventType !== EventType.REGISTER);
+
+    const fullStatusMap = ledger
+      ? financialEventStatusRepository.toFullStatusMap(ledger.statuses)
+      : await financialEventStatusRepository.getFullStatusMap();
+    // Comments are stored per occurrence (year / month / event), like the statuses
+    const notesMap = ledger
+      ? financialEventNoteRepository.toNotesMap(ledger.notes)
+      : await financialEventNoteRepository.getNotesMap(filter.timeboardId ? { timeboardId: filter.timeboardId } : {});
+
+    const projectedEvents = this.projectWithStatuses(rawEvents, fullStatusMap, notesMap, filter);
 
     // Calcular/recalcular dinamicamente remainingDebtAfter e balanceAfter para parcelas de empréstimos
     const eventsByTimeline = new Map();

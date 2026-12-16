@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { pushNotificationService } from '../../../application/services/PushNotificationService.js';
 import { condoNotificationService } from '../../../application/services/CondoNotificationService.js';
+import { ledgerService } from '../../../application/services/LedgerService.js';
 import { createT } from '../../../../shared/i18n/index.js';
 
 const t = createT('en');
@@ -21,7 +22,9 @@ cronRouter.get('/reminders', async (req, res) => {
     const reminders = await pushNotificationService.sendTodayReminders();
     const overdue = await condoNotificationService.runMonthlyOverdue();
     const outbox = overdue.skipped ? await condoNotificationService.processOutbox() : null;
-    res.json({ ...reminders, overdue, outbox });
+    // Last, and on its own: movements still to be written in the ledger
+    const ledger = await ledgerService.catchUp().catch((err) => ({ error: err.message }));
+    res.json({ ...reminders, overdue, outbox, ledger });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

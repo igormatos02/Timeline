@@ -115,8 +115,8 @@ export default function ExpenseEventBody() {
                 }
               }} children={isFutureMonth ? (
                 <>
-                  <PendingIcon size={13} style={{ color: isPaidExpense ? `${TimelineColor.WHITE}d9` : TimelineColor.WHITE }} />
-                  <span style={{ color: TimelineColor.WHITE }}>{isPaidExpense ? doneLabel : pendingLabel}</span>
+                  <PendingIcon size={13} style={{ color: isPaidExpense ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
+                  <span style={{ color: isPaidExpense ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isPaidExpense ? doneLabel : pendingLabel}</span>
                 </>
               ) : isCancelled ? (
                 <>

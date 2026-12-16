@@ -53,7 +53,8 @@ import { getPaletteTheme } from '../../shared/config/colorPalettes.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import * as api from '../services/api.js';
 import { createEventDayComparator, buildPersonsById } from '../utils/eventSorting.js';
-import { usePermissions } from '../context/PermissionsContext.jsx';
+import { usePermissions, VIEW_ONLY_PERMISSIONS } from '../context/PermissionsContext.jsx';
+import { isStatusLockedInTimeline, isViewOnlyInTimeline } from '../utils/viewOnlyRules.js';
 import { useTimeboard, usePocketName } from '../context/TimeboardContext.jsx';
 import { useEventActions } from '../context/EventActionsContext.jsx';
 import { makeDiaryT } from '../utils/diaryLabels.js';
@@ -93,7 +94,10 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   // What the user can do on the card follows the role (shared/permissions.js): contributors only mark
   // movements as done (and add the payment date / receipt number), admins can also revert and delete
   // effective movements; individual members only view.
-  const { isReadOnly, canEdit, canChangeStatus, canPrint, canOverride } = usePermissions();
+  const permissions = usePermissions();
+  const isViewOnly = isViewOnlyInTimeline(event.date, timelineType, format(new Date(), 'yyyy-MM'));
+  const { isReadOnly, canEdit, canChangeStatus, canOverride } = isViewOnly ? VIEW_ONLY_PERMISSIONS : permissions;
+  const { canPrint } = permissions;
   // Condominium timeboards do not use the diary mood
   const { isCondoflow } = useTimeboard();
   const pocketName = usePocketName();
@@ -507,7 +511,11 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   ) && normRec !== EventRecurrence.ONCE;
 
   // Future months lock the status, except income / expense / investment events, which can be paid in advance
-  const isFutureMonth = Boolean(event.date && event.date > currentMonthEndStr) && !isIncomeEvent && !isExpenseEvent && !isInvestmentEvent;
+  // outside the wallet and the account. There, what is already done or cancelled keeps showing its own status
+  const isPendingLockedByTimeline = isStatusLockedInTimeline(event.date, timelineType, currentMonthEndStr.substring(0, 7))
+    && !isPositiveStatus(effectiveStatus) && !isCancelledStatus(effectiveStatus);
+  const isFutureMonth = isPendingLockedByTimeline
+    || (Boolean(event.date && event.date > currentMonthEndStr) && !isIncomeEvent && !isExpenseEvent && !isInvestmentEvent);
 
   const isCancelled = isCancelledStatus(effectiveStatus) || isCancelledStatus(event.status);
 
@@ -594,8 +602,9 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     return legacy.map((content, idx) => ({ key: `legacy-${idx}`, content }));
   };
 
-  const canAddNote = usesOccurrenceNotes || Boolean(onSaveNotes);
+  const canAddNote = !isViewOnly && (usesOccurrenceNotes || Boolean(onSaveNotes));
   const canDeleteNote = (note) => {
+    if (isViewOnly) return false;
     if (usesOccurrenceNotes) {
       return canEdit || (currentUserId && String(note.authorId) === String(currentUserId));
     }
@@ -1305,6 +1314,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     isPayingUpToHere,
     isPocketOutflowEvent,
     isReadOnly,
+    isViewOnly,
     isReceiptDateOpen,
     isReceiptNumberOpen,
     isReceivedIncome,
@@ -1393,9 +1403,9 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   return (
     <EventCardProvider value={eventCardContext}>
     <div
-      className={`event-inner-item ${isMemoryCard ? 'memory-card' : ''}`}
+      className={`event-inner-item ${isMemoryCard ? 'memory-card' : ''} ${isViewOnly ? 'is-view-only' : ''}`}
       // --card-accent: the timeline palette color used by the hover border of the card strips (App.css)
-      style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', '--card-accent': paletteTheme.primary }}
+      style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', '--card-accent': isViewOnly ? 'var(--border-glass)' : paletteTheme.primary }}
     >
       {/* 💰 Income (Entrada) Financial Highlight Strip (boc in) */}
       {isIncomeEvent && (

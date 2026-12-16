@@ -20,14 +20,9 @@ export default function AddEventButton({
   timeline,
   balanceMode = BalanceViewMode.ALL
 }) {
-  // The balance only adds movements in its income / outflows modes (they go to the wallet)
-  const balanceNature = balanceMode === BalanceViewMode.INCOME
-    ? EventType.INCOME
-    : balanceMode === BalanceViewMode.OUTFLOW ? EventType.EXPENSE : null;
-  if (!onAddEventForDate || isLoanTimelineOrTab || (isBalancoView && !balanceNature)) return null;
+  // The balance only adds movements in its outflows mode (they go to the wallet); income is added in the wallet
+  if (!onAddEventForDate || isLoanTimelineOrTab || (isBalancoView && balanceMode !== BalanceViewMode.OUTFLOW)) return null;
   if (isBalancoView) {
-    const isOutflow = balanceNature === EventType.EXPENSE;
-    const color = isOutflow ? TimelineColor.EXPENSE : TimelineColor.INCOME;
     return (
       <button
         type="button"
@@ -41,18 +36,18 @@ export default function AddEventButton({
           fontSize: '0.78rem',
           fontWeight: '700',
           cursor: 'pointer',
-          background: color,
-          borderColor: color,
+          background: TimelineColor.EXPENSE,
+          borderColor: TimelineColor.EXPENSE,
           color: TimelineColor.WHITE
         }}
         onClick={(e) => {
           e.stopPropagation();
-          onAddEventForDate?.(targetDayStr, balanceNature);
+          onAddEventForDate?.(targetDayStr, EventType.EXPENSE);
         }}
         title={title}
       >
-        {isOutflow ? <Minus size={14} /> : <Plus size={14} />}
-        <span>{t(isOutflow ? 'expenseHeader.addExpenseButton' : 'incomeHeader.addIncome')}</span>
+        <Minus size={14} />
+        <span>{t('expenseHeader.addExpenseButton')}</span>
       </button>
     );
   }

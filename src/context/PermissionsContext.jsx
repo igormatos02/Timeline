@@ -22,6 +22,9 @@ const permissionsFor = (role, isReadOnly) => ({
   canOverride: can(role, Capability.OVERRIDE)
 });
 
+/** Nothing can be changed, whatever the role (e.g. future months of the balance). */
+export const VIEW_ONLY_PERMISSIONS = Object.freeze(permissionsFor(PersonRole.INDIVIDUAL, true));
+
 const PermissionsContext = createContext(permissionsFor(PersonRole.ADMIN, false));
 
 export function PermissionsProvider({ role = PersonRole.ADMIN, isReadOnly = false, children }) {

@@ -8,6 +8,7 @@ import { differenceInCalendarMonths, format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
 import { Calendar, Clock, EyeOff, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
+import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
 import MonthProjectionBadges from '../MonthProjectionBadges.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
 import AccountMonthSpaces from '../account/AccountMonthSpaces.jsx';
@@ -150,6 +151,8 @@ export default function TimelineMonthView({
         const monthKeyStr = format(mGroup.monthDate, 'yyyy-MM');
         const isCurrentMonth = currentMonthKey === monthKeyStr;
         const isFutureMonth = monthKeyStr > currentMonthKey;
+        // Future months of the balance only show the forecast: nothing is added there
+        const onAddToMonth = isViewOnlyInTimeline(monthKeyStr, timeline.type, currentMonthKey) ? undefined : onAddEventForDate;
         const monthTitleStr = format(mGroup.monthDate, 'MMMM yyyy', { locale: dateLocale });
         const hasEvents = mGroup.events.length > 0;
 
@@ -343,7 +346,7 @@ export default function TimelineMonthView({
                         isFinancialTimeline={isFinancialTimeline}
                         isLoanTimelineOrTab={isLoanTimelineOrTab}
                         isReminders={isReminders}
-                        onAddEventForDate={onAddEventForDate}
+                        onAddEventForDate={onAddToMonth}
                         onOpenCreatePocket={onOpenCreatePocket}
                         paletteTheme={paletteTheme}
                         t={t}
@@ -486,7 +489,7 @@ export default function TimelineMonthView({
                   <div
                     className="empty-day-row"
                     onClick={() => {
-                      if (isLoanTimelineOrTab) return;
+                      if (isLoanTimelineOrTab || isBalancoView) return;
                       const nature = timeline.type === TimelineType.EXPENSE
                         ? EventType.EXPENSE
                         : timeline.type === TimelineType.INVESTMENT
@@ -494,10 +497,10 @@ export default function TimelineMonthView({
                           : isReminders
                             ? EventType.REMINDER
                             : EventType.INCOME;
-                      onAddEventForDate?.(format(mGroup.monthDate, 'yyyy-MM-01'), nature);
+                      onAddToMonth?.(format(mGroup.monthDate, 'yyyy-MM-01'), nature);
                     }}
                     style={{
-                      cursor: isLoanTimelineOrTab ? 'default' : 'pointer',
+                      cursor: isLoanTimelineOrTab || isBalancoView || !onAddToMonth ? 'default' : 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',

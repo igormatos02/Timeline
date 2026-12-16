@@ -135,8 +135,8 @@ export default function IncomeEventBody() {
                 }
               }} children={isFutureMonth ? (
                 <>
-                  <ArrowDownLeft size={13} style={{ color: isReceivedIncome ? `${TimelineColor.WHITE}d9` : TimelineColor.WHITE }} />
-                  <span style={{ color: TimelineColor.WHITE }}>{isReceivedIncome ? t(isWithdrawal ? 'status.withdrawn' : 'status.received') : t(isWithdrawal ? 'status.toWithdraw' : 'status.actionReceive')}</span>
+                  <ArrowDownLeft size={13} style={{ color: isReceivedIncome ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
+                  <span style={{ color: isReceivedIncome ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isReceivedIncome ? t(isWithdrawal ? 'status.withdrawn' : 'status.received') : t(isWithdrawal ? 'status.toWithdraw' : 'status.actionReceive')}</span>
                 </>
               ) : isCancelled ? (
                 <>

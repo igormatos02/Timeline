@@ -223,8 +223,8 @@ export default function InvestmentEventBody() {
               }
             }} children={isFutureMonth ? (
               <>
-                <ActionIcon size={13} style={{ color: isCompletedInvestment ? `${TimelineColor.WHITE}d9` : TimelineColor.WHITE }} />
-                <span style={{ color: TimelineColor.WHITE }}>{isCompletedInvestment ? t(`status.${effectiveStatusKey}`) : t(actionLabelKey)}</span>
+                <ActionIcon size={13} style={{ color: isCompletedInvestment ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
+                <span style={{ color: isCompletedInvestment ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isCompletedInvestment ? t(`status.${effectiveStatusKey}`) : t(actionLabelKey)}</span>
               </>
             ) : isCancelled ? (
               <>

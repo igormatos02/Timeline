@@ -37,6 +37,7 @@ export default function EventActionButtons() {
     isPaidLoan,
     isPayingUpToHere,
     isReadOnly,
+    isViewOnly,
     isRecurringEvent,
     isRevertConfirmOpen,
     isTogglingStatus,
@@ -96,6 +97,7 @@ export default function EventActionButtons() {
       {(onEdit || isReadOnly || canChangeStatus) && !isAnchorCard && !isCondoPost && (() => {
         const allNotes = getCardNotes();
         const hasNotes = allNotes.length > 0;
+        if (isViewOnly && !hasNotes) return null;
 
         return (
           <button

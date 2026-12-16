@@ -746,6 +746,12 @@
   min-width: 0;
 }
 
+/* Cards that can only be seen (future months of the balance) */
+.event-inner-item.is-view-only {
+  opacity: 0.55;
+  filter: grayscale(60%);
+}
+
 /* Load more months button, aligned with the left edge of the cards (date column + card margin) */
 .future-horizon-row {
   position: relative;

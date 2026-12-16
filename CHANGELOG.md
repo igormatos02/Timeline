@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.11.0](https://github.com/igormatos02/Timeline/compare/v0.10.0...v0.11.0) (2026-12-16)
+
+
+### Features
+
+* pending status buttons outlined in the color of the done state, filled on hover ([01710f3](https://github.com/igormatos02/Timeline/commit/01710f35a8e64cf1671b01bb63d78af27299a7be))
+
 ## [0.10.0](https://github.com/igormatos02/Timeline/compare/v0.9.0...v0.10.0) (2026-12-16)
 
 

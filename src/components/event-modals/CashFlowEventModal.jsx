@@ -48,6 +48,7 @@ import ObligationSelector from '../ObligationSelector.jsx';
 import FlowStreamAnimation from '../ui/FlowStreamAnimation.jsx';
 import { EVENT_MODAL_CONFIG, resolveEventModalConfig } from './FinancialEventModalConfig.js';
 import { useTimeboard } from '../../context/TimeboardContext.jsx';
+import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 // Category of an existing event mapped to the categories this form offers
 const resolveCategory = (config, category) => {
@@ -510,6 +511,7 @@ export default function CashFlowEventModal({
                 <option value={EventUpdateMode.SINGLE}>{t('modal.scopeSingle')}</option>
                 <option value={EventUpdateMode.SUBSEQUENT}>{t('modal.scopeFuture')}</option>
               </select>
+              {updateScope === EventUpdateMode.SUBSEQUENT && <SeriesNextChangeHint nextChange={initialData?.nextChange} />}
             </div>
           )}
 

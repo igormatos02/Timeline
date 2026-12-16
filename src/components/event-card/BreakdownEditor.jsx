@@ -3,6 +3,7 @@ import { useEventCard } from './EventCardContext.jsx';
 import { TimelineColor } from '../../enums/index.js';
 import { Check, Layers, Plus, Trash2, X } from 'lucide-react';
 import { formatCurrency } from '../../utils/formatCurrency';
+import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 // Section of the event card (TimelineEventCard.jsx): reads the card values from EventCardContext.
 export default function BreakdownEditor() {
@@ -268,6 +269,8 @@ export default function BreakdownEditor() {
           </button>
         </form>
       )}
+
+      {isRecurring && canPropagate && propagateSubsequent && <SeriesNextChangeHint nextChange={event.nextChange} />}
 
       {/* Footer Actions: Switch Subsequentes, Salvar e Cancelar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px', paddingTop: '8px', borderTop: '1px solid var(--border-glass)' }}>

@@ -26,6 +26,7 @@ import CategoryBoxSelector from '../ui/CategoryBoxSelector.jsx';
 import OptionBoxGroup from '../ui/OptionBoxGroup.jsx';
 import AccountSpaceSelector from '../ui/AccountSpaceSelector.jsx';
 import { useTimeboard } from '../../context/TimeboardContext.jsx';
+import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 export default function FinancialEventModal({
   isOpen, onClose, onSave, initialData, defaultDate, timeline, timeboardId, eventType = 'income', pockets = []
@@ -658,6 +659,7 @@ export default function FinancialEventModal({
           accent={ACCENT}
         />
       )}
+      {isEditing && canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')) && updateScope === EventUpdateMode.SUBSEQUENT && <SeriesNextChangeHint nextChange={initialData?.nextChange} />}
 
       {config.showObligations !== false && (
         <ObligationSelector

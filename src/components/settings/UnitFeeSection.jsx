@@ -5,6 +5,7 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { PaymentChannel, TimelineColor } from '../../enums/index.js';
 import { generateUUID } from '../../utils/uuid.js';
 import OptionBoxGroup from '../ui/OptionBoxGroup.jsx';
+import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 const toNumber = (value) => Number(String(value ?? '').replace(',', '.')) || 0;
 
@@ -58,6 +59,7 @@ export default function UnitFeeSection({ draft, onChange, fee, isNew, isLoading,
           </span>
         )}
       </div>
+      {hasFee && <SeriesNextChangeHint nextChange={fee.nextChange} />}
 
       {!draft.isSplit ? (
         <div className="form-group" style={{ marginBottom: 0, maxWidth: '220px' }}>

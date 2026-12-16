@@ -49,6 +49,15 @@ describe('reachesOccurrence', () => {
   });
 });
 
+describe('a change already planned for later', () => {
+  it('is where the edit of an earlier month stops', () => {
+    const edited = { date: '2027-01-08', nextChange: { date: '2027-06-08', amount: 60 } };
+    const reaches = (date) => reachesOccurrence({ edited, scope: SUBSEQUENT, other: { date, status: EventStatus.PENDING } });
+
+    expect([reaches('2027-05-08'), reaches('2027-06-08'), reaches('2027-09-08')]).toEqual([true, false, false]);
+  });
+});
+
 describe('deletionModesFor', () => {
   const { ONLY_THIS, FROM_NOW_ON, EVERYTHING } = EventDeletionMode;
 

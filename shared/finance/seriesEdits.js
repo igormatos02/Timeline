@@ -5,6 +5,7 @@ import { isLockableMovement } from './corrections.js';
  * Editing one occurrence of a recurring series. The past is a record and the future is a forecast:
  * - a month before the current one only changes itself;
  * - the current month or a later one changes itself and the following ones, or only itself when asked;
+ * - that change is worth until the next one already planned in the series (`nextChange` of the occurrence);
  * - a month already done (or cancelled) never changes because of another one.
  * The name and the automatic switch belong to the whole series.
  */
@@ -72,6 +73,7 @@ export function occurrenceFields(updates) {
 export function reachesOccurrence({ edited, other, scope }) {
   return scope === EventUpdateMode.SUBSEQUENT
     && String(other.date) > String(edited.date)
+    && (!edited.nextChange || String(other.date) < String(edited.nextChange.date))
     && !other.sobrepositionOver
     && !isPositiveStatus(other.status)
     && !isCancelledStatus(other.status);

@@ -37,6 +37,7 @@ import { generateUUID } from '../utils/uuid.js';
 import { canChangeFollowing } from '../../shared/finance/seriesEdits.js';
 import { outflowTimelineId } from '../../shared/finance/timelineOwnership.js';
 import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
+import SeriesNextChangeHint from './ui/SeriesNextChangeHint.jsx';
 
 // Outflows of the account: withdrawal (back to the available money), expense paid by the account, transfer
 // between two spaces (General / pockets)
@@ -598,6 +599,7 @@ export default function AccountOutflowModal({
           accent={accent}
         />
       )}
+      {isSeriesEdit && canPropagate && !isWithdrawal && updateScope === EventUpdateMode.SUBSEQUENT && <SeriesNextChangeHint nextChange={initialData?.nextChange} />}
     </ModalShell>
   );
 }

@@ -1,4 +1,4 @@
-import { addMonths, format, getDaysInMonth, parseISO, startOfMonth } from 'date-fns';
+import { addMonths, endOfMonth, format, getDaysInMonth, parseISO, startOfMonth } from 'date-fns';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { timelineRepository } from '../../infrastructure/database/supabase/SupabaseTimelineRepository.js';
 import { personRepository } from '../../infrastructure/database/supabase/SupabasePersonRepository.js';
@@ -66,7 +66,7 @@ export class UnitFeeService {
   /** The unit's open fee series: its id, the value in force this month, its parts and where it is received. */
   async _findSeries(timeboardId, personId, today = new Date()) {
     const [rows, timelines] = await Promise.all([
-      financialEventRepository.getAll({ timeboardId }),
+      financialEventRepository.getAll({ timeboardId, obligationPersonId: personId }),
       timelineRepository.findByTimeboardId(timeboardId)
     ]);
     const typeById = new Map(timelines.map((tl) => [String(tl.id), tl.type]));
@@ -86,10 +86,12 @@ export class UnitFeeService {
         const sorted = [...segments].filter((s) => !s.sobrepositionOver).sort((a, b) => (a.date === b.date ? versionOf(a) - versionOf(b) : String(a.date).localeCompare(String(b.date))));
         const root = sorted[0];
         const end = sorted.map((s) => s.limitDate || s.limit_date || s.recurrenceEndDate).find(Boolean) || null;
-        // The value last set (it may start next month) and the one in force today
-        const latest = sorted[sorted.length - 1];
+        // The value set for next month (what this form changes), the one in force today, and a later change if any
+        const nextMonthEnd = format(endOfMonth(addMonths(startOfMonth(today), 1)), ISO_DATE);
+        const latest = [...sorted].reverse().find((s) => String(s.date) <= nextMonthEnd) || root;
+        const later = sorted.find((s) => String(s.date) > nextMonthEnd && !s.isTerminated) || null;
         const current = [...sorted].reverse().find((s) => String(s.date) <= todayKey) || root;
-        return { seriesId, root, latest, current, end };
+        return { seriesId, root, latest, current, later, end };
       })
       .filter(({ root, end }) => root && (!end || end >= todayKey))
       .sort((a, b) => String(b.root.date).localeCompare(String(a.root.date)));
@@ -103,6 +105,8 @@ export class UnitFeeService {
       parts: normalizeParts(open.latest.breakdownItems || open.latest.breakdown_items),
       // When the value last set starts in a later month, the one in force until then
       valueFrom: open.latest.date,
+      // A change already planned for later: the new value is only worth until then
+      nextChange: open.later ? { date: open.later.date, amount: cents(open.later.amount ?? open.later.installmentAmount) } : null,
       currentAmount: cents(open.current.amount ?? open.current.installmentAmount),
       channel: paymentChannelOf(typeById.get(String(open.root.timelineId || open.root.timeline_id))) || PaymentChannel.CASH
     };

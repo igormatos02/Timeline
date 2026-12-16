@@ -246,6 +246,11 @@ export function projectEvents(rawEvents = [], options = {}) {
       }
 
       const isFirstOccurrence = curDateStr === rootVersion.date;
+      // The next change already planned in the series: an edit of this occurrence is worth until then
+      const nextVersion = sortedVersions.find((v) => v.date > curDateStr);
+      const nextChange = nextVersion && !nextVersion.isTerminated && !nextVersion.isDeleted
+        ? { nextChange: { date: nextVersion.date, amount: Number(nextVersion.amount || 0) } }
+        : {};
 
       if (override) {
         if (override.isDeleted || override.status === EventStatus.DELETED) {
@@ -262,6 +267,7 @@ export function projectEvents(rawEvents = [], options = {}) {
               override.initialInvestedAmount !== undefined && override.initialInvestedAmount !== null
                 ? override.initialInvestedAmount
                 : (isFirstOccurrence ? (activeVersion.initialInvestedAmount || 0) : 0),
+            ...nextChange,
             isOverridden: true,
             sobrepositionOver: seriesId,
             isFirstOccurrence
@@ -275,6 +281,7 @@ export function projectEvents(rawEvents = [], options = {}) {
           version: activeVersion.version,
           targetAmount: seriesTargetAmount !== undefined && seriesTargetAmount !== null ? seriesTargetAmount : activeVersion.targetAmount,
           initialInvestedAmount: isFirstOccurrence ? (activeVersion.initialInvestedAmount || 0) : 0,
+          ...nextChange,
           date: curDateStr,
           isProjected: !isFirstOccurrence,
           isFirstOccurrence

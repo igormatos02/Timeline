@@ -82,7 +82,7 @@ shared/
 Commits MUST use Conventional Commits so `npm run release` bumps versions correctly:
 - `feat: ...` - new feature -> bumps middle segment (features)
 - `fix: ...` - bug fix -> bumps last segment (bugs)
-- `chore:` / `refactor:` / `docs:` / `performance:` - no version bump (except perf if type declared)
+- `chore:` / `refactor:` / `docs:` / `perf:` - bumps last segment too: every commit raises the version
 - `BREAKING CHANGE` footer -> bumps major
 
 Version is stamped in the header via `VersionBadge` (Vite `define __APP_VERSION__` from package.json).

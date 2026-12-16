@@ -17,10 +17,13 @@ only one version of them.
 ## Commits and releases
 
 - Use Conventional Commits (checked by commitlint).
+- **Every commit raises the system version, whatever its type.** Never end a
+  task with commits that have no release; check the new number in
+  `package.json` and tell it to the user.
 - After a `feat:` commit: `npm run release:minor`. Plain `npm run release` only
   bumps the patch while the version is 0.x.
-- After a `fix:` commit: `npm run release`.
-- `chore:`, `refactor:` and `docs:` need no release.
+- After any other commit (`fix:`, `chore:`, `refactor:`, `docs:`...):
+  `npm run release` (patch).
 - Several commits in one task can share one release at the end; the highest
   bump wins.
 - Push releases with their tags: `git push origin main --follow-tags`.
@@ -47,7 +50,10 @@ only one version of them.
     dates/recurrences and permissions.
   - Every bug fix gets a test that fails before the fix and passes after it.
   - Do not test looks, texts or simple components; lint and build cover those.
-  - Use fictitious data only; tests never touch Supabase or the network.
+  - **Always test with mock data**; tests never touch Supabase or the network.
+    Services are tested with in-memory repositories (see
+    `FinancialEventService.series.test.js`). The local app (`npm run dev`) uses
+    the real Supabase: never create or change data there to test something.
   - Old code gets tests only when we change it.
   - Put `<file>.test.js` next to the file. While working, run only the related
     tests (`npx vitest run <path>`). The pre-push hook runs them all

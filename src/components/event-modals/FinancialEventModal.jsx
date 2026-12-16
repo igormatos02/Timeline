@@ -7,6 +7,7 @@ import {
   Wallet
 } from 'lucide-react';
 import { format, parseISO, addMonths, getDaysInMonth } from 'date-fns';
+import { canChangeFollowing } from '../../../shared/finance/seriesEdits.js';
 import { EventRecurrence, EventPeriodicity, EventUpdateMode, EventType, TimelineColor, normalizeRecurrence, normalizePeriodicity } from '../../../shared/enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { useModalEscape } from '../../hooks/useModalEscape.js';
@@ -171,7 +172,7 @@ export default function FinancialEventModal({
         obligationPersonId: initialData.obligationPersonId || initialData.obligation_person_id || '',
         pocketId: initialData.pocketId || initialData.pocket_id || null
       });
-      setUpdateScope(EventUpdateMode.SUBSEQUENT);
+      setUpdateScope(canChangeFollowing(initialData.date, format(new Date(), 'yyyy-MM-dd')) ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE);
       if (cfg.useBreakdown) {
         setBreakdownItems(initialData.breakdownItems ? JSON.parse(JSON.stringify(initialData.breakdownItems)) : []);
         setIsBreakdownOpen(Array.isArray(initialData.breakdownItems) && initialData.breakdownItems.length > 0);
@@ -648,7 +649,7 @@ export default function FinancialEventModal({
         />
       )}
 
-      {isEditing && (initialData?.seriesId || initialData?.eventId || initialData?.isRecurring || formData.periodicity === EventPeriodicity.RECURRING || formData.periodicity === EventPeriodicity.PERIOD) && (
+      {isEditing && canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')) && (initialData?.seriesId || initialData?.eventId || initialData?.isRecurring || formData.periodicity === EventPeriodicity.RECURRING || formData.periodicity === EventPeriodicity.PERIOD) && (
         <ToggleSwitch
           checked={updateScope === EventUpdateMode.SUBSEQUENT}
           onChange={(val) => setUpdateScope(val ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE)}

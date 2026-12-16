@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Trash2, X, Calendar, Repeat, AlertTriangle, Lock } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { formatCurrency } from '../utils/formatCurrency';
-import { EventRecurrence, EventType, EventDeletionMode, TimelineColor, normalizeRecurrence } from '../enums/index.js';
+import { EventType, EventDeletionMode, TimelineColor } from '../enums/index.js';
+import { deletionModesFor, isSeriesMonth } from '../../shared/finance/seriesEdits.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { usePermissions } from '../context/PermissionsContext.jsx';
 import { isLockedMovement } from '../../shared/finance/corrections.js';
@@ -32,10 +33,8 @@ export default function DeleteEventModal({
   const isExpense = event?.eventType === EventType.EXPENSE;
   const isInvestment = event?.eventType === EventType.INVESTMENT;
 
-  const normRec = event ? normalizeRecurrence(event) : null;
   const isRecurring = Boolean(event) &&
-    (normRec === EventRecurrence.RECURRING || normRec === EventRecurrence.LIMITED || Boolean(event.seriesId)) &&
-    normRec !== EventRecurrence.ONCE &&
+    isSeriesMonth(event) &&
     !ONE_TIME_LEGACY_CATEGORIES.includes(event.category) &&
     !event.isAmortization;
 
@@ -66,9 +65,7 @@ export default function DeleteEventModal({
   useEffect(() => {
     if (!isOpen) return;
     // Safest allowed option first
-    const order = isRecurring
-      ? [EventDeletionMode.ONLY_THIS, EventDeletionMode.FROM_NOW_ON, EventDeletionMode.EVERYTHING]
-      : [EventDeletionMode.EVERYTHING];
+    const order = isRecurring ? deletionModesFor(event) : [EventDeletionMode.EVERYTHING];
     setDeletionMode(order.find((mode) => canOverride || lockedFor(mode).length === 0) || order[0]);
     // lockedFor only depends on the memoized lists above
     // eslint-disable-next-line react-hooks/exhaustive-deps

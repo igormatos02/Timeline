@@ -1,8 +1,9 @@
 import React, { useCallback } from 'react';
 import { format } from 'date-fns';
 import { buildCorrectionDraft, isLockableMovement, isLockedMovement } from '../../../shared/finance/corrections.js';
+import { occurrenceFields, reachesOccurrence, seriesUpdateScope } from '../../../shared/finance/seriesEdits.js';
 import { buildDuplicateDraft } from '../../../shared/finance/duplicates.js';
-import { AmortizationEventCategory, EventDeletionMode, EventRecurrence, EventStatus, EventType, FINANCIAL_ADVANCE_PAYMENT_TYPES, FollowupStatus, TimelineType, isAccountOutflowEvent, isCancelledStatus, isPocketTransferEvent, isPositiveStatus, normalizePeriodicity, normalizeRecurrence, StatusChangeReason } from '../../enums/index.js';
+import { AmortizationEventCategory, EventDeletionMode, EventRecurrence, EventStatus, EventType, EventUpdateMode, FINANCIAL_ADVANCE_PAYMENT_TYPES, FollowupStatus, TimelineType, isAccountOutflowEvent, isCancelledStatus, isPocketTransferEvent, isPositiveStatus, normalizePeriodicity, normalizeRecurrence, StatusChangeReason } from '../../enums/index.js';
 import * as api from '../../services/api';
 import { generateUUID } from '../../utils/uuid.js';
 import { effectiveStatusFor } from '../../../shared/finance/statusRules.js';
@@ -256,7 +257,10 @@ export function useEventCrudActions({
     }
 
     const targetSeriesId = updatedEvent.seriesId || updatedEvent.eventId;
-    const isAutoChange = updatedEvent.automatic !== undefined;
+    const isAutoChange = updatedEvent.updateScope === EventUpdateMode.ALL_SERIES;
+    const scope = seriesUpdateScope({
+      date: updatedEvent.date, today: format(new Date(), 'yyyy-MM-dd'), requested: updatedEvent.updateScope
+    });
 
     const resolveMatchingEvent = (ev) => {
       if (ev.id === updatedEvent.id) {
@@ -302,7 +306,9 @@ export function useEventCrudActions({
           cont_year: _contYearSnake,
           ...restProps
         } = updatedEvent;
-        return { ...ev, ...restProps };
+        // Same rule as the server (shared/finance/seriesEdits.js): only the name reaches every month
+        const named = { ...ev, name: updatedEvent.name ?? ev.name, title: updatedEvent.title ?? ev.title };
+        return reachesOccurrence({ edited: updatedEvent, other: ev, scope }) ? { ...named, ...occurrenceFields(restProps) } : named;
       }
 
       return ev;
@@ -321,7 +327,7 @@ export function useEventCrudActions({
     try {
       await api.updateEvent(updatedEvent.id, {
         ...updatedEvent,
-        updateScope: isAutoChange ? 'all_series' : updatedEvent.updateScope
+        updateScope: updatedEvent.updateScope || scope
       });
       await refreshTimelines();
     } catch (err) {

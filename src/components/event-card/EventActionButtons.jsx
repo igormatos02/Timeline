@@ -2,7 +2,7 @@ import React from 'react';
 import { useEventCard } from './EventCardContext.jsx';
 import { canDuplicateMovement } from '../../../shared/finance/duplicates.js';
 import { pendingStatusFor } from '../../../shared/finance/statusRules.js';
-import { DiaryPublishStatus, EventStatus, TimelineColor, isCancelledStatus, isPositiveStatus } from '../../enums/index.js';
+import { DiaryPublishStatus, EventStatus, EventUpdateMode, TimelineColor, isCancelledStatus, isPositiveStatus } from '../../enums/index.js';
 import { Ban, CheckCircle2, Copy, Edit3, FileText, Layers, Lock, Printer, Trash2, Undo2, Wrench, Zap } from 'lucide-react';
 import { effectiveStatusFor } from '../../../shared/finance/statusRules.js';
 import CancelEventConfirmModal from '../CancelEventConfirmModal.jsx';
@@ -203,7 +203,7 @@ export default function EventActionButtons() {
               isAutomatic: nextAuto,
               status: newStatus,
               isCompleted: newIsCompleted,
-              updateScope: 'all_series'
+              updateScope: EventUpdateMode.ALL_SERIES
             });
           }}
           title={localAuto ? t('backend.event.autoMovementActiveTitle') : t('backend.event.autoMovementManualTitle')}

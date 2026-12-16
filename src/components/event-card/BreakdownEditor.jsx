@@ -22,12 +22,15 @@ export default function BreakdownEditor() {
     newSubpartAmount,
     newSubpartName,
     onUpdateEventDirect,
+    amountScope,
+    canPropagate,
     propagateSubsequent,
     setEditingSubpartIdx,
     setIsDesmembramentoExpanded,
     setNewSubpartAmount,
     setNewSubpartName,
-    setPropagateSubsequent
+    setPropagateSubsequent,
+    t
   } = useEventCard();
 
   const pendingAmount = Number(newSubpartAmount) || 0;
@@ -268,9 +271,9 @@ export default function BreakdownEditor() {
 
       {/* Footer Actions: Switch Subsequentes, Salvar e Cancelar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '4px', paddingTop: '8px', borderTop: '1px solid var(--border-glass)' }}>
-        {isRecurring ? (
+        {isRecurring && canPropagate ? (
           <label
-            title="Ativar para aplicar este desmembramento a todos os meses subsequentes ao salvar"
+            title={t('timeline.changeFollowingHint')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -287,7 +290,7 @@ export default function BreakdownEditor() {
               checked={propagateSubsequent}
               onChange={(e) => setPropagateSubsequent(e.target.checked)}
             />
-            <span>Mudar subsequentes</span>
+            <span>{t('timeline.changeFollowing')}</span>
           </label>
         ) : <div />}
 
@@ -300,7 +303,7 @@ export default function BreakdownEditor() {
                   onUpdateEventDirect({
                     ...event,
                     breakdownItems: undefined,
-                    propagateForward: isRecurring ? propagateSubsequent : false
+                    updateScope: amountScope
                   });
                 }
                 setIsDesmembramentoExpanded(false);

@@ -166,6 +166,10 @@ export const translations = {
       cannotDeleteLockedEvent: "This event is in a positive state and locked. It cannot be deleted, only cancelled.",
       clickToEditAmount: "Click to edit amount",
       clickToEditAmountPropagate: "Click to edit amount (propagates to all subsequent months)",
+      changeFollowing: "Change following",
+      changeFollowingHint: "On: the new value applies to this month and the following ones. Off: only to this month",
+      saveAmountFollowing: "Save for this month and the following ones",
+      saveAmountSingle: "Save for this month only",
       breakdownValueTooltip: "Amount split into subparts. Click to view subparts below.",
       breakdownCloseTooltip: "Click to close breakdown",
       breakdownOpenTooltip: "Click to open and view subparts",
@@ -706,8 +710,7 @@ export const translations = {
       changeSubsequent: "Apply to subsequent events",
       scope: "Apply to",
       scopeSingle: "This occurrence only",
-      scopeFuture: "This and the following",
-      scopeAll: "The whole series"
+      scopeFuture: "This and the following"
     },
 
     // Expense Categories
@@ -3112,6 +3115,10 @@ export const translations = {
       cannotDeleteLockedEvent: "Este evento está em estado positivo e trancado. Não pode ser eliminado, apenas cancelado.",
       clickToEditAmount: "Clique para editar o valor",
       clickToEditAmountPropagate: "Clique para editar o valor (propaga para todos os meses seguintes)",
+      changeFollowing: "Mudar seguintes",
+      changeFollowingHint: "Ligado: o novo valor aplica-se a este mês e aos seguintes. Desligado: só a este mês",
+      saveAmountFollowing: "Guardar para este mês e os seguintes",
+      saveAmountSingle: "Guardar só para este mês",
       breakdownValueTooltip: "Valor desmembrado em subpartes. Clique para ver as subpartes abaixo.",
       breakdownCloseTooltip: "Clique para fechar o desmembramento",
       breakdownOpenTooltip: "Clique para abrir e ver as subpartes",
@@ -3652,8 +3659,7 @@ export const translations = {
       changeSubsequent: "Aplicar aos eventos futuros",
       scope: "Aplicar a",
       scopeSingle: "Só esta ocorrência",
-      scopeFuture: "Esta e as seguintes",
-      scopeAll: "Toda a série"
+      scopeFuture: "Esta e as seguintes"
     },
 
     // Expense Categories

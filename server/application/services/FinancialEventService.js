@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { eventRepository } from '../../infrastructure/database/supabase/SupabaseEventRepository.js';
 import { financialEventStatusRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventStatusRepository.js';
 import { financialEventNoteRepository } from '../../infrastructure/database/supabase/SupabaseFinancialEventNoteRepository.js';
@@ -12,6 +13,8 @@ import { diaryService } from './DiaryService.js';
 import { followupRepository } from '../../infrastructure/database/supabase/SupabaseFollowupRepository.js';
 import { followupService } from './FollowupService.js';
 import { projectEvents } from '../../domain/services/ProjectionEngine.js';
+import { activeSegment, planSeriesEdit, seriesEndDate, seriesSegments } from '../../domain/services/seriesEditPlan.js';
+import { changesOccurrence, seriesUpdateScope, seriesWideFields } from '../../../shared/finance/seriesEdits.js';
 import { calcToggledStatus } from '../../domain/entities/TimelineEvent.js';
 import {
   EventType,
@@ -796,7 +799,10 @@ export class FinancialEventService {
               actor: context.actor, targetEvent: existing, targetDate: occurrenceDate || existing.date, newStatus: directUpdates.status
             });
           }
-          const changed = changedLockedFields(existing, directUpdates, { occurrenceDate });
+          // A later month may have another value than the first row of the series
+          const seriesRows = existingDirect ? [] : allRawEvents.filter((ev) => ev.eventId === targetSeriesId || ev.id === targetSeriesId);
+          const inForce = (occurrenceDate && activeSegment(seriesRows, occurrenceDate)) || existing;
+          const changed = changedLockedFields(inForce, directUpdates, { occurrenceDate });
           if (changed.length > 0) {
             const error = new Error(t('backend.validation.eventLockedFields', { fields: changed.join(', ') }));
             error.code = 'EVENT_LOCKED';
@@ -877,7 +883,9 @@ export class FinancialEventService {
       existing?.category === InvestmentEventCategory.OTHER
     );
 
-    // Sincronizar category, title/name, targetAmount, initialInvestedAmount e isExternal em todos os registos existentes da série
+    // The name and the target belong to the whole series. The category and the origin of the money belong to the
+    // edited months (shared/finance/seriesEdits.js): they are only copied to the other rows of unique events
+    const isSeries = seriesSegments(seriesVersions).length > 0;
     if (seriesVersions.length > 0 && (
       directUpdates.category !== undefined ||
       directUpdates.title !== undefined ||
@@ -890,18 +898,18 @@ export class FinancialEventService {
       for (const sv of seriesVersions) {
         if (sv.id) {
           const syncPatch = {};
-          if (directUpdates.category !== undefined) syncPatch.category = directUpdates.category;
+          if (!isSeries && directUpdates.category !== undefined) syncPatch.category = directUpdates.category;
           if (directUpdates.title || directUpdates.name) {
             syncPatch.title = directUpdates.title || directUpdates.name;
             syncPatch.name = directUpdates.name || directUpdates.title;
           }
           if (directUpdates.targetAmount !== undefined) syncPatch.targetAmount = directUpdates.targetAmount;
           if (directUpdates.initialInvestedAmount !== undefined) syncPatch.initialInvestedAmount = directUpdates.initialInvestedAmount;
-          if (directUpdates.isExternal !== undefined || directUpdates.is_external !== undefined) {
+          if (!isSeries && (directUpdates.isExternal !== undefined || directUpdates.is_external !== undefined)) {
             syncPatch.isExternal = Boolean(directUpdates.isExternal !== undefined ? directUpdates.isExternal : directUpdates.is_external);
             syncPatch.is_external = syncPatch.isExternal;
           }
-          await eventRepository.update(sv.id, syncPatch);
+          if (Object.keys(syncPatch).length > 0) await eventRepository.update(sv.id, syncPatch);
         }
       }
     }
@@ -950,8 +958,17 @@ export class FinancialEventService {
       ...propertyUpdates
     } = directUpdates;
 
-    // Recurring series, no change of amount or date: update the stored rows of the series in place
-    // (no new version) — every segment / override of the series, so the change shows in every month
+    const isSeriesOccurrence = isRecurring && isSeries && Boolean(occurrenceDate);
+    if (isSeriesOccurrence && (isDateChanged || changesOccurrence(referenceEvent, directUpdates))) {
+      return this._updateSeriesOccurrence({
+        id, seriesId: targetSeriesId, rows: seriesVersions, occurrenceDate, updates: directUpdates,
+        scope: seriesUpdateScope({ date: occurrenceDate, today: format(new Date(), 'yyyy-MM-dd'), requested: updateScope, propagateForward }),
+        version: newRowVersion
+      });
+    }
+
+    // Recurring series, only what belongs to the whole series changed (name, automatic, end...): update the stored
+    // rows in place (no new version), so the change shows in every month
     if (isRecurring && !isAmountChanged && !isDateChanged) {
       const rootId = seriesRootEvent?.id || existingDirect?.id || (id && !id.includes('_') ? id : null);
       if (rootId) {
@@ -960,12 +977,13 @@ export class FinancialEventService {
           isRecurring: _isRecurring,
           is_recurring: _isRecurringSnake,
           ...sharedUpdates
-        } = propertyUpdates;
+        } = isSeriesOccurrence ? seriesWideFields(propertyUpdates) : propertyUpdates;
+        const rootUpdates = isSeriesOccurrence ? seriesWideFields(propertyUpdates) : propertyUpdates;
         const seriesRowIds = [...new Set([rootId, ...seriesVersions.map((v) => v.id)].filter(Boolean))];
         let updatedRoot = null;
         for (const rowId of seriesRowIds) {
           const payload = rowId === rootId
-            ? { ...propertyUpdates, is_recurring: true, isRecurring: true }
+            ? { ...rootUpdates, is_recurring: true, isRecurring: true }
             : sharedUpdates;
           const updatedRow = await eventRepository.update(rowId, payload);
           if (rowId === rootId) updatedRoot = updatedRow;
@@ -1125,6 +1143,35 @@ export class FinancialEventService {
     }
 
     return eventRepository.create(singleOverridePayload);
+  }
+
+  // Changes one occurrence of a series, and the following ones when the scope says so (plan in seriesEditPlan.js)
+  async _updateSeriesOccurrence({ id, seriesId, rows, occurrenceDate, updates, scope, version }) {
+    const statusMap = await financialEventStatusRepository.getStatusMap();
+    const seriesKeys = new Set([seriesId, id, ...rows.map((row) => row.id)].filter(Boolean).map(String));
+    const closedMonths = new Set();
+    for (const [key, status] of statusMap) {
+      const [, year, month, eventId] = String(key).match(/^(\d+)_(\d+)_(.+)$/) || [];
+      if (seriesKeys.has(eventId) && (isPositiveStatus(status) || isCancelledStatus(status))) {
+        closedMonths.add(`${year}-${String(month).padStart(2, '0')}`);
+      }
+    }
+    const plan = planSeriesEdit({
+      rows, seriesId, occurrenceDate, updates, scope, closedMonths, version, today: format(new Date(), 'yyyy-MM-dd')
+    });
+
+    let saved = null;
+    for (const row of plan.creates) saved = await eventRepository.create(row);
+    for (const { id: rowId, patch } of plan.updates) saved = await eventRepository.update(rowId, patch);
+    for (const rowId of plan.deletes) await eventRepository.delete(rowId);
+
+    if (updates.status) {
+      await this._syncStatus(updates.date || occurrenceDate, seriesId, updates.status, {
+        timelineId: updates.timelineId || updates.timeline_id || rows[0]?.timelineId,
+        timeboardId: updates.timeboardId || updates.timeboard_id || rows[0]?.timeboardId
+      });
+    }
+    return saved;
   }
 
   async toggleEventPayment(id, explicitStatus = null, actor = null) {
@@ -1429,6 +1476,7 @@ export class FinancialEventService {
       const currentHighestVersion = seriesVersions.reduce((max, v) => Math.max(max, Number(v.version !== undefined ? v.version : (v.eventVersion !== undefined ? v.eventVersion : (v.event_version || 0)))), 0);
       const nextVersion = currentHighestVersion + 1;
 
+      const endDate = targetDate ? seriesEndDate(seriesVersions, targetDate) : targetDate;
       const newVersionPayload = {
         tenantId: rootEvent?.tenantId || rootEvent?.tenant_id,
         timeboardId: rootEvent?.timeboardId || rootEvent?.timeboard_id,
@@ -1445,7 +1493,7 @@ export class FinancialEventService {
         event_id: effectiveSeriesId,
         version: nextVersion,
         eventVersion: nextVersion,
-        date: targetDate,
+        date: endDate,
         isTerminated: true,
         isDeleted: true,
         isRecurring: true,
@@ -1455,6 +1503,10 @@ export class FinancialEventService {
       };
 
       const newVersionRow = await eventRepository.create(newVersionPayload);
+      // A raise planned for later would start the series again after its end
+      for (const later of seriesSegments(seriesVersions).filter((row) => endDate && row.date > endDate)) {
+        await eventRepository.delete(later.id);
+      }
 
       if (targetDate) {
         const year = parseInt(targetDate.substring(0, 4), 10);

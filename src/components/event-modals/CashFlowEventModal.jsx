@@ -13,6 +13,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { format, parseISO, addMonths, getDaysInMonth } from 'date-fns';
+import { canChangeFollowing } from '../../../shared/finance/seriesEdits.js';
 import {
   EventRecurrence,
   EventPeriodicity,
@@ -320,7 +321,7 @@ export default function CashFlowEventModal({
       setBreakdownItems([]);
     }
     setIsBreakdownOpen(false);
-    setUpdateScope(EventUpdateMode.SINGLE);
+    setUpdateScope(canChangeFollowing(initialData?.date, today) ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE);
   }, [initialData, defaultDate, isOpen, isEditing, eventType, isCondoflow, baseFeeAmount]);
 
   const totalBreakdownAmount = breakdownItems.reduce(
@@ -481,8 +482,8 @@ export default function CashFlowEventModal({
       }
       footer={
         <>
-          {/* The scope only matters for movements that repeat (a series) */}
-          {isEditing && isSeriesMovement && (
+          {/* The scope only matters for movements that repeat, from the current month on (a past month only changes itself) */}
+          {isEditing && isSeriesMovement && canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd')) && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
                 {t('modal.scope')}:
@@ -503,7 +504,6 @@ export default function CashFlowEventModal({
               >
                 <option value={EventUpdateMode.SINGLE}>{t('modal.scopeSingle')}</option>
                 <option value={EventUpdateMode.SUBSEQUENT}>{t('modal.scopeFuture')}</option>
-                <option value={EventUpdateMode.ALL_SERIES}>{t('modal.scopeAll')}</option>
               </select>
             </div>
           )}

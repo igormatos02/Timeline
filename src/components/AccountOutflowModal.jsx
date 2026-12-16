@@ -33,6 +33,7 @@ import {
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../utils/formatCurrency.js';
 import { generateUUID } from '../utils/uuid.js';
+import { canChangeFollowing } from '../../shared/finance/seriesEdits.js';
 import { outflowTimelineId } from '../../shared/finance/timelineOwnership.js';
 import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY } from '../../shared/finance/savingsSpaces.js';
 
@@ -109,6 +110,8 @@ export default function AccountOutflowModal({
   }, [baseDateStr]);
 
   const initialType = resolveInitialType(initialData);
+  // From the current month on, a change of a series also reaches the following months (a past month only changes itself)
+  const canPropagate = canChangeFollowing(initialData?.date, format(new Date(), 'yyyy-MM-dd'));
 
   const [outflowType, setOutflowType] = useState(initialType);
   const [originId, setOriginId] = useState(initialOriginId);
@@ -153,7 +156,7 @@ export default function AccountOutflowModal({
       setRecurrenceEndDate(initialData?.limitDate || initialData?.limit_date || initialData?.recurrenceEndDate || '');
       setCategory(resolveInitialCategory(initialData, expenseCategoryMeta));
       setIsAutomatic(Boolean(initialData?.isAutomatic ?? initialData?.automatic ?? false));
-      setUpdateScope(EventUpdateMode.SINGLE);
+      setUpdateScope(canPropagate ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE);
       setIsDayPickerOpen(false);
       setIsEndMonthPickerOpen(false);
       setIsCategoryOpen(false);
@@ -574,7 +577,7 @@ export default function AccountOutflowModal({
         />
       )}
 
-      {isSeriesEdit && !isWithdrawal && (
+      {isSeriesEdit && canPropagate && !isWithdrawal && (
         <ToggleSwitch
           checked={updateScope === EventUpdateMode.SUBSEQUENT}
           onChange={(val) => setUpdateScope(val ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE)}

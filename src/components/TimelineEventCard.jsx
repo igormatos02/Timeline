@@ -39,7 +39,8 @@ import {
   getFixedTimelineColor,
   InvestmentEventCategory,
   MovementKind,
-  AccountOperation
+  AccountOperation,
+  EventUpdateMode
 } from '../enums/index.js';
 import {
   INCOME_CATEGORY_META,
@@ -58,6 +59,7 @@ import { isStatusLockedInTimeline, isViewOnlyInTimeline } from '../utils/viewOnl
 import { useTimeboard, usePocketName } from '../context/TimeboardContext.jsx';
 import { useEventActions } from '../context/EventActionsContext.jsx';
 import { makeDiaryT } from '../utils/diaryLabels.js';
+import { canChangeFollowing } from '../../shared/finance/seriesEdits.js';
 import { classifyMovement, getMovementStatusKey } from '../../shared/finance/movements.js';
 import GenericEventBody from './event-card/GenericEventBody.jsx';
 import FollowupEventBody from './event-card/FollowupEventBody.jsx';
@@ -877,7 +879,9 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const [tempAmount, setTempAmount] = useState(editableAmount);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(event.title || '');
-  const [propagateSubsequent, setPropagateSubsequent] = useState(true);
+  // A past month only changes itself; from the current month on, the change reaches the following ones by default
+  const canPropagate = canChangeFollowing(event.date, format(new Date(), 'yyyy-MM-dd'));
+  const [propagateSubsequent, setPropagateSubsequent] = useState(canPropagate);
   const [isDesmembramentoExpanded, setIsDesmembramentoExpanded] = useState(false);
   const [draftSubparts, setDraftSubparts] = useState([]);
   const [newSubpartName, setNewSubpartName] = useState('');
@@ -905,6 +909,8 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     Boolean(event.seriesId)
   ) && normRec !== EventRecurrence.ONCE;
 
+  const amountScope = isRecurring && canPropagate && propagateSubsequent ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE;
+
   const handleSaveAmount = (e) => {
     if (e) {
       e.preventDefault();
@@ -915,7 +921,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
       onUpdateEventDirect({
         ...event,
         amount: isPocketOutflowEvent ? -num : num,
-        propagateForward: isRecurring ? propagateSubsequent : false
+        updateScope: amountScope
       });
     }
     setIsEditingAmount(false);
@@ -940,9 +946,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
         previousTitle: event.title,
         name: trimmed,
         title: trimmed,
-        propagateForward: isRecurring,
-        updateAllRecurring: isRecurring,
-        updateScope: isRecurring ? 'subsequent' : 'single'
+        updateScope: isRecurring ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE
       });
     }
     setIsEditingTitle(false);
@@ -995,7 +999,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
         ...event,
         amount: finalItems.length > 0 ? calculatedSum : event.amount,
         breakdownItems: finalItems.length > 0 ? finalItems : undefined,
-        propagateForward: isRecurring ? propagateSubsequent : false
+        updateScope: amountScope
       });
     }
     setIsDesmembramentoExpanded(false);
@@ -1351,6 +1355,8 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     paletteTheme,
     pocketName,
     postPublishStatus,
+    amountScope,
+    canPropagate,
     propagateSubsequent,
     receiptDateAnchorRef,
     receiptDateDraft,

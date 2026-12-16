@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, DollarSign, TrendingDown, PiggyBank, Landmark, Scale, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, ChevronDown, CheckCircle2 } from 'lucide-react';
 import { formatCurrency as defaultFormatCurrency } from '../utils/formatCurrency.js';
 import {
   TimelineColor,
@@ -258,7 +258,7 @@ export default function MonthProjectionBadges({
         return (
           <>
             <span style={itemStyle(flows.income > 0 ? TimelineColor.SUCCESS : 'var(--text-dim)')} title={partsTitle('monthFlows.incomeTitle', flows.incomeParts)}>
-              <DollarSign size={12} />
+              <TrendingUp size={12} />
               <span>+{formatCurrency(flows.income)}</span>
             </span>
             <span style={itemStyle(flows.outflows > 0 ? TimelineColor.EXPENSE : 'var(--text-dim)')} title={partsTitle('monthFlows.outflowsTitle', flows.outflowParts)}>
@@ -302,7 +302,7 @@ export default function MonthProjectionBadges({
           }}
           title={isRealizedMode ? t('timeline.monthRealizedIncomeTitle') : t('timeline.monthIncomeTitle')}
         >
-          <DollarSign size={12} />
+          <TrendingUp size={12} />
           <span>+{formatCurrency(numIncome)}</span>
         </span>
       )}

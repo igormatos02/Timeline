@@ -1,4 +1,4 @@
-import { addDays, addMonths, addYears, format, parseISO } from 'date-fns';
+import { addDays, addMonths, addYears, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import {
   EventStatus,
   EventPeriodicity,
@@ -234,8 +234,11 @@ export function projectEvents(rawEvents = [], options = {}) {
       const overrideKey = `${seriesId}_${curDateStr}`;
       let override = overridesMap.get(overrideKey);
       if (!override) {
+        const isBiweekly = normalizePeriodicity(activeVersion.periodicity || rootVersion.periodicity) === EventPeriodicity.BIWEEKLY;
         for (const [, ov] of overridesMap.entries()) {
-          if (ov.sobrepositionOver === seriesId && ov.date?.substring(0, 7) === curMonthKey) {
+          // Every two weeks a month may have two occurrences: the change of one is not the change of the other
+          const isOther = isBiweekly && Boolean(ov.date) && Math.abs(differenceInCalendarDays(parseISO(ov.date), curDate)) >= 7;
+          if (ov.sobrepositionOver === seriesId && ov.date?.substring(0, 7) === curMonthKey && !isOther) {
             override = ov;
             break;
           }

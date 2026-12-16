@@ -20,6 +20,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
     isRecurring,
     isVirtual,
     openDesmembramento,
+    canPropagate,
     propagateSubsequent,
     setIsEditingAmount,
     setPropagateSubsequent,
@@ -162,7 +163,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
             display: 'inline-flex',
             alignItems: 'center'
           }}
-          title={isRecurring && propagateSubsequent ? "Guardar valor (propagando para os meses seguintes)" : "Guardar valor apenas neste mês"}
+          title={t(isRecurring && canPropagate && propagateSubsequent ? 'timeline.saveAmountFollowing' : 'timeline.saveAmountSingle')}
         >
           <Check size={13} strokeWidth={3} />
         </button>
@@ -210,12 +211,12 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
           <span>Desmembrar</span>
         </button>
 
-        {/* Switch para Mudar os valores subsequentes (Default: true) */}
-        {isRecurring && (
+        {/* Change the following months too: only from the current month on (a past month only changes itself) */}
+        {isRecurring && canPropagate && (
           <label
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => e.stopPropagation()}
-            title="Ativar para aplicar este novo valor a todos os meses subsequentes ou desativar para alterar apenas este mês"
+            title={t('timeline.changeFollowingHint')}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -266,7 +267,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
               }}
               style={{ display: 'none' }}
             />
-            <span>Mudar subsequentes</span>
+            <span>{t('timeline.changeFollowing')}</span>
           </label>
         )}
       </form>
@@ -278,13 +279,13 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
       onClick={(e) => {
         if (!canEdit || isLockedPositive || isCancelled) return;
         e.stopPropagation();
-        setPropagateSubsequent(true);
+        setPropagateSubsequent(canPropagate);
         setIsEditingAmount(true);
       }}
       title={
         isLockedPositive
           ? t('timeline.lockedPositiveNotice')
-          : isRecurring
+          : isRecurring && canPropagate
             ? t('timeline.clickToEditAmountPropagate')
             : t('timeline.clickToEditAmount')
       }

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.14.0](https://github.com/igormatos02/Timeline/compare/v0.13.1...v0.14.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* up arrow for the income of the month line ([be7b5ec](https://github.com/igormatos02/Timeline/commit/be7b5ece5ed2d923ce06195423a98b9830768aaa))
+
 ### [0.13.1](https://github.com/igormatos02/Timeline/compare/v0.13.0...v0.13.1) (2026-12-16)
 
 

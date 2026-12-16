@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as api from '../../services/api';
+import { loadBoard } from '../loadBoard.js';
 import { TimelineType } from '../../enums/index.js';
 
 // Extracted from App.jsx (App).
@@ -64,10 +65,14 @@ export function useBoardDataLoading({
 
     (async () => {
       try {
-        const data = await api.fetchTimelines({ timeboardId: activeTimeboardId });
+        const { timelines: data, events, ledgerRows } = await loadBoard(activeTimeboardId);
         if (!isMounted) return;
 
-        if (Array.isArray(data)) {
+        if (events) {
+          setRawEvents(events);
+          setLedger({ timeboardId: activeTimeboardId, rows: ledgerRows, events });
+        }
+        if (data) {
           setTimelines(data);
           if (data.length > 0) {
             const balanceTl = data.find((tl) => tl.type === TimelineType.BALANCE);
@@ -78,9 +83,6 @@ export function useBoardDataLoading({
 
             setActiveTimelineId(targetTl.id);
             setActiveFinancialTab(targetTl.id);
-
-            // Buscar eventos apenas UMA vez para todo o Timeboard no mount
-            await fetchEventsForVisiblePeriod(pastHorizonYears, futureHorizonYears, true);
           }
         }
       } catch (err) {
@@ -97,17 +99,12 @@ export function useBoardDataLoading({
 
   const refreshTimelines = React.useCallback(async () => {
     try {
-      // Timelines and events are asked together (the server shares the work of both) and applied in the same
-      // tick, so the board is recomputed once instead of once per answer
-      const [tlData, evData, rows] = await Promise.all([
-        api.fetchTimelines({ timeboardId: activeTimeboardId }),
-        api.fetchEvents({ timeboardId: activeTimeboardId }),
-        api.fetchLedger(activeTimeboardId)
-      ]);
-      if (Array.isArray(tlData)) setTimelines(tlData);
-      if (Array.isArray(evData)) {
-        setRawEvents(evData);
-        setLedger({ timeboardId: activeTimeboardId, rows, events: evData });
+      // Applied in the same tick, so the board is recomputed once instead of once per answer
+      const { timelines: tlData, events, ledgerRows } = await loadBoard(activeTimeboardId);
+      if (tlData) setTimelines(tlData);
+      if (events) {
+        setRawEvents(events);
+        setLedger({ timeboardId: activeTimeboardId, rows: ledgerRows, events });
       }
       return tlData;
     } catch (e) {

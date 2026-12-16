@@ -20,6 +20,7 @@ export function usePocketActions({
   t
 }) {
   const [pockets, setPockets] = useState([]);
+  const [hasPocketsFailed, setHasPocketsFailed] = useState(false);
   const [isPocketModalOpen, setIsPocketModalOpen] = useState(false);
   const [selectedPocketForEdit, setSelectedPocketForEdit] = useState(null);
   const [deletingPocket, setDeletingPocket] = useState(null);
@@ -34,6 +35,7 @@ export function usePocketActions({
   const lastPocketsRequest = useRef(0);
   const loadPockets = useCallback(async () => {
     const request = ++lastPocketsRequest.current;
+    setHasPocketsFailed(false);
     const targetTimelineId = (normalizeTimelineType(activeTimeline?.type) === TimelineType.INVESTMENT)
       ? activeTimeline?.id
       : investmentTimeline?.id;
@@ -56,6 +58,7 @@ export function usePocketActions({
       }
     } catch (err) {
       console.error('Error loading pockets:', err);
+      if (request === lastPocketsRequest.current) setHasPocketsFailed(true);
     }
   }, [activeTimeline?.id, activeTimeline?.type, investmentTimeline?.id, activeTimeboard?.id]);
 
@@ -208,6 +211,7 @@ export function usePocketActions({
     handleOpenCreatePocket,
     handleRequestDeletePocket,
     handleSavePocket,
+    hasPocketsFailed,
     isPocketModalOpen,
     loadPockets,
     pockets,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moneyPlaces } from './moneyPlaces.js';
+import { moneyPlaces, negativePlaces } from './moneyPlaces.js';
 
 const space = (id, balance) => ({ id, name: id, balance, isGeneral: id === 'general' });
 const summary = { available: 30, savingsTotal: 90, spaces: [space('general', 65), space('reserve', 20), space('empty', 0), { ...space('closed', 0), isClosed: true }, { ...space('closed-with-money', 5), isClosed: true }], owed: 0 };
@@ -30,4 +30,12 @@ describe('where the money is', () => {
   it('shows the debt and the net worth only with loans to pay', () => {
     expect(moneyPlaces({ ...summary, owed: 200.5 }).debt).toEqual({ owed: 200.5, netWorth: -80.5 });
   });
+});
+
+it('finds every place below zero, also a space hidden by the total of the account', () => {
+  const names = { walletName: 'Cash', generalName: 'Current account' };
+  const spaces = [space('general', -30), space('reserve', 50)];
+
+  expect(negativePlaces({ available: -0.001, spaces }, names)).toEqual([{ name: 'Current account', value: -30 }]);
+  expect(negativePlaces({ available: -5, spaces: [space('general', 0), space('reserve', -1)] }, names).map(({ name }) => name)).toEqual(['Cash', 'reserve']);
 });

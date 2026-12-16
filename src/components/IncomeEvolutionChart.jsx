@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { format, parseISO, addMonths } from 'date-fns';
 import { formatCurrency } from '../utils/formatCurrency';
+import { axisMoney } from '../utils/axisMoney.js';
 import { balanceByMonth } from '../utils/balanceMetrics.js';
 import { EventType, TimelineType, isLoanTimelineType, isWalletTimelineType, TimelineColor, isPositiveStatus, MovementKind } from '../enums/index.js';
 import { classifyMovement } from '../../shared/finance/movements.js';
@@ -631,7 +632,7 @@ export default function IncomeEvolutionChart({
                     textAnchor="end"
                     fontFamily="inherit"
                   >
-                    {step === 0 ? '0 €' : `${val >= 0 ? '+' : ''}${Math.round(val / 1000)}k €`}
+                    {step === 0 ? '0 €' : `${val >= 0 ? '+' : ''}${axisMoney(val)}`}
                   </text>
                 </g>
               );
@@ -659,7 +660,7 @@ export default function IncomeEvolutionChart({
                     textAnchor="end"
                     fontFamily="inherit"
                   >
-                    {labelVal >= 1000 ? `${Math.round(labelVal / 1000)}k €` : `${Math.round(labelVal)} €`}
+                    {axisMoney(labelVal)}
                   </text>
                 </g>
               );

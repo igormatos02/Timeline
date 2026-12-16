@@ -2461,6 +2461,24 @@ export const translations = {
       columns: { unit: "Unit", name: "Name", type: "Type", role: "Role", email: "Email", phone: "Phone", taxId: "Tax ID", notes: "Notes", date: "Date", title: "Description", timeline: "Timeline", category: "Category", amount: "Amount", status: "Status", person: "Person", content: "Content" },
       readme: "Export of {{name}} on {{date}}.\r\n\r\nentities.csv: people, companies and units.\r\nmovements.csv: every movement up to {{until}} with its status.\r\nnotices.csv: posts and notes.\r\ndata.json: every stored record (recurring series, statuses per month, receipts), to move the data to another program.\r\n\r\nThe CSV files use \";\" as separator (Excel in Portugal)."
     },
+    monthCheck: {
+      account: "{{name}}: statement balance",
+      wallet: "{{name}}: counted money",
+      placeholder: "Not checked",
+      equal: "Matches",
+      difference: "Difference: {{amount}}",
+      real: "Real: {{amount}}",
+      save: "Save check",
+      saved: "Check saved.",
+      saveFailed: "The check was not saved. Try again.",
+      loadFailed: "Could not load the check with the bank. The report is not affected."
+    },
+    boardNotice: {
+      negative: "Below zero: {{places}}. An initial value or an entry may be missing.",
+      reviewInitialValues: "Review initial values",
+      loadFailed: "Part of the data did not load: the values on screen may be incomplete.",
+      retry: "Try again"
+    },
     initialValues: {
       title: "Initial values",
       hintFrom: "The money there was at the start of {{month}}. Balances begin here: what came before does not count.",
@@ -2698,6 +2716,8 @@ export const translations = {
         unavailableBody: "This receipt link has expired or is no longer valid. Open the receipt again from the app."
       },
       validation: {
+        monthInvalid: "Invalid month.",
+        monthCheckAmount: "Enter a valid amount.",
         unitNotFound: "Unit not found in this condominium.",
         unitFeeInvalid: "Enter a fee greater than zero.",
         unitFeeNoTimeline: "The condominium has no timeline (Cash or Account) where the fee is received.",
@@ -5501,6 +5521,24 @@ export const translations = {
       columns: { unit: "Fração", name: "Nome", type: "Tipo", role: "Função", email: "Email", phone: "Telefone", taxId: "NIF", notes: "Notas", date: "Data", title: "Descrição", timeline: "Linha", category: "Categoria", amount: "Valor", status: "Estado", person: "Pessoa", content: "Conteúdo" },
       readme: "Exportação de {{name}} em {{date}}.\r\n\r\nentidades.csv: pessoas, empresas e frações.\r\nmovimentos.csv: todos os movimentos até {{until}} com o seu estado.\r\navisos.csv: comunicados e notas.\r\ndados.json: todos os registos guardados (séries recorrentes, estados por mês, recibos), para levar os dados para outro programa.\r\n\r\nOs ficheiros CSV usam \";\" como separador (Excel em Portugal)."
     },
+    monthCheck: {
+      account: "{{name}}: saldo do extrato",
+      wallet: "{{name}}: dinheiro contado",
+      placeholder: "Por conferir",
+      equal: "Confere",
+      difference: "Diferença: {{amount}}",
+      real: "Real: {{amount}}",
+      save: "Guardar conferência",
+      saved: "Conferência guardada.",
+      saveFailed: "A conferência não foi guardada. Tenta de novo.",
+      loadFailed: "Não foi possível carregar a conferência com o banco. O relatório não é afetado."
+    },
+    boardNotice: {
+      negative: "Abaixo de zero: {{places}}. Pode faltar um valor inicial ou um lançamento.",
+      reviewInitialValues: "Rever valores iniciais",
+      loadFailed: "Parte dos dados não carregou: os valores no ecrã podem estar incompletos.",
+      retry: "Tentar de novo"
+    },
     initialValues: {
       title: "Valores iniciais",
       hintFrom: "O dinheiro que havia no início de {{month}}. Os saldos começam aqui: o que veio antes não conta.",
@@ -5738,6 +5776,8 @@ export const translations = {
         unavailableBody: "Este link do recibo expirou ou já não é válido. Abra o recibo outra vez a partir da app."
       },
       validation: {
+        monthInvalid: "Mês inválido.",
+        monthCheckAmount: "Indica um valor válido.",
         unitNotFound: "Fração não encontrada neste condomínio.",
         unitFeeInvalid: "Indique uma quota maior que zero.",
         unitFeeNoTimeline: "O condomínio não tem a linha (Caixa ou Conta) onde a quota é recebida.",

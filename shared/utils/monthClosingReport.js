@@ -1,3 +1,4 @@
+import { compareMonthCheck } from '../finance/monthCheck.js';
 import { endOfMonth, format, parseISO } from 'date-fns';
 import { enUS, pt } from 'date-fns/locale';
 import { PrintTheme } from '../config/printTheme.js';
@@ -20,7 +21,7 @@ export const closingMonthLabel = (month, language = 'pt') => (
  * - personNames: Map of person id -> name
  * - walletName / accountName: names of the timelines; expenseCategories: { ids, prefix } of the board's categories
  */
-export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrentMonth = false, closing, walletName, accountName, expenseCategories, personNames = new Map(), language = 'pt', t }) {
+export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrentMonth = false, closing, walletName, accountName, expenseCategories, personNames = new Map(), check = null, language = 'pt', t }) {
   const { timeboardName, timeboardDesc } = resolveIssuer({ timeboard, currentUser, t });
   const tk = (key, params) => t(`monthClosing.${key}`, params);
   const title = tk('title', { month: closingMonthLabel(month, language) });
@@ -85,6 +86,10 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, isCurrent
               </tbody>
             </table>`;
   const { receivable, payable, moves } = closing.open;
+  // Real money typed by the admin for the month, when there is
+  const compared = compareMonthCheck(closing, check);
+  const checkLines = (result) => (result ? `<div class="tile-check">${t('monthCheck.real', { amount: formatCurrency(result.real) })} · <strong>${
+    result.difference === 0 ? t('monthCheck.equal') : t('monthCheck.difference', { amount: formatCurrency(result.difference) })}</strong></div>` : '');
 
   return `<!DOCTYPE html>
     <html lang="${language}">
@@ -106,6 +111,7 @@ ${DOCUMENT_TABLE_STYLES}
         .tile-label { font-size: 11px; font-weight: 700; color: ${PrintTheme.inkMuted}; }
         .tile-value { font-size: 20px; font-weight: 800; white-space: nowrap; }
         .tile-opening { font-size: 11px; color: ${PrintTheme.inkMuted}; }
+        .tile-check { font-size: 11px; margin-top: 4px; }
         .block { margin-bottom: 24px; }
         .block-title { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 8px; break-after: avoid; }
         .legend { display: flex; gap: 16px; font-size: 11px; margin-bottom: 10px; }
@@ -144,7 +150,7 @@ ${DOCUMENT_TABLE_STYLES}
           </div>
 
           <div class="tiles">${[[account, closing.account], [wallet, closing.wallet], [tk('total'), closing.total]].map(([name, place], index) => `
-            <div class="tile${index === 2 ? ' main' : ''}"><div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div><div class="tile-opening">${tk('opening')}: ${formatCurrency(place.opening)}</div></div>`).join('')}
+            <div class="tile${index === 2 ? ' main' : ''}"><div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div><div class="tile-opening">${tk('opening')}: ${formatCurrency(place.opening)}</div>${checkLines([compared.account, compared.wallet][index])}</div>`).join('')}
           </div>
 
           <div class="block">

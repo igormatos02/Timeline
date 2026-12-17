@@ -26,7 +26,6 @@ export default function EditTimelineSettingsModal({
   // The wallet and the account start from an opening balance
   const hasInitialValue = isWalletTimelineType(resolvedType) || resolvedType === TimelineType.INVESTMENT;
   // Balance, wallet and savings keep their palette: no color choice for them
-  const fixedColor = getFixedTimelineColor(resolvedType);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,7 +36,7 @@ export default function EditTimelineSettingsModal({
       setFormData({
         name: initialData.name || '',
         description: initialData.description || '',
-        color: getFixedTimelineColor(initialData.type) || initialData.color || TimelineColor.PRIMARY,
+        color: initialData.color || getFixedTimelineColor(initialData.type) || TimelineColor.PRIMARY,
         status: initialData.status === TimelineStatus.INACTIVE ? TimelineStatus.INACTIVE : TimelineStatus.ACTIVE,
         initialValue: initVal !== '' ? String(initVal) : ''
       });
@@ -88,7 +87,7 @@ export default function EditTimelineSettingsModal({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.75)',
+        backgroundColor: 'var(--overlay-backdrop)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
@@ -110,7 +109,7 @@ export default function EditTimelineSettingsModal({
           background: 'var(--bg-card)',
           borderRadius: '16px',
           border: '1px solid var(--border-glass)',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.85)',
+          boxShadow: 'var(--shadow-lg)',
           padding: '24px',
           boxSizing: 'border-box'
         }}
@@ -152,7 +151,7 @@ export default function EditTimelineSettingsModal({
               style={{
                 width: '100%',
                 padding: '12px 14px',
-                background: 'rgba(0, 0, 0, 0.25)',
+                background: 'var(--bg-shade)',
                 border: '1px solid var(--border-glass)',
                 borderRadius: '10px',
                 color: 'var(--text-main)',
@@ -179,7 +178,7 @@ export default function EditTimelineSettingsModal({
               style={{
                 width: '100%',
                 padding: '12px 14px',
-                background: 'rgba(0, 0, 0, 0.25)',
+                background: 'var(--bg-shade)',
                 border: '1px solid var(--border-glass)',
                 borderRadius: '10px',
                 color: 'var(--text-main)',
@@ -206,7 +205,7 @@ export default function EditTimelineSettingsModal({
                 style={{
                   width: '100%',
                   padding: '12px 14px',
-                  background: 'rgba(0, 0, 0, 0.25)',
+                  background: 'var(--bg-shade)',
                   border: '1px solid var(--border-glass)',
                   borderRadius: '10px',
                   color: 'var(--text-main)',
@@ -227,12 +226,6 @@ export default function EditTimelineSettingsModal({
             <label style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-dim)' }}>
               {t('editTimelineSettingsModal.colorLabel')}
             </label>
-            {fixedColor ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-                <div style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: fixedColor, border: `3px solid ${TimelineColor.WHITE}`, boxShadow: `0 0 12px ${fixedColor}`, flexShrink: 0 }} />
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('editTimelineSettingsModal.fixedColorHint')}</span>
-              </div>
-            ) : (
             <div style={{ display: 'flex', gap: '10px', marginTop: '4px', flexWrap: 'wrap' }}>
               {colors.map((c) => {
                 const palette = findPaletteByColor(c);
@@ -256,7 +249,6 @@ export default function EditTimelineSettingsModal({
                 );
               })}
             </div>
-            )}
           </div>
 
           {/* Action Buttons */}
@@ -289,8 +281,8 @@ export default function EditTimelineSettingsModal({
                 onClick={handleDelete}
                 style={{
                   color: 'var(--danger)',
-                  borderColor: 'rgba(244, 63, 94, 0.3)',
-                  background: 'rgba(244, 63, 94, 0.08)',
+                  borderColor: 'color-mix(in srgb, var(--danger) 30%, transparent)',
+                  background: 'color-mix(in srgb, var(--danger) 8%, transparent)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px'

@@ -1,8 +1,12 @@
 import React from 'react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import CollapseButton from './CollapseButton.jsx';
+import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
+import { readableShade } from '../../utils/readableShade.js';
+import { getTimelineTypeIconComponent } from '../../utils/timelineConfig.jsx';
 
 export default function HeaderShell({
+  timeline,
   collapsed,
   onToggle,
   onToggleCollapse,
@@ -25,12 +29,17 @@ export default function HeaderShell({
   const actualLeft = left || header;
   const actualRight = right || actions;
   const actualStyle = { ...containerStyle, ...style };
+  // The bar takes the timeline's palette (its first two shades), darkened only as much as white text needs
+  const barTheme = actualColor ? getPaletteTheme(actualColor) : null;
+  // The icon of the timeline's type, as in the sidebar, before its name
+  const TypeIcon = timeline?.type ? getTimelineTypeIconComponent(timeline.type) : null;
 
   return (
     <div
       className={`timeline-hero glass-panel ${collapsed ? 'hero-collapsed' : ''}`}
       style={{
         '--active-timeline-color': actualColor,
+        ...(barTheme ? { '--hero-bar-from': readableShade(barTheme.primary), '--hero-bar-to': readableShade(barTheme.secondary) } : {}),
         padding: 0,
         marginBottom: '10px',
         boxShadow: 'var(--shadow-sm)',
@@ -58,6 +67,8 @@ export default function HeaderShell({
             label={collapsed ? t('header.expandHeader') : t('header.collapseHeader')}
             color={toggleColor || undefined}
           />
+
+          {TypeIcon && <TypeIcon size={18} aria-hidden="true" style={{ flexShrink: 0 }} />}
 
           {actualLeft}
         </div>

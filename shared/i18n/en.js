@@ -348,7 +348,6 @@ export const en = {
     totalInstallmentsLabel: "Number of Installments",
     totalInstallmentsPlaceholder: "e.g., 120, 240, 360",
     colorLabel: "Accent Color",
-    fixedColorHint: "This timeline always uses this color.",
     simulationTitle: "Payment Schedule Simulation",
     simulateButton: "Simulate",
     originalCapital: "ORIGINAL CAPITAL",
@@ -393,7 +392,6 @@ export const en = {
     descriptionLabel: "Description",
     descriptionPlaceholder: "Describe the purpose of this timeline...",
     colorLabel: "Accent Color",
-    fixedColorHint: "This timeline always uses this color.",
     deleteTitle: "Delete this Timeline"
   },
 

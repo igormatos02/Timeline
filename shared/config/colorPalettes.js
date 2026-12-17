@@ -387,11 +387,11 @@ export const COLOR_PALETTES = Object.freeze({
  * Mapping of TimelineType to its default palette.
  */
 export const TIMELINE_TYPE_PALETTES = Object.freeze({
-  [TimelineType.BALANCE]: COLOR_PALETTES[ColorPaletteId.LIGHT_BLUE],
+  [TimelineType.BALANCE]: COLOR_PALETTES[ColorPaletteId.LOAN],
   [TimelineType.INCOME]: COLOR_PALETTES[ColorPaletteId.BROWN],
   [TimelineType.WALLET]: COLOR_PALETTES[ColorPaletteId.BROWN],
   [TimelineType.EXPENSE]: COLOR_PALETTES[ColorPaletteId.EXPENSE],
-  [TimelineType.INVESTMENT]: COLOR_PALETTES[ColorPaletteId.LOAN],
+  [TimelineType.INVESTMENT]: COLOR_PALETTES[ColorPaletteId.LIGHT_BLUE],
   [TimelineType.LOAN]: COLOR_PALETTES[ColorPaletteId.LOAN],
   [TimelineType.REMINDER]: COLOR_PALETTES[ColorPaletteId.REMINDER],
   [TimelineType.DIARY]: COLOR_PALETTES[ColorPaletteId.DIARY],

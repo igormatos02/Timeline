@@ -15,7 +15,8 @@ import {
   TimelineType,
   IncomeEventCategory,
   MovementKind,
-  HeaderViewMode
+  HeaderViewMode,
+  getDefaultTimelineColor
 } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -68,7 +69,7 @@ export default function IncomeTimelineHeader({
   const [chartMode, setChartMode] = useState('realized');
   const dateLocale = language === 'en' ? enUS : pt;
 
-  const paletteTheme = useMemo(() => getPaletteTheme(timeline?.color, TimelineColor.INCOME), [timeline?.color]);
+  const paletteTheme = useMemo(() => getPaletteTheme(timeline?.color, getDefaultTimelineColor(timeline?.type)), [timeline?.color]);
 
   // Mapa rápido de id -> tipo de timeline para classificação precisa
   const timelineTypeMap = useMemo(() => {
@@ -89,7 +90,8 @@ export default function IncomeTimelineHeader({
 
   if (!timeline) return null;
 
-  const headerColor = timeline.color || TimelineColor.INCOME;
+  // The wallet's own color (brown) when the timeline has none
+  const headerColor = timeline.color || getDefaultTimelineColor(timeline.type);
   // Header frame (title, actions, switches); the body below is only computed and rendered when it is open
   const renderShell = (body) => (
       <HeaderShell

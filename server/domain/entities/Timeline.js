@@ -42,8 +42,8 @@ export class Timeline {
     this.timeboardId = timeboardId;
     this.name = name;
     this.type = type;
-    // Balance, wallet and savings keep their fixed palette whatever color was stored
-    this.color = getFixedTimelineColor(type) || color;
+    // The color chosen for the timeline; balance, wallet and savings fall back to their type's palette
+    this.color = color || getFixedTimelineColor(type);
     this.description = description;
     this.contYear = contYear !== null && contYear !== undefined ? Number(contYear) : null;
     this.contYearOut = contYearOut !== null && contYearOut !== undefined ? Number(contYearOut) : null;

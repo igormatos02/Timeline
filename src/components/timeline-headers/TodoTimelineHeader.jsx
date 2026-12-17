@@ -74,6 +74,7 @@ export default function TodoTimelineHeader({
 
   return (
     <HeaderShell
+      timeline={timeline}
       accentColor={headerColor}
       collapsed={collapsed}
       onToggleCollapse={() => setIsCollapsed((prev) => !prev)}

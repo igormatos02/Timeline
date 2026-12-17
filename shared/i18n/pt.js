@@ -346,7 +346,6 @@ export const pt = {
     totalInstallmentsLabel: "Nº de Prestações",
     totalInstallmentsPlaceholder: "Ex: 120, 240, 360",
     colorLabel: "Cor de Destaque",
-    fixedColorHint: "Esta timeline usa sempre esta cor.",
     simulationTitle: "Simulação do Plano de Pagamentos",
     simulateButton: "Simular",
     originalCapital: "CAPITAL ORIGINAL",
@@ -391,7 +390,6 @@ export const pt = {
     descriptionLabel: "Descrição",
     descriptionPlaceholder: "Descreva o propósito desta timeline...",
     colorLabel: "Cor de Destaque",
-    fixedColorHint: "Esta timeline usa sempre esta cor.",
     deleteTitle: "Eliminar esta Timeline"
   },
 

@@ -40,6 +40,7 @@ export const TimelineColor = Object.freeze({
   BROWN: '#a68069',
   INDIGO: '#6366f1',
   LIGHT_BLUE: '#96c4c4',
+  NAVY: '#1e3a5f',
   WHITE: '#ffffff'
 });
 
@@ -57,6 +58,7 @@ export const TIMELINE_COLOR_PRESETS = Object.freeze([
   '#8f7193',                // Purple Custom
   '#a68069',                // Brown
   '#5086c1',                // Blue Custom
+  TimelineColor.NAVY,       // Navy (the bank account)
   '#96c4c4',                // Light Blue
   '#c63637',                // Red
   '#c999af',                // Pink Custom
@@ -65,11 +67,11 @@ export const TIMELINE_COLOR_PRESETS = Object.freeze([
 
 // Balance, wallet and savings (investment) timelines always use these palettes: they cannot be changed when editing
 const FIXED_TIMELINE_COLORS = Object.freeze({
-  [TimelineType.BALANCE]: TimelineColor.LIGHT_BLUE,
+  [TimelineType.BALANCE]: TimelineColor.INDIGO,
   [TimelineType.WALLET]: TimelineColor.BROWN,
   // Legacy income timelines are the wallet (see isWalletTimelineType)
   [TimelineType.INCOME]: TimelineColor.BROWN,
-  [TimelineType.INVESTMENT]: TimelineColor.INDIGO
+  [TimelineType.INVESTMENT]: TimelineColor.NAVY
 });
 
 /**

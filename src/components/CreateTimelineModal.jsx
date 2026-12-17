@@ -113,7 +113,7 @@ export default function CreateTimelineModal({
         totalInstallments: getVal('totalInstallments', 'total_installments'),
         status: initialData.status === TimelineStatus.INACTIVE ? TimelineStatus.INACTIVE : TimelineStatus.ACTIVE,
         type: resolvedType,
-        color: getFixedTimelineColor(resolvedType) || initialData.color || TimelineColor.LOAN,
+        color: initialData.color || getFixedTimelineColor(resolvedType) || TimelineColor.LOAN,
         initialValue: getVal('initialValue', 'initial_value') !== '' ? getVal('initialValue', 'initial_value') : '',
         totalDebt: getVal('totalDebt', 'originalCapital', 'original_capital'),
         installmentAmount: getVal('installmentAmount', 'installment_amount'),
@@ -257,7 +257,6 @@ export default function CreateTimelineModal({
 
   const colors = TIMELINE_COLOR_PRESETS;
   // Balance, wallet and savings keep their palette: no color choice for them
-  const fixedColor = getFixedTimelineColor(formData.type);
 
   const monthNames = Array.from({ length: 12 }, (_, i) => {
     const d = setMonth(new Date(2026, 0, 1), i);
@@ -312,7 +311,7 @@ export default function CreateTimelineModal({
         left: 0,
         right: 0,
         bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.75)',
+        backgroundColor: 'var(--overlay-backdrop)',
         backdropFilter: 'blur(6px)',
         WebkitBackdropFilter: 'blur(6px)',
         display: 'flex',
@@ -334,7 +333,7 @@ export default function CreateTimelineModal({
           background: 'var(--bg-card)',
           borderRadius: '16px',
           border: '1px solid var(--border-glass)',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.85)',
+          boxShadow: 'var(--shadow-lg)',
           transition: 'max-width 0.3s ease'
         }}
       >
@@ -521,7 +520,7 @@ export default function CreateTimelineModal({
 
           {/* Parâmetros Específicos para Linha de Crédito / Empréstimo */}
           {isLoanType && (
-            <div style={{ padding: '16px', borderRadius: '12px', background: 'rgba(99, 102, 241, 0.07)', border: '1px solid var(--border-glass-glow)', marginBottom: '16px' }}>
+            <div style={{ padding: '16px', borderRadius: '12px', background: 'color-mix(in srgb, var(--primary) 7%, transparent)', border: '1px solid var(--border-glass-glow)', marginBottom: '16px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.88rem', fontWeight: '700', color: 'var(--primary-light)', marginBottom: '12px' }}>
                 <CreditCard size={16} /> {t('createTimelineModal.contractSectionTitle')}
               </div>
@@ -621,7 +620,7 @@ export default function CreateTimelineModal({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    background: 'var(--bg-glass, rgba(255,255,255,0.03))',
+                    background: 'var(--bg-glass, color-mix(in srgb, var(--text-white) 3%, transparent))',
                     border: isDueDayPickerOpen ? '2px solid var(--primary)' : '1px solid var(--border-glass)',
                     borderRadius: '8px',
                     padding: '10px 12px',
@@ -656,7 +655,7 @@ export default function CreateTimelineModal({
                       border: '1px solid var(--border-glass-glow)',
                       borderRadius: '12px',
                       padding: '12px',
-                      boxShadow: '0 12px 30px rgba(0,0,0,0.7)'
+                      boxShadow: 'var(--shadow-lg)'
                     }}
                   >
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
@@ -739,7 +738,7 @@ export default function CreateTimelineModal({
                         border: '1px solid var(--border-glass-glow)',
                         borderRadius: '12px',
                         padding: '12px',
-                        boxShadow: '0 12px 30px rgba(0,0,0,0.7)'
+                        boxShadow: 'var(--shadow-lg)'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
@@ -780,7 +779,7 @@ export default function CreateTimelineModal({
                                 padding: '8px 4px',
                                 borderRadius: '6px',
                                 border: isSelected ? '1px solid var(--primary)' : '1px solid transparent',
-                                background: isSelected ? `${TimelineColor.PRIMARY}40` : 'rgba(255,255,255,0.03)',
+                                background: isSelected ? `${TimelineColor.PRIMARY}40` : 'color-mix(in srgb, var(--text-white) 3%, transparent)',
                                 color: isSelected ? 'var(--primary-light)' : 'var(--text-main)',
                                 fontWeight: isSelected ? '800' : '600',
                                 fontSize: '0.8rem',
@@ -809,7 +808,7 @@ export default function CreateTimelineModal({
                     value={formData.totalInstallments}
                     onChange={(e) => setFormData({ ...formData, totalInstallments: e.target.value })}
                     disabled={isEditing}
-                    style={isEditing ? { opacity: 0.65, cursor: 'not-allowed', background: 'rgba(255,255,255,0.03)' } : {}}
+                    style={isEditing ? { opacity: 0.65, cursor: 'not-allowed', background: 'color-mix(in srgb, var(--text-white) 3%, transparent)' } : {}}
                     required={isLoanType}
                   />
                 </div>
@@ -842,7 +841,7 @@ export default function CreateTimelineModal({
                         padding: '10px 12px',
                         borderRadius: '8px',
                         border: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.PRICE ? '1px solid var(--primary)' : '1px solid var(--border-glass)',
-                        background: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.PRICE ? 'var(--primary-glow)' : 'rgba(255, 255, 255, 0.03)',
+                        background: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.PRICE ? 'var(--primary-glow)' : 'color-mix(in srgb, var(--text-white) 3%, transparent)',
                         color: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.PRICE ? 'var(--primary-light)' : 'var(--text-main)',
                         fontWeight: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.PRICE ? '800' : '600',
                         fontSize: '0.82rem',
@@ -874,7 +873,7 @@ export default function CreateTimelineModal({
                         padding: '10px 12px',
                         borderRadius: '8px',
                         border: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.SAC ? '1px solid var(--primary)' : '1px solid var(--border-glass)',
-                        background: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.SAC ? 'var(--primary-glow)' : 'rgba(255, 255, 255, 0.03)',
+                        background: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.SAC ? 'var(--primary-glow)' : 'color-mix(in srgb, var(--text-white) 3%, transparent)',
                         color: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.SAC ? 'var(--primary-light)' : 'var(--text-main)',
                         fontWeight: (formData.system || formData.amortizationSystem) === LoanAmortizationSystem.SAC ? '800' : '600',
                         fontSize: '0.82rem',
@@ -897,12 +896,6 @@ export default function CreateTimelineModal({
           {/* Seletor de Cor */}
           <div className="form-group">
             <label className="form-label">{t('createTimelineModal.colorLabel')}</label>
-            {fixedColor ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: fixedColor, border: `3px solid ${TimelineColor.WHITE}`, boxShadow: `0 0 12px ${fixedColor}`, flexShrink: 0 }} />
-                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t('createTimelineModal.fixedColorHint')}</span>
-              </div>
-            ) : (
             <div style={{ display: 'flex', gap: '10px', marginTop: '6px', flexWrap: 'wrap' }}>
               {colors.map((c) => {
                 const palette = findPaletteByColor(c);
@@ -926,7 +919,6 @@ export default function CreateTimelineModal({
                 );
               })}
             </div>
-            )}
           </div>
 
           {/* Tabela de Simulação de Prestações (Apenas para Empréstimo) */}
@@ -961,7 +953,7 @@ export default function CreateTimelineModal({
                       gap: '12px',
                       marginBottom: '16px',
                       padding: '12px 14px',
-                      background: 'rgba(255, 255, 255, 0.03)',
+                      background: 'color-mix(in srgb, var(--text-white) 3%, transparent)',
                       borderRadius: '10px',
                       border: '1px solid var(--border-glass)'
                     }}
@@ -1025,7 +1017,7 @@ export default function CreateTimelineModal({
                       const totalPmt = Number(ev.installmentAmount ?? ev.amount ?? (c + j + f));
 
                       return (
-                        <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                        <tr key={i} style={{ borderBottom: '1px solid color-mix(in srgb, var(--text-white) 3%, transparent)' }}>
                           <td style={{ padding: '6px 10px', fontWeight: '700', color: 'var(--text-muted)' }}>{ev.installmentNumber || (i + 1)}</td>
                           <td style={{ padding: '6px 10px', color: 'var(--text-main)' }}>{ev.date}</td>
                           <td style={{ padding: '6px 10px', textAlign: 'right', color: TimelineColor.SUCCESS }}>{formatCurrency(c)}</td>

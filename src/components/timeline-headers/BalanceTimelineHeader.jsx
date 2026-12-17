@@ -36,7 +36,8 @@ import {
   isLoanTimelineType,
   normalizeTimelineType,
   TimeboardType,
-  HeaderViewMode
+  HeaderViewMode,
+  getFixedTimelineColor
 } from '../../enums/index.js';
 import * as api from '../../services/api.js';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
@@ -111,7 +112,7 @@ export default function BalanceTimelineHeader({
   const investmentTimeline = React.useMemo(() => (allTimelines || []).find((t) => normalizeTimelineType(t?.type) === TimelineType.INVESTMENT), [allTimelines]);
   const primaryLoanTimeline = React.useMemo(() => (allTimelines || []).find((t) => isLoanTimelineType(t?.type)), [allTimelines]);
 
-  const paletteTheme = React.useMemo(() => getPaletteTheme(timeline?.color, TimelineColor.CYAN), [timeline?.color]);
+  const paletteTheme = React.useMemo(() => getPaletteTheme(timeline?.color, getFixedTimelineColor(TimelineType.BALANCE)), [timeline?.color]);
   const incomePalette = React.useMemo(() => getPaletteTheme(incomeTimeline?.color, TimelineColor.INCOME), [incomeTimeline?.color]);
   const expensePalette = React.useMemo(() => getPaletteTheme(expenseTimeline?.color, TimelineColor.EXPENSE), [expenseTimeline?.color]);
   const investmentPalette = React.useMemo(() => getPaletteTheme(investmentTimeline?.color, TimelineColor.INVESTMENT), [investmentTimeline?.color]);

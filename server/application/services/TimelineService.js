@@ -261,19 +261,17 @@ export class TimelineService {
       isSystemDefault: false,
       ...data,
       type,
-      color: getFixedTimelineColor(type) || data.color
+      color: data.color || getFixedTimelineColor(type)
     });
   }
 
   async updateTimeline(id, updates) {
-    // Balance, wallet and savings keep their fixed palette: a color sent by the client is replaced by it
     const timeline = await timelineRepository.getById(id);
     const initialValue = updates.initialValue ?? updates.initial_value;
     if (initialValue !== undefined && Number(initialValue || 0) !== Number(timeline?.initialValue || 0)) {
       await closedMonthService.assertNoClosedMonths(timeline?.timeboardId);
     }
-    const fixedColor = getFixedTimelineColor(updates.type || timeline?.type);
-    return timelineRepository.update(id, fixedColor ? { ...updates, color: fixedColor } : updates);
+    return timelineRepository.update(id, updates);
   }
 
   async deleteTimeline(id) {

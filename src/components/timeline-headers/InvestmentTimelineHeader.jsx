@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { EventStatus, EventType, isCancelledStatus, isPositiveStatus, TimelineColor, MovementKind, HeaderViewMode } from '../../enums/index.js';
+import { EventStatus, EventType, isCancelledStatus, isPositiveStatus, TimelineColor, TimelineType, MovementKind, HeaderViewMode, getFixedTimelineColor } from '../../enums/index.js';
 import { TIMELINE_COLOR_PRESETS, getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
@@ -50,7 +50,7 @@ export default function InvestmentTimelineHeader({
   const [chartMode, setChartMode] = useState('realized');
 
   const paletteTheme = useMemo(() => {
-    return getPaletteTheme(timeline?.color, TimelineColor.INVESTMENT);
+    return getPaletteTheme(timeline?.color, getFixedTimelineColor(TimelineType.INVESTMENT));
   }, [timeline?.color]);
   const headerColor = paletteTheme.primary;
 

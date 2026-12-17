@@ -1,9 +1,7 @@
 import React from 'react';
-import { TimelineType, getFixedTimelineColor } from '../../enums/index.js';
-import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 
-/** Colors of the vertical line and of its dots: the ones of the account, whatever timeline is open. */
-export const SPINE_THEME = getPaletteTheme(getFixedTimelineColor(TimelineType.INVESTMENT));
+/** Colors of the vertical line and of its dots: the purple of the sidebar header, whatever timeline is open. */
+export const SPINE_THEME = Object.freeze({ primary: 'var(--primary)', secondary: 'var(--primary-light)' });
 
 /** Vertical line of the timeline. */
 export default function TimelineSpine() {

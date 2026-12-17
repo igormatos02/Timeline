@@ -478,15 +478,15 @@
   border-bottom-right-radius: var(--radius-lg);
 }
 
-/* The bar of the header (HeaderShell), open or closed: the purple of the sidebar header (.sidebar-unified-header),
-   with white text and controls; the body opens white below it. The headers color their parts inline, hence
+/* The bar of the header (HeaderShell), open or closed: the timeline's palette (--hero-bar-from / -to, purple without
+   one), with white text and controls; the body opens white below it. The headers color their parts inline, hence
    !important, kept to the bar */
 .sticky-header-dock > .timeline-hero .hero-bar {
   position: relative;
   z-index: 1;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
-  /* Its glow falls on the white body below it (a thin strip when closed) */
-  box-shadow: 0 4px 14px var(--primary-glow);
+  background: linear-gradient(135deg, var(--hero-bar-from, var(--primary)) 0%, var(--hero-bar-to, var(--primary-light)) 100%);
+  /* Its glow, in the same color, falls on the white body below it (a thin strip when closed) */
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--hero-bar-from, var(--primary)) 35%, transparent);
 }
 
 /* No border around the purple bar: the open body draws its own, below it */
@@ -525,13 +525,13 @@
   border-color: transparent !important;
 }
 
-/* The chosen option: white, with the text in the purple */
+/* The chosen option: white, with the text in the bar's color */
 .sticky-header-dock .hero-bar :is([role="radiogroup"] button[aria-checked="true"], button[aria-pressed="true"]) {
   background: var(--text-white) !important;
 }
 
 .sticky-header-dock .hero-bar :is([role="radiogroup"] button[aria-checked="true"], button[aria-pressed="true"]) :is(span, svg) {
-  color: var(--primary) !important;
+  color: var(--hero-bar-from, var(--primary)) !important;
 }
 
 .toolbar-section {

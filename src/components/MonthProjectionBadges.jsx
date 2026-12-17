@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, ChevronDown, CheckCircle2, Layers, Wallet } from 'lucide-react';
 import { formatCurrency as defaultFormatCurrency } from '../utils/formatCurrency.js';
 import {
+  MonthProjectionMode,
   TimelineColor,
   TimelineType,
   isWalletTimelineType,
@@ -14,7 +15,8 @@ import { MonthFlowView } from '../../shared/finance/financialPosition.js';
 /**
  * MonthProjectionBadges
  * Renders the unified monthly projection / realized bar (+Entradas, -Saídas, Investimentos, Empréstimos, Balance/Saldo)
- * across financial views with a dropdown to toggle between "Month Projection" and "Real Projection".
+ * across financial views with a dropdown: planned, settled or accumulated (`canAccumulate`, with rowFlows.accumulated =
+ * { opening, balance }; null in the months before the start of the calculation).
  */
 export default function MonthProjectionBadges({
   rowFlows = null,
@@ -41,7 +43,7 @@ export default function MonthProjectionBadges({
   monthRealizedInvestmentDeduction,
   monthRealizedLoan,
   monthRealizedSaldo,
-  projectionMode = 'realized',
+  projectionMode = MonthProjectionMode.REALIZED,
   onToggleProjectionMode,
   timelines = [],
   hasIncomeTimeline,
@@ -57,6 +59,7 @@ export default function MonthProjectionBadges({
   showBalance = true,
   formatCurrency = defaultFormatCurrency,
   showProgress = false,
+  canAccumulate = false,
   t: propT
 }) {
   const { t: contextT } = useTranslation();
@@ -82,7 +85,7 @@ export default function MonthProjectionBadges({
     return tl?.color || TimelineColor.LOAN;
   }, [timelines]);
 
-  const [localMode, setLocalMode] = useState('realized');
+  const [localMode, setLocalMode] = useState(MonthProjectionMode.REALIZED);
   const currentMode = onToggleProjectionMode ? projectionMode : localMode;
   const handleModeChange = (newMode) => {
     if (onToggleProjectionMode) {
@@ -92,7 +95,10 @@ export default function MonthProjectionBadges({
     }
   };
 
-  const isRealizedMode = currentMode === 'realized';
+  // Accumulated: what was done in the month, between the balance it started with and the one it ended with
+  const isAccumulatedMode = currentMode === MonthProjectionMode.ACCUMULATED;
+  const isRealizedMode = isAccumulatedMode || currentMode === MonthProjectionMode.REALIZED;
+  const ModeIcon = { [MonthProjectionMode.PROJECTED]: Clock, [MonthProjectionMode.ACCUMULATED]: Layers }[currentMode] || CheckCircle2;
 
   // Values based on active mode
   const actualIncome = isRealizedMode
@@ -192,34 +198,27 @@ export default function MonthProjectionBadges({
           }}
           title={t('timeline.selectProjectionMode')}
         >
-          <option value="projected" style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
+          <option value={MonthProjectionMode.PROJECTED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
             {t('timeline.monthProjection')}
           </option>
-          <option value="realized" style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
+          <option value={MonthProjectionMode.REALIZED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
             {t('timeline.realProjection')}
           </option>
+          {canAccumulate && (
+            <option value={MonthProjectionMode.ACCUMULATED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
+              {t('timeline.accumulatedProjection')}
+            </option>
+          )}
         </select>
-        {isRealizedMode ? (
-          <CheckCircle2
-            size={12}
-            style={{
-              position: 'absolute',
-              left: '7px',
-              pointerEvents: 'none',
-              color: 'var(--primary)'
-            }}
-          />
-        ) : (
-          <Clock
-            size={12}
-            style={{
-              position: 'absolute',
-              left: '7px',
-              pointerEvents: 'none',
-              color: 'var(--primary)'
-            }}
-          />
-        )}
+        <ModeIcon
+          size={12}
+          style={{
+            position: 'absolute',
+            left: '7px',
+            pointerEvents: 'none',
+            color: 'var(--primary)'
+          }}
+        />
         <ChevronDown
           size={12}
           style={{
@@ -254,9 +253,17 @@ export default function MonthProjectionBadges({
           fontSize: '0.76rem',
           cursor: 'help'
         });
-        const resultColor = flows.result >= 0 ? TimelineColor.SUCCESS : TimelineColor.EXPENSE;
+        const accumulated = isAccumulatedMode ? rowFlows.accumulated : null;
+        const result = accumulated ? accumulated.balance : flows.result;
+        const resultColor = result >= 0 ? TimelineColor.SUCCESS : TimelineColor.EXPENSE;
         return (
           <>
+            {accumulated && (
+              <span style={itemStyle('var(--text-muted)')} title={t('monthFlows.openingTitle')}>
+                <Wallet size={12} />
+                <span>{t('monthFlows.opening')}: {formatCurrency(accumulated.opening)}</span>
+              </span>
+            )}
             <span style={itemStyle(flows.income > 0 ? TimelineColor.SUCCESS : 'var(--text-dim)')} title={partsTitle('monthFlows.incomeTitle', flows.incomeParts)}>
               <TrendingUp size={12} />
               <span>+{formatCurrency(flows.income)}</span>
@@ -275,10 +282,10 @@ export default function MonthProjectionBadges({
                   borderRadius: '6px',
                   background: `${resultColor}1f`
                 }}
-                title={[t('monthFlows.resultTitle'), ...(hintKey ? [t(hintKey, { wallet: walletName })] : [])].join('\n')}
+                title={[t(accumulated ? 'monthFlows.accumulatedTitle' : 'monthFlows.resultTitle'), ...(hintKey ? [t(hintKey, { wallet: walletName })] : [])].join('\n')}
               >
                 <Scale size={12} />
-                <span>{t('timeline.balance')}: {flows.result >= 0 ? '+' : ''}{formatCurrency(flows.result)}</span>
+                <span>{t(accumulated ? 'timeline.accumulatedProjection' : 'timeline.balance')}: {result >= 0 ? '+' : ''}{formatCurrency(result)}</span>
               </span>
             )}
           </>

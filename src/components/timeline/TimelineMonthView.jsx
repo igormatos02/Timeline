@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
 import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -10,6 +10,7 @@ import { Calendar, Clock, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
 import MonthLockButton from './MonthLockButton.jsx';
 import { computeBoardClosing } from '../../utils/boardClosing.js';
+import { accumulateMonths, accumulationInitial } from '../../utils/monthAccumulation.js';
 import { useTimeboard } from '../../context/TimeboardContext.jsx';
 import { isInClosedMonth } from '../../../shared/finance/closedMonths.js';
 import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
@@ -57,6 +58,8 @@ export default function TimelineMonthView({
   monthLoansRealizedMap,
   monthLoansTotalMap,
   monthProjectionMode,
+  selectedEntityId,
+  selectedTimelineIds,
   monthsList,
   onAddChecklistItem,
   onAddEventForDate,
@@ -98,6 +101,26 @@ export default function TimelineMonthView({
     fromMonth: computeFromMonth
   }), [timeline, pockets, computeFromMonth]);
 
+
+  // Month row: the balance counts the board (money from / to the outside), the account its own money,
+  // every other financial timeline the cash wallet
+  const normalizedTimelineType = normalizeTimelineType(timeline?.type);
+  const monthFlowView = isBalancoView || normalizedTimelineType === TimelineType.BALANCE
+    ? MonthFlowView.BOARD
+    : (normalizedTimelineType === TimelineType.INVESTMENT ? MonthFlowView.ACCOUNT : MonthFlowView.WALLET);
+  // Individuals only have their own movements: there is no balance to accumulate
+  const accumulatedMonths = useMemo(() => (isReadOnly ? null : accumulateMonths(monthlyFlows, {
+    view: monthFlowView,
+    initial: accumulationInitial({
+      view: monthFlowView,
+      // Outside the board, only the line that is open: its movements are the only ones counted
+      timelines: monthFlowView === MonthFlowView.BOARD ? (timeline?.boardTimelines || timelines || []) : [timeline],
+      pockets,
+      selectedTimelineIds,
+      selectedEntityId
+    }),
+    months: monthsList.map((mG) => format(mG.monthDate, 'yyyy-MM')).filter((month) => !computeFromMonth || month >= computeFromMonth)
+  })), [isReadOnly, monthlyFlows, monthFlowView, timeline, timelines, pockets, selectedTimelineIds, selectedEntityId, monthsList, computeFromMonth]);
 
   // Pre-calculate chronological running cumulative metrics
   const monthCumulativeMap = new Map();
@@ -189,18 +212,13 @@ export default function TimelineMonthView({
         const mMonthRealizedInvestmentDeduction = mMonthRealizedInvestmentInternal;
         const mMonthRealizedSaldo = mMonthRealizedIncome - (mMonthRealizedExpense + mMonthRealizedLoan + mMonthRealizedInvestmentDeduction);
 
-        // Month row: the balance counts the board (money from / to the outside), the account its own money,
-        // every other financial timeline the cash wallet
-        const normalizedTimelineType = normalizeTimelineType(timeline.type);
-        const monthFlowView = isBalancoView || normalizedTimelineType === TimelineType.BALANCE
-          ? MonthFlowView.BOARD
-          : (normalizedTimelineType === TimelineType.INVESTMENT ? MonthFlowView.ACCOUNT : MonthFlowView.WALLET);
         const monthFlowsEntry = monthlyFlows?.get(monthKeyStr);
         const monthRowFlows = {
           view: monthFlowView,
           projected: getMonthRowFlows(monthFlowsEntry?.scheduled, monthFlowView),
           settled: getMonthRowFlows(monthFlowsEntry?.settled, monthFlowView),
-          realized: getMonthRowFlows(monthFlowsEntry?.realized, monthFlowView)
+          realized: getMonthRowFlows(monthFlowsEntry?.realized, monthFlowView),
+          accumulated: accumulatedMonths?.get(monthKeyStr) || null
         };
 
         const isNotComputedMonth = Boolean(isFinancial && computeFromMonth && monthKeyStr < computeFromMonth);
@@ -439,6 +457,7 @@ export default function TimelineMonthView({
                       isNotComputedMonth={isNotComputedMonth}
                       formatCurrency={formatCurrency}
                       showProgress={!isReadOnly}
+                      canAccumulate={!isReadOnly}
                       t={t}
                     />
                   )}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { EventStatus, EventType, TimelineType } from '../enums/index.js';
 import { computeMonthClosing } from '../../shared/finance/monthClosing.js';
 import { GENERAL_SPACE_KEY, accountInitialValue, computeSpaceBalances } from '../../shared/finance/savingsSpaces.js';
+import { ledgerEntriesFor } from '../../shared/finance/ledgerEntries.js';
+import { groupLedgerEntries } from '../../shared/finance/ledgerTotals.js';
 import { accumulatedBalances, balanceByMonth, computeBalanceTotals, computePocketsInitialTotal, periodBreakdown } from './balanceMetrics.js';
 
 const account = { id: 'account', type: TimelineType.INVESTMENT, initialValue: 1000 };
@@ -82,6 +84,26 @@ describe('total of the balance header', () => {
     expect(at('2026-12')).toEqual([70, 80, 289.7]);
     expect(at('2027-01')).toEqual([70, 120, 259.7]);
     expect(at('2026-10')).toEqual([50, 0, 49.7]);
+  });
+
+  it('shows up to a past month what was planned in it and what was really done', () => {
+    const event = (id, date, amount, status, receiptDate = null) => ({ id, eventId: id, date, amount, receiptDate, eventType: EventType.EXPENSE, status, timelineId: 'wallet' });
+    const events = [
+      event('on-time', '2026-11-05', 30, EventStatus.PAID, '2026-11-06'),
+      event('paid-later', '2026-11-16', 50, EventStatus.PAID, '2026-12-15'),
+      event('late', '2026-11-20', 7, EventStatus.PENDING)
+    ];
+    const timelineTypeMap = new Map([[wallet.id, wallet.type]]);
+    const ledgerRows = groupLedgerEntries(ledgerEntriesFor(events, timelineTypeMap));
+    const at = (targetHorizonMonthStr, rows) => {
+      const totals = computeBalanceTotals({ events, timelineTypeMap, computeFromMonth: null, currentMonthStr: '2026-12', targetHorizonMonthStr, ledgerRows: rows });
+      return [totals.plannedSpent, totals.settledSpent, totals.pendingSpent];
+    };
+
+    [null, ledgerRows].forEach((rows) => {
+      expect(at('2026-11', rows)).toEqual([87, 30, 7]);
+      expect(at('2026-12', rows)).toEqual([87, 80, 7]);
+    });
   });
 });
 

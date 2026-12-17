@@ -68,6 +68,13 @@ export function computeBalanceTotals({ events = [], timelineTypeMap = new Map(),
     asOfMonth: targetHorizonMonthStr,
     horizonMonth: targetHorizonMonthStr
   }).realized;
+  // Done up to the horizon, from the same source as the realized ones (so they match at the current month)
+  const settled = ledgerRows ? ledgerPosition(ledgerRows, { fromMonth: computeFromMonth, asOfMonth: targetHorizonMonthStr }) : settledByHorizon;
+  // Planned: in the month each movement was entered in, whenever it was paid (as in the header of the months)
+  const scheduled = getMonthRowFlows(
+    sumMonthlyFlows(computeMonthlyFlows({ events, timelineTypeMap, fromMonth: computeFromMonth }), { toMonth: targetHorizonMonthStr, side: 'scheduled' }),
+    MonthFlowView.BOARD
+  );
   return {
     realizedIncome: realized.income,
     realizedExpenses: realized.expensesFromAvailable,
@@ -77,9 +84,11 @@ export function computeBalanceTotals({ events = [], timelineTypeMap = new Map(),
     realizedSpent: spentOf(realized),
     realizedLoanPaid: realized.loanPaid,
     realizedAmortized: realized.amortized,
-    // Everything up to the horizon once the pending ones are settled too, and the pending ones alone (late ones included)
-    plannedReceived: receivedOf(planned),
-    plannedSpent: spentOf(planned),
+    // Up to the horizon: everything entered, what was done, and the pending ones alone (late ones included)
+    plannedReceived: cents(scheduled.income),
+    plannedSpent: cents(scheduled.outflows),
+    settledReceived: cents(receivedOf(settled)),
+    settledSpent: cents(spentOf(settled)),
     pendingReceived: cents(receivedOf(planned) - receivedOf(settledByHorizon)),
     pendingSpent: cents(spentOf(planned) - spentOf(settledByHorizon)),
     plannedLoanPaidAndDue: planned.loanPaid,

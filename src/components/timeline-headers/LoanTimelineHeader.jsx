@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import {
-  Settings,
   Building2,
   FileText,
   Wallet,
@@ -19,6 +18,7 @@ import CopyIdButton from '../ui/CopyIdButton.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import HeaderEditButton from './HeaderEditButton.jsx';
 
 export default function LoanTimelineHeader({
   timeline,
@@ -425,28 +425,7 @@ export default function LoanTimelineHeader({
           }}
         >
           {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              title={t('common.edit')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'var(--primary-glow)',
-                border: '1px solid var(--border-glass-glow)',
-                color: 'var(--primary-light)',
-                cursor: 'pointer',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '0.78rem',
-                fontWeight: '600',
-                transition: 'background-color 0.15s ease, border-color 0.15s ease'
-              }}
-            >
-              <Settings size={14} />
-              <span>{t('common.edit')}</span>
-            </button>
+            <HeaderEditButton onClick={onEdit} />
           )}
         </div>
       }

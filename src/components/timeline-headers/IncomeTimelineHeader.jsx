@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   Sparkles,
-  Layers,
-  Settings
+  Layers
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { enUS, pt } from 'date-fns/locale';
@@ -15,7 +14,8 @@ import {
   TIMELINE_COLOR_PRESETS,
   TimelineType,
   IncomeEventCategory,
-  MovementKind
+  MovementKind,
+  HeaderViewMode
 } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -31,6 +31,8 @@ import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import { ledgerPosition } from '../../../shared/finance/ledgerTotals.js';
+import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
+import HeaderViewToggle from './HeaderViewToggle.jsx';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -55,7 +57,7 @@ export default function IncomeTimelineHeader({
   onDelete,
   onAddEvent,
   onReset,
-  activeViewMode = 'summary',
+  activeViewMode = HeaderViewMode.SUMMARY,
   setActiveViewMode,
   computeStartDate = null,
   selectedEntityId,
@@ -116,28 +118,7 @@ export default function IncomeTimelineHeader({
               onToggle={onToggleIndividualView}
             />
             {onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                title={t('common.edit')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--bg-app)',
-                  border: '1px solid var(--border-glass-glow)',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.78rem',
-                  fontWeight: '600',
-                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
-                }}
-              >
-                <Settings size={14} />
-                <span>{t('common.edit')}</span>
-              </button>
+              <HeaderEditButton onClick={onEdit} tone={EditButtonTone.APP} />
             )}
           </div>
         }
@@ -283,65 +264,19 @@ export default function IncomeTimelineHeader({
             {/* Alternador de Modo de Visão */}
             {setActiveViewMode && (
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    background: 'var(--bg-app)',
-                    border: '1px solid var(--border-glass)',
-                    borderRadius: '8px',
-                    padding: '3px',
-                    gap: '3px',
-                    height: '32px',
-                    alignItems: 'center'
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('summary')}
-                    className={`btn-view-toggle ${activeViewMode === 'summary' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'summary' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'summary' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'summary' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Layers size={13} />
-                    <span>{t('incomeHeader.summaryView')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('graph')}
-                    className={`btn-view-toggle ${activeViewMode === 'graph' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'graph' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'graph' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'graph' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Sparkles size={13} />
-                    <span>{t('incomeHeader.evolutionView')}</span>
-                  </button>
-                </div>
+                <HeaderViewToggle
+                  value={activeViewMode}
+                  onChange={setActiveViewMode}
+                  color={paletteTheme.primary}
+                  options={[
+                    { id: HeaderViewMode.SUMMARY, labelKey: 'incomeHeader.summaryView', icon: Layers },
+                    { id: HeaderViewMode.GRAPH, labelKey: 'incomeHeader.evolutionView', icon: Sparkles }
+                  ]}
+                />
               </div>
             )}
   
-            {activeViewMode === 'graph' ? (
+            {activeViewMode === HeaderViewMode.GRAPH ? (
               <IncomeEvolutionChart
                 timeline={timeline}
                 allTimelines={allTimelines}

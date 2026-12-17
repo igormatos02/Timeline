@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Settings,
   Layers,
   Sparkles,
   ShoppingCart,
@@ -20,7 +19,8 @@ import {
   TimelineColor,
   TimelineType,
   isWalletTimelineType,
-  OutflowType
+  OutflowType,
+  HeaderViewMode
 } from '../../enums/index.js';
 import { TIMELINE_COLOR_PRESETS, getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
@@ -38,6 +38,8 @@ import { isReferenceMovement } from '../../../shared/finance/movements.js';
 import { CONDO_EXPENSE_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import { ledgerPosition } from '../../../shared/finance/ledgerTotals.js';
+import HeaderEditButton from './HeaderEditButton.jsx';
+import HeaderViewToggle from './HeaderViewToggle.jsx';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -63,7 +65,7 @@ export default function ExpenseTimelineHeader({
   onDelete,
   onAddEvent,
   onReset,
-  activeViewMode = 'summary',
+  activeViewMode = HeaderViewMode.SUMMARY,
   setActiveViewMode,
   selectedEntityId,
   isIndividualView,
@@ -120,28 +122,7 @@ export default function ExpenseTimelineHeader({
               onToggle={onToggleIndividualView}
             />
             {onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                title={t('common.edit')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--primary-glow)',
-                  border: '1px solid var(--border-glass-glow)',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.78rem',
-                  fontWeight: '600',
-                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
-                }}
-              >
-                <Settings size={14} />
-                <span>{t('common.edit')}</span>
-              </button>
+              <HeaderEditButton onClick={onEdit} />
             )}
           </div>
         }
@@ -327,65 +308,19 @@ export default function ExpenseTimelineHeader({
             {/* Alternador de Modo de Visão */}
             {setActiveViewMode && (
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    background: 'var(--bg-app)',
-                    border: '1px solid var(--border-glass)',
-                    borderRadius: '8px',
-                    padding: '3px',
-                    gap: '3px',
-                    height: '32px',
-                    alignItems: 'center'
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('summary')}
-                    className={`btn-view-toggle ${activeViewMode === 'summary' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'summary' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'summary' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'summary' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Layers size={13} />
-                    <span>{t('expenseHeader.summaryView')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('graph')}
-                    className={`btn-view-toggle ${activeViewMode === 'graph' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'graph' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'graph' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'graph' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Sparkles size={13} />
-                    <span>{t('expenseHeader.evolutionView')}</span>
-                  </button>
-                </div>
+                <HeaderViewToggle
+                  value={activeViewMode}
+                  onChange={setActiveViewMode}
+                  color={paletteTheme.primary}
+                  options={[
+                    { id: HeaderViewMode.SUMMARY, labelKey: 'expenseHeader.summaryView', icon: Layers },
+                    { id: HeaderViewMode.GRAPH, labelKey: 'expenseHeader.evolutionView', icon: Sparkles }
+                  ]}
+                />
               </div>
             )}
   
-            {activeViewMode === 'graph' ? (
+            {activeViewMode === HeaderViewMode.GRAPH ? (
               <IncomeEvolutionChart
                 timeline={timeline}
                 allTimelines={allTimelines}

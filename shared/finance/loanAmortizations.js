@@ -1,6 +1,4 @@
-import { generateUUID } from '../utils/uuid.js';
-import { formatCurrency } from '../utils/formatCurrency.js';
-import { EventType, EventStatus, LoanEventCategory, EventPriority, isPositiveStatus, isCancelledStatus, AmortizationEventCategory, AmortizationStrategy } from '../enums/index.js';
+import { EventType, EventStatus, isPositiveStatus, isCancelledStatus, AmortizationEventCategory, AmortizationStrategy } from '../enums/index.js';
 import { getPrincipal, getInstallmentAmount, getInstallmentInterest, getInstallmentFee } from './loanAmounts.js';
 import { isAbated, isEventForTimeline, isLoanInstallment, isSacSystem } from './loanEventRules.js';
 
@@ -387,60 +385,4 @@ export function applyAmortizationsInMemory(
   }
 
   return currentEvents;
-}
-
-export function applyExtraordinaryAmortization({
-  eventsList,
-  existingAmortEvent,
-  amortizationAmount,
-  amortizationDateStr,
-  strategy,
-  notes
-}) {
-  if (existingAmortEvent) {
-    return eventsList;
-  }
-
-  const amount =
-    Number(amortizationAmount || 0);
-
-  const ev = {
-    id: generateUUID(),
-
-    date: amortizationDateStr,
-    time: '12:00',
-
-    title:
-      `Extraordinary Amortization: ` +
-      `${formatCurrency(amount)}`,
-
-    description:
-      notes ||
-      'Extraordinary amortization record',
-
-    category:
-      LoanEventCategory.AMORTIZATION,
-
-    eventType:
-      EventType.AMORTIZATION,
-
-    status:
-      EventStatus.AMORTIZED,
-
-    priority:
-      EventPriority.HIGH,
-
-    // Entity field
-    installmentAmount: amount,
-
-    strategy,
-
-    isCompleted: true
-  };
-
-  return eventsList.some(
-    (e) => e.id === ev.id
-  )
-    ? eventsList
-    : [...eventsList, ev];
 }

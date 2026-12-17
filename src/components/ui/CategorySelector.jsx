@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import { useDropdown } from './useDropdown.js';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { TimelineColor } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
@@ -15,36 +16,8 @@ export default function CategorySelector({
   marginBottom = '0'
 }) {
   const { t } = useTranslation();
-  const [internalOpen, setInternalOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const containerRef = useRef(null);
-
-  const open = isOpen !== undefined ? isOpen : internalOpen;
-  const toggle = onToggle || (() => setInternalOpen((prev) => !prev));
-  const close = () => {
-    if (typeof onToggle === 'function' && isOpen) onToggle();
-    else setInternalOpen(false);
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        close();
-      }
-    };
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        close();
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
+  const { open, toggle, close, containerRef } = useDropdown({ isOpen, onToggle });
 
   const currentMeta = categoryMeta[value] || Object.values(categoryMeta)[0] || {};
   const CurrentIcon = currentMeta?.icon;

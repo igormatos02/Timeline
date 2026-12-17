@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import {
-  Settings,
   BookOpen
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -22,6 +21,7 @@ import { computeMonthDiff } from '../../utils/timelineCharts.js';
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function DiaryTimelineHeader({
   timeline,
@@ -145,28 +145,7 @@ export default function DiaryTimelineHeader({
             onToggle={onToggleIndividualView}
           />
           {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              title={t('common.edit')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(99, 102, 241, 0.1)',
-                border: '1px solid rgba(99, 102, 241, 0.2)',
-                color: 'var(--primary-light)',
-                cursor: 'pointer',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '0.78rem',
-                fontWeight: '600',
-                transition: 'background-color 0.15s ease, border-color 0.15s ease'
-              }}
-            >
-              <Settings size={14} />
-              <span>{t('common.edit')}</span>
-            </button>
+            <HeaderEditButton onClick={onEdit} tone={EditButtonTone.SOFT} />
           )}
         </div>
       }

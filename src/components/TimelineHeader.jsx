@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { BalanceViewMode, TimelineColor, TimelineType, TimeboardType, isLoanTimelineType, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
 import BalanceModeSwitch from './timeline-headers/BalanceModeSwitch.jsx';
 import EntityDirectionSwitch from './timeline-headers/EntityDirectionSwitch.jsx';
-import {
+import { Headers, preloadHeaders } from './timeline-headers/lazyHeaders.js';
+
+const {
   BalanceTimelineHeader,
   IncomeTimelineHeader,
   ExpenseTimelineHeader,
@@ -13,9 +15,9 @@ import {
   ProjectTimelineHeader,
   TodoTimelineHeader,
   FollowupTimelineHeader,
-  DefaultTimelineHeader
-} from './timeline-headers/index.js';
-import IndividualTimelineHeader from './timeline-headers/IndividualTimelineHeader.jsx';
+  DefaultTimelineHeader,
+  IndividualTimelineHeader
+} = Headers;
 
 /**
  * Balance header following the selected mode: the balance itself, the income header (money coming in) or
@@ -59,7 +61,7 @@ function BalanceHeaderByMode(props) {
  * Dispatcher do cabeçalho da timeline.
  * Renderiza o cabeçalho dedicado para cada tipo de timeline do enum TimelineType.
  */
-function TimelineHeader(rawProps) {
+function TimelineHeaderContent(rawProps) {
   const { timeline, timeboard, selectedEntityId, isIndividualRole } = rawProps;
 
   if (!timeline) return null;
@@ -128,6 +130,26 @@ function TimelineHeader(rawProps) {
     default:
       return <DefaultTimelineHeader {...props} />;
   }
+}
+
+/** The header of the timeline: each header downloads when first shown; the board's others are fetched while idle. */
+function TimelineHeader(props) {
+  const { allTimelines, timeboard, isIndividualRole } = props;
+  const withIndividual = Boolean(isIndividualRole) || timeboard?.type === TimeboardType.CONDOFLOW;
+  const typesKey = (allTimelines || []).map((timeline) => timeline?.type).join(',');
+
+  useEffect(() => {
+    const preload = () => preloadHeaders(allTimelines, { withIndividual });
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(preload) : window.setTimeout(preload, 1500);
+    return () => (window.cancelIdleCallback ? window.cancelIdleCallback(idle) : window.clearTimeout(idle));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [typesKey, withIndividual]);
+
+  return (
+    <Suspense fallback={null}>
+      <TimelineHeaderContent {...props} />
+    </Suspense>
+  );
 }
 
 export default React.memo(TimelineHeader);

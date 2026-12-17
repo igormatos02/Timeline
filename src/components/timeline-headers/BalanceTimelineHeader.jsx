@@ -6,8 +6,7 @@ import {
   Clock,
   TrendingUp,
   TrendingDown,
-  Wallet,
-  Settings
+  Wallet
 } from 'lucide-react';
 import { format, parseISO, subMonths, addMonths, differenceInCalendarMonths } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
@@ -18,7 +17,6 @@ import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
 import MoneySummaryPanel from '../summary/MoneySummaryPanel.jsx';
 
 // Third view of the balance header: "Where is my money"
-const WHERE_VIEW_MODE = 'where';
 import { isReferenceMovement } from '../../../shared/finance/movements.js';
 import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
 import {
@@ -32,11 +30,13 @@ import {
   AmortizationStrategy,
   TimelineColor,
   TIMELINE_COLOR_PRESETS,
-  ProjectionDirection, ProjectionView,
+  ProjectionDirection,
+  ProjectionView,
   isCancelledStatus,
   isLoanTimelineType,
   normalizeTimelineType,
-  TimeboardType
+  TimeboardType,
+  HeaderViewMode
 } from '../../enums/index.js';
 import * as api from '../../services/api.js';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
@@ -256,6 +256,8 @@ import SegmentSwitch from '../ui/SegmentSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
+import HeaderEditButton from './HeaderEditButton.jsx';
+import HeaderViewToggle from './HeaderViewToggle.jsx';
 
 export default function BalanceTimelineHeader({
   // Extra control shown next to the header actions (the balance mode switch)
@@ -271,7 +273,7 @@ export default function BalanceTimelineHeader({
   _onDelete,
   onAddEvent,
   _onReset,
-  activeViewMode: activeViewModeProp = 'summary',
+  activeViewMode: activeViewModeProp = HeaderViewMode.SUMMARY,
   setActiveViewMode: setActiveViewModeProp,
   computeStartDate = null,
   // Flows per month of the month rows (computeMonthlyFlows), with the filters of the timeline applied
@@ -533,28 +535,7 @@ export default function BalanceTimelineHeader({
               onToggle={onToggleIndividualView}
             />
             {onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                title={t('common.edit')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'var(--primary-glow)',
-                  border: '1px solid var(--border-glass-glow)',
-                  color: 'var(--primary-light)',
-                  cursor: 'pointer',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontSize: '0.78rem',
-                  fontWeight: '600',
-                  transition: 'background-color 0.15s ease, border-color 0.15s ease'
-                }}
-              >
-                <Settings size={14} />
-                <span>{t('common.edit')}</span>
-              </button>
+              <HeaderEditButton onClick={onEdit} />
             )}
           </div>
         }
@@ -611,7 +592,7 @@ export default function BalanceTimelineHeader({
   });
 
   // "Where is my money" (shared engine): effective movements up to the current month, loans from their metrics
-  const moneySummary = activeViewMode === WHERE_VIEW_MODE
+  const moneySummary = activeViewMode === HeaderViewMode.WHERE
     ? computeMoneySummary({
         ledgerRows,
         events: eventsList,
@@ -677,88 +658,20 @@ export default function BalanceTimelineHeader({
             {/* Barra de Controles: Switcher Resumo / Onde está o dinheiro / Gráfico */}
             {(
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    background: 'var(--bg-app)',
-                    border: '1px solid var(--border-glass)',
-                    borderRadius: '8px',
-                    padding: '3px',
-                    gap: '3px',
-                    height: '32px',
-                    alignItems: 'center'
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('summary')}
-                    className={`btn-view-toggle ${activeViewMode === 'summary' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'summary' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'summary' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'summary' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Layers size={13} />
-                    <span>{t('balanceHeader.summaryView')}</span>
-                  </button>
-                  {setActiveViewModeProp && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode('graph')}
-                    className={`btn-view-toggle ${activeViewMode === 'graph' ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === 'graph' ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === 'graph' ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === 'graph' ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Sparkles size={13} />
-                    <span>{t('balanceHeader.evolutionView')}</span>
-                  </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveViewMode(WHERE_VIEW_MODE)}
-                    className={`btn-view-toggle ${activeViewMode === WHERE_VIEW_MODE ? 'active' : ''}`}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px',
-                      padding: '3px 10px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: activeViewMode === WHERE_VIEW_MODE ? '800' : '600',
-                      cursor: 'pointer',
-                      background: activeViewMode === WHERE_VIEW_MODE ? `${paletteTheme.primary}2e` : 'transparent',
-                      color: activeViewMode === WHERE_VIEW_MODE ? paletteTheme.primary : 'var(--text-muted)'
-                    }}
-                  >
-                    <Compass size={13} />
-                    <span>{t('moneySummary.tab')}</span>
-                  </button>
-                </div>
+                <HeaderViewToggle
+                  value={activeViewMode}
+                  onChange={setActiveViewMode}
+                  color={paletteTheme.primary}
+                  options={[
+                    { id: HeaderViewMode.SUMMARY, labelKey: 'balanceHeader.summaryView', icon: Layers },
+                    ...(setActiveViewModeProp ? [{ id: HeaderViewMode.GRAPH, labelKey: 'balanceHeader.evolutionView', icon: Sparkles }] : []),
+                    { id: HeaderViewMode.WHERE, labelKey: 'moneySummary.tab', icon: Compass }
+                  ]}
+                />
               </div>
             )}
   
-            {activeViewMode === WHERE_VIEW_MODE ? (
+            {activeViewMode === HeaderViewMode.WHERE ? (
               <MoneySummaryPanel
                 summary={moneySummary}
                 walletName={incomeTimeline?.name}
@@ -766,7 +679,7 @@ export default function BalanceTimelineHeader({
                 asOfLabel={currentMonthLabel}
                 t={t}
               />
-            ) : activeViewMode === 'graph' ? (
+            ) : activeViewMode === HeaderViewMode.GRAPH ? (
               <IncomeEvolutionChart
                 timeline={timeline}
                 allTimelines={allTimelines}

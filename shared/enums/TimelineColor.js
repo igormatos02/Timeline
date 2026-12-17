@@ -13,7 +13,7 @@ export const TimelineColor = Object.freeze({
   FOLLOWUP: '#06b6d4',
   GOALS: '#10b981',
   CUSTOM: '#6366f1',
-  CONDOFLOW: '#a68069',
+  CONDOFLOW: '#bf9780',
   EMPTY: '#64748b',
   FINANCIAL: '#10b981',
 
@@ -33,11 +33,12 @@ export const TimelineColor = Object.freeze({
   AMBER: '#f59e0b',
   SKY: '#0ea5e9',
   PINK: '#ec4899',
+  PINK_SOFT: '#c999af',
   SLATE: '#64748b',
   SLATE_LIGHT: '#94a3b8',
   TEAL: '#14b8a6',
   ORANGE: '#f97316',
-  BROWN: '#a68069',
+  BROWN: '#bf9780',
   INDIGO: '#6366f1',
   LIGHT_BLUE: '#96c4c4',
   NAVY: '#1e3a5f',
@@ -56,12 +57,12 @@ export const TIMELINE_COLOR_PRESETS = Object.freeze([
   TimelineColor.FOLLOWUP,   // Cyan (#06b6d4)
   TimelineColor.PROJECT,    // Purple (#a855f7)
   '#8f7193',                // Purple Custom
-  '#a68069',                // Brown
+  '#bf9780',                // Brown
   '#5086c1',                // Blue Custom
   TimelineColor.NAVY,       // Navy (the bank account)
   '#96c4c4',                // Light Blue
   '#c63637',                // Red
-  '#c999af',                // Pink Custom
+  TimelineColor.PINK_SOFT,  // Pink Custom
   '#756f4b'                 // Caqui
 ]);
 
@@ -71,7 +72,7 @@ const FIXED_TIMELINE_COLORS = Object.freeze({
   [TimelineType.WALLET]: TimelineColor.BROWN,
   // Legacy income timelines are the wallet (see isWalletTimelineType)
   [TimelineType.INCOME]: TimelineColor.BROWN,
-  [TimelineType.INVESTMENT]: TimelineColor.NAVY
+  [TimelineType.INVESTMENT]: TimelineColor.PINK
 });
 
 /**
@@ -99,7 +100,7 @@ export function getDefaultTimelineColor(type) {
     case TimelineType.REMINDER:
       return TimelineColor.REMINDER;
     case TimelineType.DIARY:
-      return TimelineColor.DIARY;
+      return TimelineColor.PINK_SOFT;
     case TimelineType.TODO:
       return TimelineColor.TODO;
     case TimelineType.FOLLOWUP:

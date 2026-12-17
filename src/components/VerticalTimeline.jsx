@@ -253,8 +253,9 @@ function VerticalTimeline({
   };
 
   const paletteTheme = useMemo(() => {
-    return getPaletteTheme(timeline?.color, TimelineColor.PRIMARY);
-  }, [timeline?.color]);
+    // A timeline with no color takes its type's (as its header does)
+    return getPaletteTheme(timeline?.color || getDefaultTimelineColor(timeline?.type), TimelineColor.PRIMARY);
+  }, [timeline?.color, timeline?.type]);
 
   // State & Ref for New Timeline Dropdown
   const [isTimelineDropdownOpen, setIsTimelineDropdownOpen] = useState(false);
@@ -1187,8 +1188,8 @@ function VerticalTimeline({
             : headerComponent}
         </div>
 
-        {/* 📌 Pilha de Tarefas Pendentes (apenas para timelines de projeto/gerais, oculta em Financeiro, Entradas, Empréstimos e Principal) */}
-        {!isFinancialTimeline && canEdit && (
+        {/* Pending tasks stack: tasks and projects only (not the financial timelines, the reminders or the posts) */}
+        {!isFinancialTimeline && canEdit && !TASKLESS_TIMELINE_TYPES.includes(normalizeTimelineType(timeline?.type)) && (
           <FloatingTaskStack
             pendingTasks={pendingFloatingTasks}
             onCompleteTask={onCompleteFloatingTask}
@@ -1487,5 +1488,8 @@ function VerticalTimeline({
     </EventActionsProvider>
   );
 }
+
+// Timelines that have no pending tasks stack (it is about tasks)
+const TASKLESS_TIMELINE_TYPES = Object.freeze([TimelineType.REMINDER, TimelineType.DIARY]);
 
 export default React.memo(VerticalTimeline);

@@ -58,6 +58,19 @@ export function getTimelineTypeLabelKey(type) {
  * @param {string} type
  * @returns {React.ComponentType}
  */
+/** Timelines whose header bar keeps its palette's own light color. */
+const LIGHT_HEADER_BAR_TYPES = Object.freeze([TimelineType.DIARY, TimelineType.REMINDER]);
+
+/**
+ * Whether the header bar of a timeline keeps its palette's own light color (the wallet, the posts, the reminders):
+ * its add button then takes the dark shade of that color, where white text reads well.
+ * @param {string} type
+ * @returns {boolean}
+ */
+export function hasLightHeaderBar(type) {
+  return isWalletTimelineType(type) || LIGHT_HEADER_BAR_TYPES.includes(normalizeTimelineType(type));
+}
+
 export function getTimelineTypeIconComponent(type) {
   const norm = normalizeTimelineType(type);
   switch (norm) {

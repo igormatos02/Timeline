@@ -23,6 +23,7 @@ export const closingMonthLabel = (month, language = 'pt') => (
  * - periodTitle: title of a closing of a period (computeMonthClosing with periodFrom); without it, up to the month
  */
 export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTitle = null, isCurrentMonth = false, closing, walletName, accountName, expenseCategories, personNames = new Map(), check = null, language = 'pt', t }) {
+  // Already escaped by resolveIssuer
   const { timeboardName, timeboardDesc } = resolveIssuer({ timeboard, currentUser, t });
   const tk = (key, params) => t(`monthClosing.${key}`, params);
   const title = periodTitle || tk('title', { month: closingMonthLabel(month, language) });
@@ -126,7 +127,7 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
     <html lang="${language}">
     <head>
       <meta charset="utf-8" />
-      <title>${escapeHtml(title)} - ${escapeHtml(timeboardName)}</title>
+      <title>${escapeHtml(title)} - ${timeboardName}</title>
       <style>
 ${RECEIPT_STYLES}
 ${DOCUMENT_TABLE_STYLES}
@@ -176,7 +177,7 @@ ${DOCUMENT_TABLE_STYLES}
       <div class="container">
         <div class="receipt-section closing">
           <div class="closing-head">
-            <div class="board">${escapeHtml(timeboardName)}</div>
+            <div class="board">${timeboardName}</div>
             ${timeboardDesc ? `<div>${timeboardDesc}</div>` : ''}
             <div class="title">${escapeHtml(title)}</div>
             <div class="hint">${tk(periodTitle ? 'hintPeriod' : hint)}</div>

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.6](https://github.com/igormatos02/Timeline/compare/v0.29.5...v0.29.6) (2026-12-17)
+
+
+### Refactors
+
+* split the financial event service by task ([f808ef9](https://github.com/igormatos02/Timeline/commit/f808ef947275e0769be149431c0b5807953fd121))
+
 ### [0.29.5](https://github.com/igormatos02/Timeline/compare/v0.29.4...v0.29.5) (2026-12-17)
 
 

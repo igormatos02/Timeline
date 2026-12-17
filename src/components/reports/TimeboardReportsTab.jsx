@@ -21,6 +21,7 @@ import {
 } from '../../enums/index.js';
 import { buildDebtorsReportHtml, buildReceiptRegisterHtml } from '../../utils/receiptGenerator.js';
 import * as api from '../../services/api.js';
+import { getPersonName } from '../../utils/personName.js';
 import { boardClosingHtml, computeBoardClosing } from '../../utils/boardClosing.js';
 import { recalculateLoanState } from '../../utils/loanCalculations.js';
 import { accountingStartMonthOf, markNotComputed } from '../../../shared/finance/accountingStart.js';
@@ -60,7 +61,6 @@ const isOwedEvent = (ev, todayStr) => {
   return ev.date < todayStr;
 };
 
-const getPersonName = (person) => person?.personName || person?.person_name || person?.name || '';
 
 /**
  * Reports tab of the timeboard settings: list of reports; the selected one shows its filter ribbon

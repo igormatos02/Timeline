@@ -1729,7 +1729,6 @@ function VerticalTimeline({
                 onToggleLoanPayment={onToggleLoanPayment}
                 onToggleTask={onToggleTask}
                 onUpdateEventDirect={onUpdateEventDirect}
-                paletteTheme={paletteTheme}
                 persons={persons}
                 showEmptyDays={showEmptyDays}
                 t={t}
@@ -1820,7 +1819,6 @@ function VerticalTimeline({
                 onToggleLoanPayment={onToggleLoanPayment}
                 onToggleTask={onToggleTask}
                 onUpdateEventDirect={onUpdateEventDirect}
-                paletteTheme={paletteTheme}
                 showEmptyDays={showEmptyDays}
                 t={t}
                 timeline={timeline}
@@ -1845,7 +1843,6 @@ function VerticalTimeline({
                 onToggleLoanPayment={onToggleLoanPayment}
                 onToggleTask={onToggleTask}
                 onUpdateEventDirect={onUpdateEventDirect}
-                paletteTheme={paletteTheme}
                 showEmptyDays={showEmptyDays}
                 t={t}
                 timeline={timeline}

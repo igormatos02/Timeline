@@ -934,7 +934,6 @@
 
 .loan-breakdown-strip:not(.flat-positive-card):not(.followup-anchor-strip):hover {
   background: rgba(255, 255, 255, 0.055) !important;
-  border-color: color-mix(in srgb, var(--card-accent, var(--primary)) 55%, transparent) !important;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 0 12px color-mix(in srgb, var(--card-accent, var(--primary)) 22%, transparent) !important;
 }
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
 import { endOfWeek, format, getWeek, isSameWeek, parseISO, startOfWeek } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
+import TimelineSpine, { SPINE_THEME } from './TimelineSpine.jsx';
 import TimelineEventCard from '../TimelineEventCard';
 import { Calendar, Plus } from 'lucide-react';
 import PastHorizonButton from './PastHorizonButton.jsx';
@@ -26,7 +27,6 @@ export default function TimelineWeekView({
   onToggleLoanPayment,
   onToggleTask,
   onUpdateEventDirect,
-  paletteTheme,
   persons,
   showEmptyDays,
   t,
@@ -74,11 +74,7 @@ export default function TimelineWeekView({
 
   return (
     <div className="vertical-timeline-container">
-      <div className="timeline-spine" />
-      <div
-        className="timeline-spine-gradient"
-        style={{ background: `linear-gradient(180deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)` }}
-      />
+      <TimelineSpine />
 
       {/* Botão Carregar Mais Futuro */}
       <FutureHorizonButton onLoadMoreFuture={onLoadMoreFuture} t={t} />
@@ -107,7 +103,7 @@ export default function TimelineWeekView({
               <div
                 className={`day-node-dot ${isCurrentWeek ? 'is-today-node' : hasEvents ? 'has-events' : ''
                   }`}
-                style={hasEvents && !isCurrentWeek ? { backgroundColor: paletteTheme.primary } : {}}
+                style={hasEvents && !isCurrentWeek ? { backgroundColor: SPINE_THEME.primary } : {}}
               />
             </div>
 

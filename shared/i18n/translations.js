@@ -2484,16 +2484,16 @@ export const translations = {
       readme: "Export of {{name}} on {{date}}.\r\n\r\nentities.csv: people, companies and units.\r\nmovements.csv: every movement up to {{until}} with its status.\r\nnotices.csv: posts and notes.\r\ndata.json: every stored record (recurring series, statuses per month, receipts), to move the data to another program.\r\n\r\nThe CSV files use \";\" as separator (Excel in Portugal)."
     },
     monthCheck: {
+      title: "Check with the real money (optional)",
+      inApp: "In the app: {{amount}}",
+      differenceHint: "An entry may be missing or have a wrong amount. The month can be closed anyway, and the difference is shown in the report.",
       account: "{{name}}: statement balance",
       wallet: "{{name}}: counted money",
       placeholder: "Not checked",
       equal: "Matches",
       difference: "Difference: {{amount}}",
       real: "Real: {{amount}}",
-      save: "Save check",
-      saved: "Check saved.",
-      saveFailed: "The check was not saved. Try again.",
-      loadFailed: "Could not load the check with the bank. The report is not affected."
+      loadFailed: "Could not load the check with the bank. Nothing else is affected."
     },
     boardNotice: {
       negative: "Below zero: {{places}}. An initial value or an entry may be missing.",
@@ -5571,16 +5571,16 @@ export const translations = {
       readme: "Exportação de {{name}} em {{date}}.\r\n\r\nentidades.csv: pessoas, empresas e frações.\r\nmovimentos.csv: todos os movimentos até {{until}} com o seu estado.\r\navisos.csv: comunicados e notas.\r\ndados.json: todos os registos guardados (séries recorrentes, estados por mês, recibos), para levar os dados para outro programa.\r\n\r\nOs ficheiros CSV usam \";\" como separador (Excel em Portugal)."
     },
     monthCheck: {
+      title: "Conferir com o dinheiro real (opcional)",
+      inApp: "Na app: {{amount}}",
+      differenceHint: "Pode faltar um lançamento ou haver um valor errado. Podes fechar o mês na mesma, e a diferença aparece no relatório.",
       account: "{{name}}: saldo do extrato",
       wallet: "{{name}}: dinheiro contado",
       placeholder: "Por conferir",
       equal: "Confere",
       difference: "Diferença: {{amount}}",
       real: "Real: {{amount}}",
-      save: "Guardar conferência",
-      saved: "Conferência guardada.",
-      saveFailed: "A conferência não foi guardada. Tenta de novo.",
-      loadFailed: "Não foi possível carregar a conferência com o banco. O relatório não é afetado."
+      loadFailed: "Não foi possível carregar a conferência com o banco. O resto não é afetado."
     },
     boardNotice: {
       negative: "Abaixo de zero: {{places}}. Pode faltar um valor inicial ou um lançamento.",

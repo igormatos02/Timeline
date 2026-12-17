@@ -3,9 +3,7 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
 import { boardClosingHtml, computeBoardClosing } from '../../utils/boardClosing.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
-import MonthCheckForm from './MonthCheckForm.jsx';
 import { usePermissions } from '../../context/PermissionsContext.jsx';
-import { useToast } from '../../context/ToastContext.jsx';
 import * as api from '../../services/api.js';
 
 /**
@@ -15,7 +13,6 @@ import * as api from '../../services/api.js';
 export default function MonthClosingModal({ month, onClose, timeboard, timeline, pockets = [], persons = [], fromMonth = null, currentUser }) {
   const { t, language } = useTranslation();
   const { canManage } = usePermissions();
-  const { showToast } = useToast();
   // Real balances of the month: undefined = being read, null = not checked yet
   const [check, setCheck] = useState(undefined);
   const [hasCheckFailed, setHasCheckFailed] = useState(false);
@@ -33,16 +30,6 @@ export default function MonthClosingModal({ month, onClose, timeboard, timeline,
     return () => { isOpen = false; };
   }, [timeboard?.id, month]);
 
-  const handleSaveCheck = async (values) => {
-    try {
-      setCheck(await api.saveMonthCheck(timeboard.id, month, values));
-      showToast(t('monthCheck.saved'));
-    } catch (err) {
-      console.error('Error saving the month check:', err);
-      showToast(t('monthCheck.saveFailed'), 'error');
-    }
-  };
-
   const result = useMemo(() => computeBoardClosing({
     timelines: timeline?.boardTimelines || timeline?.timelines || [],
     events: timeline?.events || [],
@@ -50,17 +37,16 @@ export default function MonthClosingModal({ month, onClose, timeboard, timeline,
     month,
     fromMonth
   }), [month, timeline, pockets, fromMonth]);
-  const { closing, wallet, account } = result;
 
   const html = useMemo(
     () => boardClosingHtml(result, { timeboard, persons, month, currentUser, check, language, t }),
     [result, timeboard, persons, month, currentUser, check, language, t]
   );
 
-  const names = { wallet: wallet?.name || t('monthClosing.wallet'), account: account?.name || t('monthClosing.account') };
-  let checkForm = null;
-  if (canManage && hasCheckFailed) checkForm = <span role="alert" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('monthCheck.loadFailed')}</span>;
-  else if (canManage && check !== undefined) checkForm = <MonthCheckForm closing={closing} check={check} names={names} onSave={handleSaveCheck} />;
+  // The real balances are typed when the month is closed (MonthLockButton): here they are only shown
+  const notice = canManage && hasCheckFailed
+    ? <span role="alert" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('monthCheck.loadFailed')}</span>
+    : null;
 
-  return <ReceiptModal isOpen onClose={onClose} htmlContent={html} toolbar={checkForm} title={t('monthClosing.title', { month: closingMonthLabel(month, language) })} />;
+  return <ReceiptModal isOpen onClose={onClose} htmlContent={html} toolbar={notice} title={t('monthClosing.title', { month: closingMonthLabel(month, language) })} />;
 }

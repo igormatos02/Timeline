@@ -304,7 +304,8 @@ async function monthCheckRequest(timeboardId, month, options) {
 export const fetchMonthCheck = (timeboardId, month) => monthCheckRequest(timeboardId, month);
 export const saveMonthCheck = (timeboardId, month, values) => monthCheckRequest(timeboardId, month, { method: 'PUT', body: JSON.stringify(values) });
 
-// Closing a month closes the earlier ones too; reopening it (with a reason) opens the later ones. → { closedUntil }
+// Months are closed in order, one at a time (the first time, also the earlier ones), and the last one can be reopened
+// with a reason. → { closedUntil }
 async function closedMonthRequest(timeboardId, month, options) {
   const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/closed-months/${month}`, { ...options, headers: getHeaders() });
   if (!res.ok) {

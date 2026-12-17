@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
 import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -9,6 +9,7 @@ import FutureHorizonButton from './FutureHorizonButton.jsx';
 import { Calendar, Clock, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
 import MonthLockButton from './MonthLockButton.jsx';
+import { computeBoardClosing } from '../../utils/boardClosing.js';
 import { useTimeboard } from '../../context/TimeboardContext.jsx';
 import { isInClosedMonth } from '../../../shared/finance/closedMonths.js';
 import { isViewOnlyInTimeline } from '../../utils/viewOnlyRules.js';
@@ -88,6 +89,14 @@ export default function TimelineMonthView({
   todayDate
 }) {
   const { closedUntil } = useTimeboard();
+  // Same closing as the report of the month
+  const getClosing = useCallback((month) => computeBoardClosing({
+    timelines: timeline?.boardTimelines || timeline?.timelines || [],
+    events: timeline?.events || [],
+    pockets,
+    month,
+    fromMonth: computeFromMonth
+  }), [timeline, pockets, computeFromMonth]);
 
 
   // Pre-calculate chronological running cumulative metrics
@@ -377,6 +386,7 @@ export default function TimelineMonthView({
                           month={monthKeyStr}
                           label={monthTitleStr}
                           startMonth={computeFromMonth}
+                          getClosing={getClosing}
                           isActionable={Boolean(onOpenMonthClosing) && isBalancoView && !isNotComputedMonth}
                         />
                       )}

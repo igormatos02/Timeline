@@ -15,6 +15,7 @@ import {
   TimelineType,
   TimeboardType,
   getDefaultTimelineColor,
+  getNewTimelineColor,
   isSingleInstanceTimelineType,
   normalizeTimelineType,
   isWalletTimelineType
@@ -150,7 +151,7 @@ export function getTimelineTypeOptions() {
   return Object.values(TimelineType).filter((type) => !LEGACY_TIMELINE_TYPES.has(type)).map((type) => ({
     type,
     labelKey: getTimelineTypeLabelKey(type),
-    defaultColor: getDefaultTimelineColor(type),
+    defaultColor: getNewTimelineColor(type),
     icon: getTimelineTypeIconComponent(type),
     singleInstance: isSingleInstanceTimelineType(type)
   }));

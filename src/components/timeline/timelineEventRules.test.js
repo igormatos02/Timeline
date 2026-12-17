@@ -45,6 +45,12 @@ describe('eventBelongsToTimeline', () => {
     expect(eventBelongsToTimeline({ timelineId: 'w1', isReference: true }, 'bal', TimelineType.BALANCE)).toBe(false);
     expect(eventBelongsToTimeline({ timelineId: 't1', eventType: EventType.TODO }, 'bal', TimelineType.BALANCE)).toBe(false);
   });
+
+  it('leaves the transfers between pockets to the account, out of the balance', () => {
+    const transfer = { timelineId: 'acc', eventType: EventType.POCKET_TRANSFER, targetPocketId: 'p1' };
+    expect(eventBelongsToTimeline(transfer, 'bal', TimelineType.BALANCE)).toBe(false);
+    expect(eventBelongsToTimeline(transfer, 'acc', TimelineType.INVESTMENT)).toBe(true);
+  });
 });
 
 describe('isFloatingTask', () => {

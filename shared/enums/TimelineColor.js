@@ -66,17 +66,36 @@ export const TIMELINE_COLOR_PRESETS = Object.freeze([
   '#756f4b'                 // Caqui
 ]);
 
-// Balance, wallet and savings (investment) timelines always use these palettes: they cannot be changed when editing
+// The cards of the balance, wallet and savings (investment) timelines always use these palettes, whatever
+// color was chosen for the timeline: that one only colors its header bar (Timeline.barColor)
 const FIXED_TIMELINE_COLORS = Object.freeze({
-  [TimelineType.BALANCE]: TimelineColor.INDIGO,
+  [TimelineType.BALANCE]: TimelineColor.LIGHT_BLUE,
   [TimelineType.WALLET]: TimelineColor.BROWN,
   // Legacy income timelines are the wallet (see isWalletTimelineType)
   [TimelineType.INCOME]: TimelineColor.BROWN,
-  [TimelineType.INVESTMENT]: TimelineColor.PINK
+  [TimelineType.INVESTMENT]: TimelineColor.INDIGO
+});
+
+// The color a new timeline gets (its header bar): the colors agreed for a new CondoFlow
+const NEW_TIMELINE_COLORS = Object.freeze({
+  [TimelineType.BALANCE]: TimelineColor.INDIGO,
+  [TimelineType.WALLET]: TimelineColor.BROWN,
+  [TimelineType.INCOME]: TimelineColor.BROWN,
+  [TimelineType.INVESTMENT]: TimelineColor.PINK,
+  [TimelineType.DIARY]: TimelineColor.PINK_SOFT
 });
 
 /**
- * Returns the fixed color of a timeline type, or null when the user can pick the color.
+ * Returns the color a new timeline of a type gets, the one of its header bar.
+ * @param {string} type
+ * @returns {string}
+ */
+export function getNewTimelineColor(type) {
+  return NEW_TIMELINE_COLORS[normalizeTimelineType(type)] || getDefaultTimelineColor(type);
+}
+
+/**
+ * Returns the fixed card color of a timeline type, or null when its cards take the timeline's color.
  * @param {string} type
  * @returns {string|null}
  */
@@ -100,7 +119,7 @@ export function getDefaultTimelineColor(type) {
     case TimelineType.REMINDER:
       return TimelineColor.REMINDER;
     case TimelineType.DIARY:
-      return TimelineColor.PINK_SOFT;
+      return TimelineColor.DIARY;
     case TimelineType.TODO:
       return TimelineColor.TODO;
     case TimelineType.FOLLOWUP:

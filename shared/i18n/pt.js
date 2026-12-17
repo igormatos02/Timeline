@@ -2075,7 +2075,7 @@ export const pt = {
     pocketWithdrawalTitle: "Retirada de {{pocket}}",
     where: "Onde",
     to: "Para",
-    transferRoute: "{{from}} → {{to}}",
+    transferRoute: "Transferência: {{from}} → {{to}}",
     transferSameSpaceError: "Escolha um destino diferente da origem.",
     amountExceedsSpaceError: "O valor não pode ultrapassar o saldo de {{space}} ({{max}}).",
     noSpaceBalanceError: "{{space}} não tem saldo disponível.",

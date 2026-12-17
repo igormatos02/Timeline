@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { TimelineColor, TimelineType, getDefaultTimelineColor } from './index.js';
+import { TimelineColor, TimelineType, getFixedTimelineColor, getNewTimelineColor } from './index.js';
 
-// The colors agreed for a new CondoFlow (those of the Egaz Moniz board)
-describe('default colors of the CondoFlow timelines', () => {
+// The colors agreed for a new CondoFlow (those of the Egaz Moniz board): its header bars
+describe('colors of a new CondoFlow timeline', () => {
   it('gives each type its agreed color', () => {
-    expect(getDefaultTimelineColor(TimelineType.BALANCE)).toBe(TimelineColor.INDIGO);
-    expect(getDefaultTimelineColor(TimelineType.WALLET)).toBe(TimelineColor.BROWN);
-    expect(getDefaultTimelineColor(TimelineType.INVESTMENT)).toBe(TimelineColor.PINK);
-    expect(getDefaultTimelineColor(TimelineType.REMINDER)).toBe(TimelineColor.REMINDER);
-    expect(getDefaultTimelineColor(TimelineType.DIARY)).toBe(TimelineColor.PINK_SOFT);
+    expect(getNewTimelineColor(TimelineType.BALANCE)).toBe(TimelineColor.INDIGO);
+    expect(getNewTimelineColor(TimelineType.WALLET)).toBe(TimelineColor.BROWN);
+    expect(getNewTimelineColor(TimelineType.INVESTMENT)).toBe(TimelineColor.PINK);
+    expect(getNewTimelineColor(TimelineType.REMINDER)).toBe(TimelineColor.REMINDER);
+    expect(getNewTimelineColor(TimelineType.DIARY)).toBe(TimelineColor.PINK_SOFT);
+  });
+});
+
+// The cards keep the colors they always had, whatever color the header bar has
+describe('card colors of the balance, wallet and savings', () => {
+  it('stay fixed', () => {
+    expect(getFixedTimelineColor(TimelineType.BALANCE)).toBe(TimelineColor.LIGHT_BLUE);
+    expect(getFixedTimelineColor(TimelineType.WALLET)).toBe(TimelineColor.BROWN);
+    expect(getFixedTimelineColor(TimelineType.INVESTMENT)).toBe(TimelineColor.INDIGO);
   });
 });

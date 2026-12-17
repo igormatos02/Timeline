@@ -11,7 +11,7 @@ import { userRepository } from '../../infrastructure/database/supabase/SupabaseU
 import { emailService } from './EmailService.js';
 import { getAppUrl } from '../../../shared/config/appConfig.js';
 import { productOfTimeboardType } from '../../../shared/config/products.js';
-import { TimeboardType, TimelineType, TimelineColor, TimelineStatus, EventPeriodicity, InvitationStatus, PersonRole, PersonType, PersonCategory, personCategoryOf, isMemberRole, roleRank, getFixedTimelineColor } from '../../../shared/enums/index.js';
+import { TimeboardType, TimelineType, TimelineColor, TimelineStatus, EventPeriodicity, InvitationStatus, PersonRole, PersonType, PersonCategory, personCategoryOf, isMemberRole, roleRank, getNewTimelineColor } from '../../../shared/enums/index.js';
 import { generateInviteCode, normalizeInviteCode, formatInviteCode, maskEmail, INVITE_CODE_TTL_DAYS } from '../../infrastructure/security/inviteCode.js';
 import { accountingStartMonthOf } from '../../../shared/finance/accountingStart.js';
 import { closedMonthService } from './ClosedMonthService.js';
@@ -358,7 +358,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.balance'),
           type: TimelineType.BALANCE,
-          color: getFixedTimelineColor(TimelineType.BALANCE),
+          color: getNewTimelineColor(TimelineType.BALANCE),
           description: t('backend.timeline.balanceDescription'),
           isSystemDefault: true,
           canDelete: false,
@@ -372,7 +372,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.income'),
           type: TimelineType.WALLET,
-          color: getFixedTimelineColor(TimelineType.WALLET),
+          color: getNewTimelineColor(TimelineType.WALLET),
           description: t('backend.timeline.incomeDescription'),
           isSystemDefault: false,
           canDelete: true,
@@ -386,7 +386,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.savings'),
           type: TimelineType.INVESTMENT,
-          color: getFixedTimelineColor(TimelineType.INVESTMENT),
+          color: getNewTimelineColor(TimelineType.INVESTMENT),
           description: t('backend.timeline.savingsDescription'),
           isSystemDefault: false,
           canDelete: true,
@@ -437,7 +437,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.condoflowBalance'),
           type: TimelineType.BALANCE,
-          color: getFixedTimelineColor(TimelineType.BALANCE),
+          color: getNewTimelineColor(TimelineType.BALANCE),
           description: t('backend.timeline.condoflowBalanceDescription'),
           isSystemDefault: true,
           canDelete: false,
@@ -451,7 +451,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.condoflowIncome'),
           type: TimelineType.WALLET,
-          color: getFixedTimelineColor(TimelineType.WALLET),
+          color: getNewTimelineColor(TimelineType.WALLET),
           description: t('backend.timeline.condoflowIncomeDescription'),
           isSystemDefault: false,
           canDelete: true,
@@ -465,7 +465,7 @@ export class TimeboardService {
           timeboardId: createdTimeboard.id,
           name: t('backend.timeline.condoflowSavings'),
           type: TimelineType.INVESTMENT,
-          color: getFixedTimelineColor(TimelineType.INVESTMENT),
+          color: getNewTimelineColor(TimelineType.INVESTMENT),
           description: t('backend.timeline.condoflowSavingsDescription'),
           isSystemDefault: false,
           canDelete: true,

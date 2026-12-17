@@ -1,6 +1,6 @@
 import { matchesWalletCategories } from '../../utils/walletCategories.js';
 import { useMemo } from 'react';
-import { AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
+import { isPocketTransferEvent, AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { format } from 'date-fns';
 import { CONDO_EXPENSE_CATEGORY_IDS } from './timelineFilterItems.js';
@@ -199,6 +199,8 @@ export function useTimelineFilteredEvents({
         // References (outflows, deposits, withdrawals in the wallet) mirror movements already listed in the
         // balance under their owner timeline, with both ends
         if (ev.isReference || ev.isVirtualWithdrawal) return false;
+        // A transfer between spaces of the account (General / pockets) leaves its total unchanged: account only
+        if (isPocketTransferEvent(ev)) return false;
         // Income / outflow modes: only the movements of that kind (transfers only in "all")
         if (balanceMode !== BalanceViewMode.ALL && !isKindInBalanceViewMode(classifyMovement(ev, balanceTimelineTypeMap).kind, balanceMode)) {
           return false;

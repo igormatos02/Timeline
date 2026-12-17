@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Check, Settings, Trash2, RotateCcw } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-import { TimelineStatus, TimelineType, TimelineColor, TIMELINE_COLOR_PRESETS, getFixedTimelineColor, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
+import { TimelineStatus, TimelineType, TimelineColor, TIMELINE_COLOR_PRESETS, getNewTimelineColor, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
 import { findPaletteByColor } from '../../shared/config/colorPalettes.js';
 
 export default function EditTimelineSettingsModal({
@@ -36,7 +36,7 @@ export default function EditTimelineSettingsModal({
       setFormData({
         name: initialData.name || '',
         description: initialData.description || '',
-        color: initialData.color || getFixedTimelineColor(initialData.type) || TimelineColor.PRIMARY,
+        color: initialData.barColor || initialData.color || getNewTimelineColor(initialData.type),
         status: initialData.status === TimelineStatus.INACTIVE ? TimelineStatus.INACTIVE : TimelineStatus.ACTIVE,
         initialValue: initVal !== '' ? String(initVal) : ''
       });

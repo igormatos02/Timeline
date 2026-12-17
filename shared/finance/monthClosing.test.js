@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EventStatus, EventType, ExpenseEventCategory, IncomeEventCategory, TimelineType } from '../enums/index.js';
-import { computeMonthClosing } from './monthClosing.js';
+import { EventStatus, EventType, ExpenseEventCategory, IncomeEventCategory, MovementKind, TimelineType } from '../enums/index.js';
+import { ClosingPlace, computeMonthClosing } from './monthClosing.js';
 
 const types = new Map([['wallet', TimelineType.WALLET], ['account', TimelineType.INVESTMENT], ['loan', TimelineType.LOAN]]);
 const event = (id, date, amount, extra = {}) => ({
@@ -108,7 +108,8 @@ describe('closing of a month', () => {
     expect(open.payable).toMatchObject({ total: 20, rows: [{ date: '2026-10-31' }] });
     expect(open.moves).toMatchObject({ total: 30, rows: [{ date: '2026-10-20' }] });
     expect(wallet).toEqual(closing().wallet);
-    expect(closing({ events: more, fromMonth: '2026-09' }).open.receivable.total).toBe(999);
+    // Still owed: open from before the start too
+    expect(closing({ events: more, fromMonth: '2026-09' }).open.receivable.total).toBe(1009);
   });
 
   it('always adds up, for any month and any start of the calculation', () => {
@@ -122,5 +123,33 @@ describe('closing of a month', () => {
         expect(cents(result.wallet.opening) + cents(result.account.opening)).toBe(cents(result.total.opening));
       }
     }
+  });
+});
+
+// Every movement received or paid in the month, day by day, to audit it
+describe('movements done in the month', () => {
+  const types = new Map([['w', TimelineType.WALLET], ['a', TimelineType.INVESTMENT]]);
+  const ev = (id, date, amount, extra = {}) => ({ id, title: id, date, amount, timelineId: 'w', eventType: EventType.INCOME, status: EventStatus.RECEIVED, ...extra });
+  const events = [
+    ev('late', '2026-03-31', 20, { receiptDate: '2026-05-20' }),
+    ev('on-time', '2026-05-10', 30, { receiptDate: '2026-05-02', contYear: 202603 }),
+    ev('ahead', '2026-06-30', 20, { receiptDate: '2026-05-15' }),
+    ev('april', '2026-04-10', 50),
+    ev('owed', '2026-05-12', 40, { status: EventStatus.PENDING }),
+    ev('light', '2026-05-08', 12, { eventType: EventType.EXPENSE, status: EventStatus.PAID }),
+    ev('withdrawal', '2026-05-16', 400, { timelineId: 'a', eventType: EventType.WITHDRAWAL, status: EventStatus.COMPLETED })
+  ];
+  const { done, total } = computeMonthClosing({ events, timelineTypeMap: types, month: '2026-05', periodFrom: '2026-05' });
+
+  it('lists by the day it was done, whatever month it was entered on, and adds up to the totals', () => {
+    expect(done.income.rows.map((row) => [row.paidOn, row.name])).toEqual([['2026-05-02', 'on-time'], ['2026-05-15', 'ahead'], ['2026-05-20', 'late']]);
+    expect(done.income.rows.map((row) => row.receiptNumber)).toEqual([202603, null, null]);
+    expect(done.income.total).toBe(total.income);
+    expect(done.outflows.rows.map((row) => [row.name, row.amount, row.place])).toEqual([['light', 12, ClosingPlace.WALLET]]);
+    expect(done.outflows.total).toBe(total.outflows);
+  });
+
+  it('lists the money moved between the wallet and the account apart', () => {
+    expect(done.moves.rows.map((row) => [row.name, row.kind])).toEqual([['withdrawal', MovementKind.WITHDRAWAL]]);
   });
 });

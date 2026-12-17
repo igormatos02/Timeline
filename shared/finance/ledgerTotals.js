@@ -62,7 +62,7 @@ export function currentLedgerRows({ rows, events }, currentEvents, timelineTypes
 export function ledgerPosition(entries = [], { fromMonth = null, asOfMonth }) {
   const sumOf = (kind, isExternal = null) => entries
     .filter((entry) => entry.kind === kind && (isExternal === null || Boolean(entry.is_external) === isExternal))
-    .filter((entry) => (!fromMonth || dueMonthOf(entry) >= fromMonth) && monthOf(entry) <= asOfMonth)
+    .filter((entry) => (!fromMonth || monthOf(entry) >= fromMonth) && monthOf(entry) <= asOfMonth)
     .reduce((sum, entry) => sum + Number(entry.amount), 0);
   const income = sumOf(MovementKind.INCOME);
   const expensesFromAvailable = sumOf(MovementKind.EXPENSE);
@@ -102,7 +102,7 @@ export function ledgerMonths(entries = []) {
 /** Available money at the end of a month: initial value + movements done since `fromMonth` (null = from the beginning). */
 export function ledgerAvailable(entries = [], { initial = 0, fromMonth = null, upToMonth }) {
   return entries
-    .filter((entry) => (!fromMonth || dueMonthOf(entry) >= fromMonth) && monthOf(entry) <= upToMonth)
+    .filter((entry) => (!fromMonth || monthOf(entry) >= fromMonth) && monthOf(entry) <= upToMonth)
     .reduce((sum, entry) => sum + availableEffect(entry), Number(initial) || 0);
 }
 

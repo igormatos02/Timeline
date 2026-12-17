@@ -1,6 +1,6 @@
 import { IncomeEventCategory, InvestmentEventCategory, MovementKind } from '../enums/index.js';
 import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView, sumMonthlyFlows } from './financialPosition.js';
-import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
+import { classifyMovement, countsFromMonth, isActiveMovement, moneyDateOf } from './movements.js';
 import { computeMoneySummary } from './moneySummary.js';
 
 // `+ 0` turns the -0 of a rounded float error into 0 (it would print as "-0,00 €")
@@ -10,8 +10,9 @@ const INCOME_CATEGORIES = new Set(Object.values(IncomeEventCategory));
 /** What names a row of the category tables: an income or expense category, or a kind of movement without one. */
 export const ClosingGroup = Object.freeze({ INCOME: 'income', EXPENSE: 'expense', DEPOSIT: 'deposit', FLOW: 'flow' });
 
-const WALLET = 'wallet';
-const ACCOUNT = 'account';
+// Where the money of a closing row moved
+export const ClosingPlace = Object.freeze({ WALLET: 'wallet', ACCOUNT: 'account' });
+const { WALLET, ACCOUNT } = ClosingPlace;
 
 // Side, place and name of the money that comes from / leaves to the outside; null for what only changes place
 function outsideMovement(movement, ev) {
@@ -53,6 +54,8 @@ function outsideMovement(movement, ev) {
  *   (outflows below zero): done in the month but entered in another one, and entered in the month but done before it.
  *   What is done after the month is in `open`, so that the closing stays the same when it is paid.
  *   settled.result - planned.result = received - advanced - what was entered in the month and is in `open`
+ * - done: { income, outflows, moves } — { rows: [{ date, paidOn, name, personId, amount, place, kind, receiptNumber }], total }: every
+ *   movement received or paid in the month (or in the period), day by day, to audit it; `moves` only change place
  * `periodFrom` ('yyyy-MM'): income, outflows and categories only since that month, and the opening is the balance before it.
  * `fromMonth`: start of the calculation. The events come marked with the ones before it (markNotComputed), which count
  * nowhere, so the opening is always the initial value: of the wallet, and of the account with its pockets.
@@ -77,6 +80,7 @@ export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), 
   const rows = { income: new Map(), outflows: new Map() };
   const open = { receivable: [], payable: [], moves: [] };
   const shifted = { received: [], advanced: [] };
+  const done = { income: [], outflows: [], moves: [] };
   const isInPeriod = (day) => day.substring(0, 7) >= (periodFrom || month) && day.substring(0, 7) <= month;
   events.forEach((ev) => {
     if (!ev?.date || !isActiveMovement(ev)) return;
@@ -89,14 +93,17 @@ export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), 
     if (outside && movement.isEffective && (isEarly || (isInPeriod(paidOn) && !isInPeriod(ev.date)))) {
       shifted[isEarly ? 'advanced' : 'received'].push({ ...rowOf(outside.side === 'income' ? movement.amount : -movement.amount), paidOn });
     }
+    if (movement.isEffective && isInPeriod(paidOn)) {
+      const receiptNumber = Number(ev.contYear ?? ev.cont_year) > 0 ? Number(ev.contYear ?? ev.cont_year) : null;
+      done[outside?.side || 'moves'].push({ ...rowOf(movement.amount), paidOn, place: outside?.place || null, kind: movement.kind, receiptNumber });
+    }
     if (!movement.isEffective || paidOn.substring(0, 7) > month) {
       if (ev.date.substring(0, 7) > month) return;
-      if (fromMonth && ev.date.substring(0, 7) < fromMonth) return;
       const list = { income: open.receivable, outflows: open.payable }[outside?.side] || open.moves;
       list.push(rowOf(movement.amount));
       return;
     }
-    if (!outside || (outside.place === WALLET && fromMonth && ev.date.substring(0, 7) < fromMonth)) return;
+    if (!outside || (outside.place === WALLET && !countsFromMonth(ev, fromMonth))) return;
     if (periodFrom && paidOn.substring(0, 7) < periodFrom) return;
     const { side, group, key } = outside;
     const id = `${group}|${key}`;
@@ -114,6 +121,10 @@ export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), 
     total: round(list.reduce((sum, row) => sum + row.amount, 0))
   });
   const totalOf = (list) => list.reduce((sum, row) => sum + row.total, 0);
+  const doneOf = (list) => ({
+    rows: list.sort((a, b) => a.paidOn.localeCompare(b.paidOn) || a.name.localeCompare(b.name)),
+    total: round(list.reduce((sum, row) => sum + row.amount, 0))
+  });
 
   return {
     wallet,
@@ -123,6 +134,7 @@ export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), 
     settled: boardFlows('realized'),
     shifted: { received: openOf(shifted.received), advanced: openOf(shifted.advanced) },
     categories,
-    open: { receivable: openOf(open.receivable), payable: openOf(open.payable), moves: openOf(open.moves) }
+    open: { receivable: openOf(open.receivable), payable: openOf(open.payable), moves: openOf(open.moves) },
+    done: { income: doneOf(done.income), outflows: doneOf(done.outflows), moves: doneOf(done.moves) }
   };
 }

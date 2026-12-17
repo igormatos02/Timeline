@@ -39,7 +39,8 @@ import {
   getFixedTimelineColor,
   InvestmentEventCategory,
   MovementKind,
-  AccountOperation
+  AccountOperation,
+  NotComputedReason
 } from '../enums/index.js';
 import {
   INCOME_CATEGORY_META,
@@ -1136,7 +1137,11 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     <div
       className={`event-inner-item ${isMemoryCard ? 'memory-card' : ''} ${isViewOnly ? 'is-view-only' : ''}`}
       // --card-accent: the timeline palette color used by the hover glow of the card strips (App.css)
-      style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', '--card-accent': isViewOnly ? 'var(--border-glass)' : paletteTheme.primary }}
+      style={{
+        display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', '--card-accent': isViewOnly ? 'var(--border-glass)' : paletteTheme.primary,
+        // Paid before the accounting start: faded like the months before it (those are already faded as a whole)
+        ...(event.notComputedReason === NotComputedReason.PAID_BEFORE_START ? { opacity: 0.78 } : {})
+      }}
     >
       {/* 💰 Income (Entrada) Financial Highlight Strip (boc in) */}
       {isIncomeEvent && (

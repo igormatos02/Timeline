@@ -1,8 +1,10 @@
 import React from 'react';
+import { format, parseISO } from 'date-fns';
 import { useEventCard } from './EventCardContext.jsx';
 import { hexToRgba } from './cardUtils.js';
-import { PersonType, TimelineColor } from '../../enums/index.js';
-import { ArrowUpRight, BookOpen, Building2, Check, CheckCircle2, CheckSquare, EyeOff, FileCheck2, Flag, ListTree, PiggyBank, Repeat, Sparkles, Tag, User, UserCheck, X, Zap } from 'lucide-react';
+import { NotComputedReason, PaymentTiming, PersonType, TimelineColor } from '../../enums/index.js';
+import { paymentTimingOf } from '../../../shared/finance/paymentTiming.js';
+import { ArrowUpRight, BookOpen, Clock, FastForward, Building2, Check, CheckCircle2, CheckSquare, EyeOff, FileCheck2, Flag, ListTree, PiggyBank, Repeat, Sparkles, Tag, User, UserCheck, X, Zap } from 'lucide-react';
 import CopyIdButton from '../ui/CopyIdButton.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
 import EventCategoryBadge from './EventCategoryBadge.jsx';
@@ -50,6 +52,13 @@ export default function EventCardHeader() {
     virtualWithdrawalDisplayTitle,
     walletBankTransfer
   } = useEventCard();
+  // Paid before the accounting start: the initial values already have that money
+  const isPaidBeforeStart = event.notComputedReason === NotComputedReason.PAID_BEFORE_START;
+  // Received or paid in another month than it was due (by month, like the closing of a month)
+  const paymentTiming = paymentTimingOf(event);
+  const isPaidLate = paymentTiming?.timing === PaymentTiming.LATE;
+  const timingColor = isFlatPositive ? TimelineColor.WHITE : (isPaidLate ? TimelineColor.AMBER : TimelineColor.SKY);
+  const dayOf = (day) => format(parseISO(day), 'dd/MM/yyyy');
 
   return (
     <div
@@ -235,7 +244,7 @@ export default function EventCardHeader() {
 
               {event.isNotComputed && (
                 <span
-                  title={t('timeline.notComputedEventTooltip')}
+                  title={t(isPaidBeforeStart ? 'timeline.paidBeforeStartTooltip' : 'timeline.notComputedEventTooltip')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -253,7 +262,31 @@ export default function EventCardHeader() {
                   }}
                 >
                   <EyeOff size={11} />
-                  {t('timeline.notComputed')}
+                  {t(isPaidBeforeStart ? 'timeline.paidBeforeStart' : 'timeline.notComputed')}
+                </span>
+              )}
+
+              {paymentTiming && (
+                <span
+                  title={t(isPaidLate ? 'timeline.paymentLateTooltip' : 'timeline.paymentEarlyTooltip', { due: dayOf(paymentTiming.due), paid: dayOf(paymentTiming.paid), days: paymentTiming.days })}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '2px 8px',
+                    borderRadius: '9999px',
+                    fontSize: '0.68rem',
+                    fontWeight: '700',
+                    lineHeight: 1.3,
+                    whiteSpace: 'nowrap',
+                    background: `color-mix(in srgb, ${timingColor} 14%, transparent)`,
+                    color: timingColor,
+                    border: `1px solid color-mix(in srgb, ${timingColor} 45%, transparent)`,
+                    cursor: 'help'
+                  }}
+                >
+                  {isPaidLate ? <Clock size={11} /> : <FastForward size={11} />}
+                  {t(`timeline.${isIncomeEvent ? 'received' : 'paid'}${isPaidLate ? 'Late' : 'Early'}`)}
                 </span>
               )}
 

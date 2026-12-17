@@ -31,7 +31,6 @@ export default function DueDatePicker({
   date,
   day,
   onChange,
-  accent = TimelineColor.SUCCESS,
   dayLabel,
   takenDays = null,
   onOpen,

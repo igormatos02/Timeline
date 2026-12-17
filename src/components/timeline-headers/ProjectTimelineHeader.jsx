@@ -15,15 +15,12 @@ import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function ProjectTimelineHeader({
   timeline,
-  allTimelines = [],
   events = [],
   filteredEvents,
   onEdit,
   selectedEntityId,
   isIndividualView,
-  onToggleIndividualView,
-  onDelete,
-  onAddEvent
+  onToggleIndividualView
 }) {
   const { t } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();

@@ -25,16 +25,12 @@ import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function DiaryTimelineHeader({
   timeline,
-  allTimelines = [],
   events = [],
   filteredEvents,
   onEdit,
   selectedEntityId,
   isIndividualView,
-  onToggleIndividualView,
-  onDelete,
-  onAddEvent,
-  onReset
+  onToggleIndividualView
 }) {
   const { t, dateLocale } = useTranslation();
   const { isCondoflow } = useTimeboard();
@@ -131,8 +127,8 @@ export default function DiaryTimelineHeader({
           icon={<BookOpen size={18} />}
           name={timeline.name}
           badge={dt('diaryHeader.badge')}
-          iconBackground="rgba(236, 72, 153, 0.12)"
-          badgeBackground="rgba(236, 72, 153, 0.12)"
+          iconBackground={`color-mix(in srgb, ${TimelineColor.PINK} 12%, transparent)`}
+          badgeBackground={`color-mix(in srgb, ${TimelineColor.PINK} 12%, transparent)`}
           description={timeline.description}
           id={timeline.id}
         />
@@ -159,7 +155,7 @@ export default function DiaryTimelineHeader({
             {!isCondoflow && (
               <div
                 style={{
-                  background: 'rgba(255, 255, 255, 0.02)',
+                  background: `color-mix(in srgb, ${TimelineColor.WHITE} 2%, transparent)`,
                   padding: '14px',
                   borderRadius: '10px',
                   border: '1px solid var(--border-glass)',
@@ -184,7 +180,7 @@ export default function DiaryTimelineHeader({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '4px', padding: '6px 0' }}>
                     <div style={{ position: 'relative', width: '76px', height: '76px', flexShrink: 0 }}>
                       <svg viewBox="-1 -1 2 2" style={{ transform: 'rotate(-90deg)', width: '100%', height: '100%' }}>
-                        <circle cx="0" cy="0" r="0.82" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="0.25" strokeDasharray="3 3" />
+                        <circle cx="0" cy="0" r="0.82" fill="none" stroke={`color-mix(in srgb, ${TimelineColor.WHITE} 8%, transparent)`} strokeWidth="0.25" strokeDasharray="3 3" />
                       </svg>
                       <div
                         style={{
@@ -232,7 +228,7 @@ export default function DiaryTimelineHeader({
             {/* Quadrante 2: REGISTROS NO ANO & MÊS ATUAL */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: `color-mix(in srgb, ${TimelineColor.WHITE} 2%, transparent)`,
                 padding: '14px',
                 borderRadius: '10px',
                 border: '1px solid var(--border-glass)',

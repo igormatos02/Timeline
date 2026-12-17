@@ -21,7 +21,6 @@ export default function IncomeEventBody() {
     event,
     isCancelled,
     isFutureMonth,
-    isOverdueIncome,
     isReceivedIncome,
     isTogglingStatus,
     isVirtual,
@@ -133,7 +132,7 @@ export default function IncomeEventBody() {
                   transition: 'all 0.15s ease',
                   boxShadow: 'none'
                 }
-              }} children={isFutureMonth ? (
+              }}>{isFutureMonth ? (
                 <>
                   <ArrowDownLeft size={13} style={{ color: isReceivedIncome ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
                   <span style={{ color: isReceivedIncome ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isReceivedIncome ? t(isWithdrawal ? 'status.withdrawn' : 'status.received') : t(isWithdrawal ? 'status.toWithdraw' : 'status.actionReceive')}</span>
@@ -154,7 +153,8 @@ export default function IncomeEventBody() {
                   <ArrowDownLeft size={13} />
                   <span>{t(isWithdrawal ? 'status.toWithdraw' : 'status.actionReceive')}</span>
                 </>
-              )} />
+              )}
+              </StatusDropdownButton>
             </div>
           )}
         </div>

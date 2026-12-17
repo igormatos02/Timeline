@@ -241,7 +241,7 @@ export class SupabasePersonRepository extends IRepository {
         return rowToEntity(updated);
       }
       return rowToEntity(data);
-    } catch (err) {
+    } catch {
       const existing = inMemoryPersons.get(id);
       if (!existing) return null;
       const updated = { ...existing, ...row };

@@ -46,7 +46,6 @@ app.use('/api/pockets', protectedRoute, pocketRouter);
 app.get('/api/version', (req, res) => {
   try {
     const pkgUrl = new URL('../package.json', import.meta.url);
-    const fs = req.app.get('fs') || import('node:fs');
     import('node:fs').then(({ readFileSync }) => {
       const pkg = JSON.parse(readFileSync(pkgUrl, 'utf8'));
       res.json({ version: pkg.version });

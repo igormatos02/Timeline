@@ -520,7 +520,6 @@ export const en = {
   actionSave: "Save",
   actionCancel: "Cancel",
   actionCancelEvent: "Cancel Event",
-  actionReactivateEvent: "Reactivate",
   actionDuplicateEvent: "Duplicate to another month",
   actionCorrectEvent: "Correct",
   actionCorrectEventHint: "Opens a pre-filled form: the movement is changed in place and the change is recorded",

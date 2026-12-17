@@ -43,18 +43,14 @@ import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function ReminderTimelineHeader({
   timeline,
-  allTimelines = [],
   events = [],
   filteredEvents,
   onEdit,
   selectedEntityId,
   isIndividualView,
-  onToggleIndividualView,
-  onDelete,
-  onAddEvent,
-  onReset
+  onToggleIndividualView
 }) {
-  const { t, language, dateLocale } = useTranslation();
+  const { t, dateLocale } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
 
   const paletteTheme = useMemo(() => {
@@ -139,10 +135,6 @@ export default function ReminderTimelineHeader({
       }
     }
   });
-
-  const annualCompletionPercent = annualTotalReminders > 0
-    ? Math.round((annualClosedReminders / annualTotalReminders) * 100)
-    : 0;
 
   // 3. NÃO VISTOS VS VISTOS (Status Ratio - Janela de 12 meses: Mês Atual + 12 Meses)
   let totalSeenClosed = 0;
@@ -231,7 +223,7 @@ export default function ReminderTimelineHeader({
             {/* Quadrante 1: REMINDERS POR CATEGORIA (PieDonut & Legenda) */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: `color-mix(in srgb, ${TimelineColor.WHITE} 2%, transparent)`,
                 padding: '14px',
                 borderRadius: '10px',
                 border: '1px solid var(--border-glass)',
@@ -256,7 +248,7 @@ export default function ReminderTimelineHeader({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '4px', padding: '6px 0' }}>
                   <div style={{ position: 'relative', width: '76px', height: '76px', flexShrink: 0 }}>
                     <svg viewBox="-1 -1 2 2" style={{ transform: 'rotate(-90deg)', width: '100%', height: '100%' }}>
-                      <circle cx="0" cy="0" r="0.82" fill="none" stroke="rgba(255, 255, 255, 0.08)" strokeWidth="0.25" strokeDasharray="3 3" />
+                      <circle cx="0" cy="0" r="0.82" fill="none" stroke={`color-mix(in srgb, ${TimelineColor.WHITE} 8%, transparent)`} strokeWidth="0.25" strokeDasharray="3 3" />
                     </svg>
                     <div
                       style={{
@@ -303,7 +295,7 @@ export default function ReminderTimelineHeader({
             {/* Quadrante 2: NÃO VISTOS VS VISTOS */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: `color-mix(in srgb, ${TimelineColor.WHITE} 2%, transparent)`,
                 padding: '14px',
                 borderRadius: '10px',
                 border: '1px solid var(--border-glass)',
@@ -328,7 +320,7 @@ export default function ReminderTimelineHeader({
                 <DonutChart
                   percent={seenPercent}
                   sliceColor={TimelineColor.SUCCESS}
-                  remainingColor="rgba(245, 158, 11, 0.25)"
+                  remainingColor={`color-mix(in srgb, ${TimelineColor.AMBER} 25%, transparent)`}
                   title={t('reminderHeader.seenRatioTitleDonut', { percent: seenPercent })}
                   label={`${seenPercent}%`}
                 />
@@ -352,7 +344,7 @@ export default function ReminderTimelineHeader({
             {/* Quadrante 4: PRÓXIMOS 30 DIAS */}
             <div
               style={{
-                background: 'rgba(255, 255, 255, 0.02)',
+                background: `color-mix(in srgb, ${TimelineColor.WHITE} 2%, transparent)`,
                 padding: '14px',
                 borderRadius: '10px',
                 border: '1px solid var(--border-glass)',
@@ -377,7 +369,7 @@ export default function ReminderTimelineHeader({
                 <DonutChart
                   percent={next30DaysCompletionPercent}
                   sliceColor={TimelineColor.CYAN}
-                  remainingColor="rgba(6, 182, 212, 0.15)"
+                  remainingColor={`color-mix(in srgb, ${TimelineColor.CYAN} 15%, transparent)`}
                   title={t('reminderHeader.next30DaysTitleDonut', { count: next30DaysTotal })}
                   label={`${next30DaysTotal}`}
                   centerFontSize="0.82rem"

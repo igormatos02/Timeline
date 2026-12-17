@@ -25,7 +25,7 @@ export class PersonService {
             p.userId = matchingUser.id;
             await personRepository.update(p.id, { userId: matchingUser.id });
           }
-        } catch (e) {}
+        } catch {}
       }
     }
 

@@ -40,7 +40,6 @@ export default function AccountMonthSpaces({
   palette,
   onAddMovement,
   onAddInflow,
-  onAddOutflow,
   onContribute,
   onWithdraw,
   onEditPocket,

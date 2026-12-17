@@ -3,7 +3,7 @@ import {
   Building2,
   FileText
 } from 'lucide-react';
-import { format, parseISO, differenceInCalendarDays } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { TimelineColor, TimelineStatus } from '../../enums/index.js';
@@ -21,17 +21,10 @@ import { commitmentPercent, incomeOfNextTwelveMonths, yearlyLoanCost } from '../
 
 export default function LoanTimelineHeader({
   timeline,
-  allTimelines = [],
   events = [],
   filteredEvents,
   onEdit,
-  selectedEntityId,
-  isIndividualView,
-  onToggleIndividualView,
-  onToggleStatus,
-  onDelete,
-  onAddEvent,
-  onOpenAmortizationModal
+  onToggleStatus
 }) {
   const { t } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
@@ -107,24 +100,6 @@ export default function LoanTimelineHeader({
       return dateStr;
     }
   };
-
-  const totalDays = (() => {
-    try {
-      if (
-        !timeline.startDate ||
-        !timeline.endDate
-      ) {
-        return 0;
-      }
-
-      return differenceInCalendarDays(
-        parseISO(timeline.endDate),
-        parseISO(timeline.startDate)
-      );
-    } catch {
-      return 0;
-    }
-  })();
 
   const progressPercent =
     loanMetrics.progressPercent ?? 0;

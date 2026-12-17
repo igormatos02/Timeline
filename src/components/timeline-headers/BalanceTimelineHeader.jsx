@@ -68,7 +68,6 @@ export default function BalanceTimelineHeader({
   pockets = [],
   onEdit,
   _onDelete,
-  onAddEvent,
   _onReset,
   activeViewMode: activeViewModeProp = HeaderViewMode.SUMMARY,
   setActiveViewMode: setActiveViewModeProp,

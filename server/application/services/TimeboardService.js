@@ -122,7 +122,7 @@ export class TimeboardService {
     if (person.email) {
       try {
         await timeboardInvitationRepository.revokeByEmail(timeboardId, person.email);
-      } catch (e) { }
+      } catch { }
     }
 
     return { success: true };
@@ -182,7 +182,7 @@ export class TimeboardService {
               const invitations = await timeboardInvitationRepository.getByTimeboardId(timeboardId);
               const matchingInv = invitations.find((inv) => inv.email && inv.email.toLowerCase().trim() === cleanEmail);
               if (matchingInv?.role) invRole = matchingInv.role;
-            } catch (e) { }
+            } catch { }
 
             await personRepository.create({
               timeboardId: timeboardId,

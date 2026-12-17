@@ -14,7 +14,6 @@ export default function AddEventButton({
   isLoanTimelineOrTab,
   isReminders,
   onAddEventForDate,
-  onOpenCreatePocket,
   paletteTheme,
   t,
   timeline

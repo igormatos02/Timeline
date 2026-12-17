@@ -1162,8 +1162,8 @@ function VerticalTimeline({
               onChangeEntityDirection: hasBothEntityDirections ? setChosenEntityDirection : undefined,
               // The income / outflow modes of the balance compute their header from the movements listed in that mode
               filteredEvents: activeBalanceMode !== BalanceViewMode.ALL || Boolean(selectedEntityId) || (timeline.type === TimelineType.EXPENSE && selectedExpenseCategories.length > 0) || (timeline.type === TimelineType.INVESTMENT && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos') || selectedWalletCategories.length > 0 ? filteredEvents : undefined,
-              events: Boolean(selectedEntityId) ? filteredEvents : undefined,
-              allEvents: Boolean(selectedEntityId) ? (timeline.type === TimelineType.BALANCE ? filteredEvents : undefined) : undefined,
+              events: selectedEntityId ? filteredEvents : undefined,
+              allEvents: selectedEntityId ? (timeline.type === TimelineType.BALANCE ? filteredEvents : undefined) : undefined,
               selectedExpenseCategories: timeline.type === TimelineType.EXPENSE ? selectedExpenseCategories : undefined,
               selectedCategoryFilter: timeline.type === TimelineType.INVESTMENT ? selectedCategoryFilter : undefined,
               selectedPocketId: timeline.type === TimelineType.INVESTMENT && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos' ? selectedCategoryFilter : undefined,

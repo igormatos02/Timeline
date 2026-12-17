@@ -88,8 +88,6 @@ export class PocketService {
         delete payload.target_value;
       }
     }
-    if (payload.dateClosed !== undefined) payload.dateClosed = payload.dateClosed;
-    else if (payload.date_closed !== undefined) payload.date_closed = payload.date_closed;
 
     const initialValue = payload.initialValue ?? payload.initial_value;
     if (initialValue !== undefined) {

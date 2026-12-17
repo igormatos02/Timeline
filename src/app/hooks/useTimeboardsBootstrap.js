@@ -37,7 +37,7 @@ export function useTimeboardsBootstrap({
           const url = new URL(window.location);
           ['invite', 'inviteTimeboardId', 'tbId', 'email'].forEach((param) => url.searchParams.delete(param));
           window.history.replaceState({}, '', url.pathname);
-        } catch (e) { }
+        } catch { }
 
         setPendingInvite(null);
 

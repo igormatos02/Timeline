@@ -679,7 +679,6 @@ export default function FinancialEventModal({
             if (personId) setObligationError(false);
           }}
           timeboardId={timeboardId || timeline?.timeboardId || timeline?.timeboard_id}
-          accentColor={ACCENT}
           showError={obligationError}
         />
       )}

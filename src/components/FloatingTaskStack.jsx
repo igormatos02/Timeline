@@ -34,7 +34,6 @@ export default function FloatingTaskStack({
   pendingTasks,
   onCompleteTask,
   onAddFloatingTask,
-  onDeleteTask,
   onUpdatePriority,
   onToggleTask,
   onAddChecklistItem,
@@ -47,9 +46,9 @@ export default function FloatingTaskStack({
   const [newItemInputs, setNewItemInputs] = useState({});
 
   const priorities = [
-    { id: EventPriority.URGENT, label: t('floatingTasks.priorityUrgent'), color: TimelineColor.DANGER, bg: 'rgba(239, 68, 68, 0.12)' },
-    { id: EventPriority.NORMAL, label: t('floatingTasks.priorityNormal'), color: TimelineColor.AMBER, bg: 'rgba(245, 158, 11, 0.12)' },
-    { id: EventPriority.LOW, label: t('floatingTasks.priorityLow'), color: TimelineColor.SUCCESS, bg: 'rgba(16, 185, 129, 0.12)' }
+    { id: EventPriority.URGENT, label: t('floatingTasks.priorityUrgent'), color: TimelineColor.DANGER, bg: `color-mix(in srgb, ${TimelineColor.DANGER} 12%, transparent)` },
+    { id: EventPriority.NORMAL, label: t('floatingTasks.priorityNormal'), color: TimelineColor.AMBER, bg: `color-mix(in srgb, ${TimelineColor.AMBER} 12%, transparent)` },
+    { id: EventPriority.LOW, label: t('floatingTasks.priorityLow'), color: TimelineColor.SUCCESS, bg: `color-mix(in srgb, ${TimelineColor.SUCCESS} 12%, transparent)` }
   ];
 
   const toggleChecklist = (taskId) => {
@@ -106,7 +105,7 @@ export default function FloatingTaskStack({
               width: '34px',
               height: '34px',
               borderRadius: '10px',
-              background: 'rgba(245, 158, 11, 0.15)',
+              background: `color-mix(in srgb, ${TimelineColor.AMBER} 15%, transparent)`,
               color: TimelineColor.AMBER,
               display: 'flex',
               alignItems: 'center',
@@ -132,7 +131,7 @@ export default function FloatingTaskStack({
           type="button"
           className="btn btn-secondary btn-sm"
           onClick={() => setIsAdding(!isAdding)}
-          style={{ borderColor: 'rgba(245, 158, 11, 0.3)', color: TimelineColor.AMBER }}
+          style={{ borderColor: `color-mix(in srgb, ${TimelineColor.AMBER} 30%, transparent)`, color: TimelineColor.AMBER }}
         >
           <Plus size={15} />
           <span>{isAdding ? t('floatingTasks.close') : t('floatingTasks.newTask')}</span>
@@ -180,8 +179,8 @@ export default function FloatingTaskStack({
                   style={{
                     padding: '14px 18px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(245, 158, 11, 0.25)',
-                    background: 'rgba(245, 158, 11, 0.04)',
+                    border: `1px solid color-mix(in srgb, ${TimelineColor.AMBER} 25%, transparent)`,
+                    background: `color-mix(in srgb, ${TimelineColor.AMBER} 4%, transparent)`,
                     display: 'flex',
                     flexDirection: 'column'
                   }}
@@ -278,7 +277,7 @@ export default function FloatingTaskStack({
                           borderRadius: '6px',
                           fontSize: '0.75rem',
                           fontWeight: '600',
-                          background: isExpanded ? 'rgba(99, 102, 241, 0.15)' : 'var(--bg-glass)',
+                          background: isExpanded ? `color-mix(in srgb, ${TimelineColor.INDIGO} 15%, transparent)` : 'var(--bg-glass)',
                           color: isExpanded ? 'var(--primary-light)' : 'var(--text-muted)',
                           border: `1px solid ${isExpanded ? 'var(--border-glass-glow)' : 'var(--border-glass)'}`,
                           cursor: 'pointer',
@@ -304,7 +303,7 @@ export default function FloatingTaskStack({
                           <span
                             key={idx}
                             className="event-tag"
-                            style={{ background: 'rgba(245, 158, 11, 0.15)', color: TimelineColor.AMBER }}
+                            style={{ background: `color-mix(in srgb, ${TimelineColor.AMBER} 15%, transparent)`, color: TimelineColor.AMBER }}
                           >
                             #{lbl}
                           </span>
@@ -318,7 +317,7 @@ export default function FloatingTaskStack({
                           fontSize: '0.75rem',
                           padding: '4px 10px',
                           color: TimelineColor.AMBER,
-                          borderColor: 'rgba(245, 158, 11, 0.3)'
+                          borderColor: `color-mix(in srgb, ${TimelineColor.AMBER} 30%, transparent)`
                         }}
                       >
                         <CheckCircle2 size={13} /> {t('floatingTasks.completeAndPin')}
@@ -427,7 +426,7 @@ export default function FloatingTaskStack({
                             e.preventDefault();
                             const val = newItemInputs[task.id] || '';
                             if (!val.trim()) return;
-                            onAddChecklistItem && onAddChecklistItem(task.id, val.trim());
+                            onAddChecklistItem?.(task.id, val.trim());
                             setNewItemInputs((prev) => ({ ...prev, [task.id]: '' }));
                           }}
                           style={{ display: 'flex', gap: '8px' }}
@@ -463,7 +462,7 @@ export default function FloatingTaskStack({
             })}
         </div>
       ) : (
-        <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center', padding: '12px 0', border: '1px dashed rgba(255,255,255,0.06)', borderRadius: '8px' }}>
+        <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center', padding: '12px 0', border: '1px dashed var(--border-glass)', borderRadius: '8px' }}>
           {t('floatingTasks.emptyStack')}
         </div>
       )}

@@ -15,15 +15,9 @@ import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function FollowupTimelineHeader({
   timeline,
-  allTimelines = [],
   events = [],
   filteredEvents,
-  onEdit,
-  selectedEntityId,
-  isIndividualView,
-  onToggleIndividualView,
-  onDelete,
-  onAddEvent
+  onEdit
 }) {
   const { t } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
@@ -142,7 +136,7 @@ export default function FollowupTimelineHeader({
 
           {/* Card 2: Subtasks Completion */}
           <div className="meta-item" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px' }}>
-            <div className="meta-icon-box" style={{ background: 'rgba(6, 182, 212, 0.12)', color: TimelineColor.FOLLOWUP }}>
+            <div className="meta-icon-box" style={{ background: `color-mix(in srgb, ${TimelineColor.FOLLOWUP} 12%, transparent)`, color: TimelineColor.FOLLOWUP }}>
               <CheckSquare size={18} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', flex: 1 }}>
@@ -171,7 +165,7 @@ export default function FollowupTimelineHeader({
 
           {/* Card 3: Total Follow-ups summary */}
           <div className="meta-item" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px' }}>
-            <div className="meta-icon-box" style={{ background: 'rgba(16, 185, 129, 0.12)', color: TimelineColor.SUCCESS }}>
+            <div className="meta-icon-box" style={{ background: `color-mix(in srgb, ${TimelineColor.SUCCESS} 12%, transparent)`, color: TimelineColor.SUCCESS }}>
               <CheckCircle2 size={18} />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>

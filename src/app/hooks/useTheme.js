@@ -11,7 +11,7 @@ export function useTheme() {
     try {
       document.documentElement.setAttribute('data-theme', theme);
       localStorage.setItem('chrono_theme', theme);
-    } catch (e) { }
+    } catch { }
   }, [theme]);
 
   const handleToggleTheme = () => {

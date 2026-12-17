@@ -183,7 +183,6 @@ export class FollowupService {
   async getProjectedFollowups(query = {}) {
     const followups = await this.getAllFollowups(query);
     const todayStr = new Date().toISOString().substring(0, 10);
-    const todayMonthStr = todayStr.substring(0, 7);
 
     // Agrupar por eventId
     const groups = new Map();
@@ -202,7 +201,7 @@ export class FollowupService {
 
     const projected = [];
 
-    for (const [eventId, items] of groups.entries()) {
+    for (const items of groups.values()) {
       const anchor = items.find((i) => i.position === 0);
       const active = items.find((i) => i.position === 1) || items.find((i) => i.position !== 0) || items[0];
 

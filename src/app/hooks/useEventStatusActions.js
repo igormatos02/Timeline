@@ -165,7 +165,7 @@ export function useEventStatusActions({
       if (freshEvents && freshEvents.length > 0) {
         allTlEvents = freshEvents;
       }
-    } catch (e) { }
+    } catch { }
 
     const eventsToPay = allTlEvents.filter((ev) => {
       const instNum = Number(ev.installmentNumber || ev.installment_number || 0);

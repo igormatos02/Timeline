@@ -1,9 +1,9 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { generateUUID } from '../../utils/uuid.js';
+import { TimelineColor } from '../../enums/index.js';
 
-export default function BreakdownItems({ items, onChange, accent = '#10b981', t, initialAmount }) {
-  const totalAmount = items.reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+export default function BreakdownItems({ items, onChange, accent = TimelineColor.SUCCESS, t, initialAmount }) {
 
   const addItem = () => {
     if (items.length === 0) {
@@ -22,7 +22,7 @@ export default function BreakdownItems({ items, onChange, accent = '#10b981', t,
   return (
     <div style={{
       padding: '12px', borderRadius: '10px',
-      background: 'var(--bg-glass, rgba(255,255,255,0.03))',
+      background: 'var(--bg-glass)',
       border: '1px solid var(--border-glass)', marginBottom: '16px'
     }}>
       <div style={{
@@ -89,7 +89,7 @@ export default function BreakdownItems({ items, onChange, accent = '#10b981', t,
                 onClick={() => onChange(items.filter((_, i) => i !== idx))}
                 style={{
                   background: 'transparent', border: 'none',
-                  color: '#f43f5e', cursor: 'pointer',
+                  color: TimelineColor.DANGER, cursor: 'pointer',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   padding: '4px'
                 }}

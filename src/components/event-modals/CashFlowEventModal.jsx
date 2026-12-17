@@ -44,7 +44,6 @@ import AccountSpaceSelector from '../ui/AccountSpaceSelector.jsx';
 import OptionBoxGroup from '../ui/OptionBoxGroup.jsx';
 import FloatingBreakdownPopover from '../ui/FloatingBreakdownPopover.jsx';
 import ObligationSelector from '../ObligationSelector.jsx';
-import FlowStreamAnimation from '../ui/FlowStreamAnimation.jsx';
 import { EVENT_MODAL_CONFIG, resolveEventModalConfig } from './FinancialEventModalConfig.js';
 import { useTimeboard } from '../../context/TimeboardContext.jsx';
 import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';

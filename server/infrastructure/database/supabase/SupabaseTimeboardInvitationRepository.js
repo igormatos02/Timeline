@@ -203,7 +203,7 @@ export class SupabaseTimeboardInvitationRepository extends IRepository {
     if (!timeboardId || !email) return false;
     const cleanEmail = email.toLowerCase().trim();
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from(TABLE)
         .update({
           status: InvitationStatus.CANCELLED,

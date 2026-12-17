@@ -49,7 +49,6 @@ export default function IncomeEvolutionChart({
   const isBalance = timeline?.type === TimelineType.BALANCE;
   const isExpense = timeline?.type === TimelineType.EXPENSE || timeline?.type === TimelineType.LOAN;
   const isInvestment = timeline?.type === TimelineType.INVESTMENT;
-  const isIncome = isWalletTimelineType(timeline?.type);
 
   const paletteTheme = useMemo(() => {
     const fallback = isExpense ? TimelineColor.EXPENSE : isInvestment ? TimelineColor.INVESTMENT : isBalance ? TimelineColor.CYAN : TimelineColor.INCOME;

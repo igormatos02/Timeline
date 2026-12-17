@@ -1,23 +1,23 @@
 import { IRepository } from './IRepository.js';
 
 export class IFollowupRepository extends IRepository {
-  async getByTimelineId(timelineId) {
+  async getByTimelineId(_timelineId) {
     throw new Error('Method getByTimelineId() must be implemented');
   }
 
-  async getByTimeboardId(timeboardId) {
+  async getByTimeboardId(_timeboardId) {
     throw new Error('Method getByTimeboardId() must be implemented');
   }
 
-  async getByEventId(eventId) {
+  async getByEventId(_eventId) {
     throw new Error('Method getByEventId() must be implemented');
   }
 
-  async deleteByEventId(eventId) {
+  async deleteByEventId(_eventId) {
     throw new Error('Method deleteByEventId() must be implemented');
   }
 
-  async deleteByTimelineId(timelineId) {
+  async deleteByTimelineId(_timelineId) {
     throw new Error('Method deleteByTimelineId() must be implemented');
   }
 }

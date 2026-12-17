@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.28.0](https://github.com/igormatos02/Timeline/compare/v0.27.0...v0.28.0) (2026-12-17)
+
+
+### Features
+
+* accumulated balance of each month, planned or realized projection ([87e86f0](https://github.com/igormatos02/Timeline/commit/87e86f008e5709b1c5c27a1c954d1b3f6f660d57))
+
 ## [0.27.0](https://github.com/igormatos02/Timeline/compare/v0.26.0...v0.27.0) (2026-12-17)
 
 

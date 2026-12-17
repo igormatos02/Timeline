@@ -98,6 +98,7 @@ import { useTimelineFilteredEvents } from './timeline/useTimelineFilteredEvents.
 import { collectTimelineEntities, eventBelongsToTimeline, eventMatchesEntity, isFloatingTask } from './timeline/timelineEventRules.js';
 import { useTimelinePosition } from './timeline/useTimelinePosition.js';
 import { useTimelineEntityView } from './timeline/useTimelineEntityView.js';
+import { periodLoadMore } from './timeline/periodLoadMore.js';
 
 
 function VerticalTimeline({
@@ -805,6 +806,8 @@ function VerticalTimeline({
   // Selected period: a year (optionally with a month) renders only that range;
   // a month alone (e.g. every August) renders that month of every year up to the current one
   const isPeriodActive = periodYear !== '' || periodMonth !== '';
+  // "Load more months" buttons that still add something to the chosen period
+  const loadMore = periodLoadMore({ periodYear, periodMonth });
   const periodMonthIndex = periodMonth !== '' ? Number(periodMonth) : null;
   const periodRange = useMemo(() => {
     if (!periodYear) return null;
@@ -1244,8 +1247,8 @@ function VerticalTimeline({
                 onAddEventForDate={onAddEventForDate}
                 onDeleteEvent={onDeleteEvent}
                 onEditEvent={onEditEvent}
-                onLoadMoreFuture={onLoadMoreFuture ? handleShowMoreFuture : undefined}
-                onLoadMorePast={onLoadMorePast}
+                onLoadMoreFuture={loadMore.future && onLoadMoreFuture ? handleShowMoreFuture : undefined}
+                onLoadMorePast={loadMore.past ? onLoadMorePast : undefined}
                 onNavigateToTimeline={onNavigateToTimeline}
                 onOpenEditInstallment={onOpenEditInstallment}
                 onPayUpToHere={onPayUpToHere}
@@ -1301,8 +1304,8 @@ function VerticalTimeline({
                 onDeletePocket={onDeletePocket}
                 onEditEvent={onEditEvent}
                 onEditPocket={onEditPocket}
-                onLoadMoreFuture={onLoadMoreFuture ? handleShowMoreFuture : undefined}
-                onLoadMorePast={onLoadMorePast}
+                onLoadMoreFuture={loadMore.future && onLoadMoreFuture ? handleShowMoreFuture : undefined}
+                onLoadMorePast={loadMore.past ? onLoadMorePast : undefined}
                 onNavigateToTimeline={onNavigateToTimeline}
                 onOpenAmortizationModal={onOpenAmortizationModal}
                 onOpenCreatePocket={onOpenCreatePocket}
@@ -1334,8 +1337,8 @@ function VerticalTimeline({
                 onAddEventForDate={onAddEventForDate}
                 onDeleteEvent={onDeleteEvent}
                 onEditEvent={onEditEvent}
-                onLoadMoreFuture={onLoadMoreFuture ? handleShowMoreFuture : undefined}
-                onLoadMorePast={onLoadMorePast}
+                onLoadMoreFuture={loadMore.future && onLoadMoreFuture ? handleShowMoreFuture : undefined}
+                onLoadMorePast={loadMore.past ? onLoadMorePast : undefined}
                 onNavigateToTimeline={onNavigateToTimeline}
                 onOpenEditInstallment={onOpenEditInstallment}
                 onPayUpToHere={onPayUpToHere}
@@ -1358,8 +1361,8 @@ function VerticalTimeline({
                 onAddEventForDate={onAddEventForDate}
                 onDeleteEvent={onDeleteEvent}
                 onEditEvent={onEditEvent}
-                onLoadMoreFuture={onLoadMoreFuture ? handleShowMoreFuture : undefined}
-                onLoadMorePast={onLoadMorePast}
+                onLoadMoreFuture={loadMore.future && onLoadMoreFuture ? handleShowMoreFuture : undefined}
+                onLoadMorePast={loadMore.past ? onLoadMorePast : undefined}
                 onNavigateToTimeline={onNavigateToTimeline}
                 onOpenEditInstallment={onOpenEditInstallment}
                 onPayUpToHere={onPayUpToHere}

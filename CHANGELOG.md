@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.31.0](https://github.com/igormatos02/Timeline/compare/v0.30.0...v0.31.0) (2026-12-17)
+
+
+### Features
+
+* list every movement of the month in its closing, to audit it ([1905854](https://github.com/igormatos02/Timeline/commit/1905854e1e15d1271217871c4d7250ee498e008e))
+* mark the movements received or paid late or ahead ([1d0f37c](https://github.com/igormatos02/Timeline/commit/1d0f37c0646277b9c1a659bccc9a71c3cbdea509))
+
+
+### Bug Fixes
+
+* count money by the day it was paid against the calculation start ([cfed2d8](https://github.com/igormatos02/Timeline/commit/cfed2d8006762dbe764159eca19bb9536f31812c))
+
 ## [0.30.0](https://github.com/igormatos02/Timeline/compare/v0.29.7...v0.30.0) (2026-12-17)
 
 

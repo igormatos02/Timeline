@@ -22,7 +22,7 @@ export { CondoNotificationKind, EmailOutboxStatus } from './CondoNotification.js
 export { PersonCategory, MEMBER_ROLES, isMemberRole, personCategoryOf, normalizeCondominiumPerson, roleRank } from './PersonCategory.js';
 export { InvitationStatus } from './InvitationStatus.js';
 export { DiaryMood, DiaryEventCategory } from './DiaryMood.js';
-export { TimelineColor, TIMELINE_COLOR_PRESETS, getDefaultTimelineColor, getFixedTimelineColor } from './TimelineColor.js';
+export { TimelineColor, TIMELINE_COLOR_PRESETS, getDefaultTimelineColor, getFixedTimelineColor, getNewTimelineColor } from './TimelineColor.js';
 export { LoanAmortizationSystem } from './LoanAmortizationSystem.js';
 export { FollowupStatus, normalizeFollowupStatus } from './FollowupStatus.js';
 

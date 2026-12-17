@@ -1,4 +1,4 @@
-import { EventType, PersonType, TimelineType } from '../../enums/index.js';
+import { EventType, PersonType, TimelineType, isPocketTransferEvent } from '../../enums/index.js';
 import { movementEntityCategory } from '../../utils/entityGroups.js';
 
 /** A task without a fixed date that is not done: shown in the floating stack, not on the timeline. */
@@ -111,8 +111,9 @@ export function eventBelongsToTimeline(ev, timelineId, timelineType) {
       ev.eventType === EventType.REGISTER ||
       ev.timelineType === TimelineType.DIARY ||
       ev.timeline_type === TimelineType.DIARY;
-    // References mirror movements already listed under their owner timeline (never count them twice)
-    return !isNonFinancial && !ev.isReference;
+    // References mirror movements already listed under their owner timeline (never count them twice); a transfer
+    // between spaces of the account (General / pockets) leaves its total unchanged: shown in the account only
+    return !isNonFinancial && !ev.isReference && !isPocketTransferEvent(ev);
   }
   return ev.timelineId === timelineId || ev.timelineOriginId === timelineId || ev.timeline_id === timelineId;
 }

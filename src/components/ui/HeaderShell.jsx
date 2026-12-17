@@ -30,7 +30,9 @@ export default function HeaderShell({
   const actualRight = right || actions;
   const actualStyle = { ...containerStyle, ...style };
   // The bar takes the timeline's palette (its first two shades), darkened only as much as white text needs
-  const barTheme = actualColor ? getPaletteTheme(actualColor) : null;
+  // The color chosen for the timeline (barColor); its cards may keep a fixed one (balance, wallet, savings)
+  const barColor = timeline?.barColor || actualColor;
+  const barTheme = barColor ? getPaletteTheme(barColor) : null;
   // The wallet, the posts and the reminders keep the palette's own color, even a light one
   const lightBar = hasLightHeaderBar(timeline?.type);
   // The icon of the timeline's type, as in the sidebar, before its name

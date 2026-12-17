@@ -17,7 +17,7 @@ import {
   loanDomainService,
   balanceDomainService
 } from '../../domain/services/timelines/financial/index.js';
-import { TimelineType, isWalletTimelineType, normalizeTimelineType, TimeboardType, getFixedTimelineColor } from '../../../shared/enums/index.js';
+import { TimelineType, isWalletTimelineType, normalizeTimelineType, TimeboardType, getNewTimelineColor } from '../../../shared/enums/index.js';
 import { createT } from '../../../shared/i18n/index.js';
 
 const t = createT('en');
@@ -261,7 +261,7 @@ export class TimelineService {
       isSystemDefault: false,
       ...data,
       type,
-      color: data.color || getFixedTimelineColor(type)
+      color: data.color || getNewTimelineColor(type)
     });
   }
 

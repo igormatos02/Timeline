@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.3](https://github.com/igormatos02/Timeline/compare/v0.29.2...v0.29.3) (2026-12-17)
+
+
+### Bug Fixes
+
+* escape typed text in receipts and declarations ([64df8f6](https://github.com/igormatos02/Timeline/commit/64df8f6439906fffacae17894335de47d274ca3d))
+
+
+### Refactors
+
+* split the timeline and the event card into smaller files ([9d59e23](https://github.com/igormatos02/Timeline/commit/9d59e2393c31adc3bb027c409e029da6291e090d))
+
 ### [0.29.2](https://github.com/igormatos02/Timeline/compare/v0.29.1...v0.29.2) (2026-12-17)
 
 ### [0.29.1](https://github.com/igormatos02/Timeline/compare/v0.29.0...v0.29.1) (2026-12-17)

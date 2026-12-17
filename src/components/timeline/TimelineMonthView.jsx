@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
 import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -6,7 +6,7 @@ import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
 import { differenceInCalendarMonths, format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
-import { Calendar, Clock, EyeOff, Printer, TrendingDown } from 'lucide-react';
+import { Calendar, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
 import MonthLockButton from './MonthLockButton.jsx';
 import { computeBoardClosing } from '../../utils/boardClosing.js';
@@ -19,6 +19,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { accountInitialValue } from '../../../shared/finance/savingsSpaces.js';
 import AccountMonthSpaces from '../account/AccountMonthSpaces.jsx';
 import LazyMonthBody from './LazyMonthBody.jsx';
+import CollapseButton from '../ui/CollapseButton.jsx';
 
 // Approximate height of an event card, for the placeholder of months not rendered yet
 const ESTIMATED_CARD_HEIGHT = 96;
@@ -92,6 +93,13 @@ export default function TimelineMonthView({
   todayDate
 }) {
   const { closedUntil } = useTimeboard();
+  // Months with only their header shown ('board:yyyy-MM'): the same in every timeline of the board
+  const [collapsedMonths, setCollapsedMonths] = useState(() => new Set());
+  const toggleMonth = (key) => setCollapsedMonths((prev) => {
+    const next = new Set(prev);
+    if (!next.delete(key)) next.add(key);
+    return next;
+  });
   // Same closing as the report of the month
   const getClosing = useCallback((month) => computeBoardClosing({
     timelines: timeline?.boardTimelines || timeline?.timelines || [],
@@ -221,6 +229,8 @@ export default function TimelineMonthView({
           accumulated: accumulatedMonths?.get(monthKeyStr) || null
         };
 
+        const collapseKey = `${activeTimeboard?.id}:${monthKeyStr}`;
+        const isCollapsed = collapsedMonths.has(collapseKey);
         const isNotComputedMonth = Boolean(isFinancial && computeFromMonth && monthKeyStr < computeFromMonth);
         // Months around today render at once: the view opens positioned on the current month, and the months
         // just above it (the next ones) must already have their real height
@@ -275,7 +285,7 @@ export default function TimelineMonthView({
                     : (isFutureMonth ? { borderColor: `${TimelineColor.SLATE_LIGHT}2e` } : undefined)
                 }
               >
-                <div className="group-card-header" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+                <div className="group-card-header" style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', ...(isCollapsed ? { marginBottom: 0, paddingBottom: 0, borderBottom: 'none' } : {}) }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', width: '100%' }}>
                     <h3
                       className="group-card-title"
@@ -289,7 +299,12 @@ export default function TimelineMonthView({
                         flexWrap: 'wrap'
                       }}
                     >
-                      <Clock size={18} style={{ color: isNotComputedMonth ? 'var(--text-dim)' : (isFutureMonth ? 'var(--text-dim)' : 'var(--primary-light)') }} />
+                      <CollapseButton
+                        collapsed={isCollapsed}
+                        onToggle={() => toggleMonth(collapseKey)}
+                        label={t(isCollapsed ? 'timeline.expandMonth' : 'timeline.collapseMonth', { month: monthTitleStr })}
+                        size={26}
+                      />
                       <span>{monthTitleStr}</span>
                       {isNotComputedMonth && (
                         <span
@@ -464,6 +479,7 @@ export default function TimelineMonthView({
                 </div>
 
                 {/* Cards only for months near the viewport (the current month and empty months render at once) */}
+                {!isCollapsed && (
                 <LazyMonthBody
                   eager={isNearToday || !hasEvents || timeline.type === TimelineType.INVESTMENT}
                   estimatedHeight={mGroup.events.length * ESTIMATED_CARD_HEIGHT}
@@ -591,6 +607,7 @@ export default function TimelineMonthView({
                   </div>
                 ))}
                 </LazyMonthBody>
+                )}
               </div>
             </div>
           </div>

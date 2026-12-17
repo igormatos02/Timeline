@@ -16,7 +16,6 @@ export default function LoanInstallmentBody() {
     isAmortized,
     isCancelled,
     isFutureMonth,
-    isOverdueLoan,
     isPaidLoan,
     isTogglingStatus,
     paletteTheme,
@@ -168,7 +167,7 @@ export default function LoanInstallmentBody() {
                   transition: 'all 0.15s ease',
                   boxShadow: 'none'
                 }
-              }} children={isFutureMonth ? (
+              }}>{isFutureMonth ? (
                 <>
                   <ArrowUpRight size={13} style={{ color: isPaidLoan ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
                   <span style={{ color: isPaidLoan ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isPaidLoan ? t('status.settled') : t('status.actionPay')}</span>
@@ -188,7 +187,8 @@ export default function LoanInstallmentBody() {
                   <ArrowUpRight size={13} />
                   <span>{t('status.actionPay')}</span>
                 </>
-              )} />
+              )}
+            </StatusDropdownButton>
           )}
         </div>
       </div>

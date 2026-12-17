@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  
-} from 'lucide-react';
 import { TimelineColor } from '../../enums/index.js';
-import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
@@ -11,13 +7,8 @@ import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 
 export default function DefaultTimelineHeader({
   timeline,
-  allTimelines = [],
-  events = [],
-  onEdit,
-  onDelete,
-  onAddEvent
+  onEdit
 }) {
-  const { t } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
 
   if (!timeline) return null;

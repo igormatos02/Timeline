@@ -34,7 +34,6 @@ export default function AccountSpaceCard({
   palette,
   onAddMovement,
   onAddInflow,
-  onAddOutflow,
   onContribute,
   onWithdraw,
   onEdit,

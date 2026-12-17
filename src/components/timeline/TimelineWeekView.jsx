@@ -53,7 +53,7 @@ export default function TimelineWeekView({
         });
       }
       weekMap.get(weekKey).events.push(ev);
-    } catch (e) { }
+    } catch { }
   });
 
   // Ensure current week is present

@@ -11,7 +11,7 @@ import { followupRepository } from '../../infrastructure/database/supabase/Supab
 import { followupService } from './FollowupService.js';
 import { activeSegment, seriesSegments, structureChanges } from '../../domain/services/seriesEditPlan.js';
 import { changesOccurrence, seriesUpdateScope } from '../../../shared/finance/seriesEdits.js';
-import { EventType, TimelineType, EventStatus, EventPeriodicity, EventRecurrence, EventUpdateMode, LoanEventCategory, InvestmentEventCategory, isPositiveStatus, isCancelledStatus, normalizeRecurrence, isPocketTransferEvent, PersonRole, AuditAction, normalizeTimelineType } from '../../../shared/enums/index.js';
+import { EventType, TimelineType, EventStatus, EventPeriodicity, EventRecurrence, EventUpdateMode, LoanEventCategory, isPositiveStatus, isCancelledStatus, normalizeRecurrence, isPocketTransferEvent, PersonRole, AuditAction, normalizeTimelineType } from '../../../shared/enums/index.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { needsAccountingStart } from '../../../shared/finance/accountingStart.js';
 import { isLockableMovement, changedLockedFields } from '../../../shared/finance/corrections.js';
@@ -246,17 +246,6 @@ export class FinancialEventService {
       }
       return eventRepository.update(id, updatePayload);
     }
-
-    const isInvestment = (
-      directUpdates.eventType === EventType.INVESTMENT ||
-      existing?.eventType === EventType.INVESTMENT ||
-      directUpdates.category === InvestmentEventCategory.SAVINGS ||
-      directUpdates.category === InvestmentEventCategory.ASSETS ||
-      directUpdates.category === InvestmentEventCategory.OTHER ||
-      existing?.category === InvestmentEventCategory.SAVINGS ||
-      existing?.category === InvestmentEventCategory.ASSETS ||
-      existing?.category === InvestmentEventCategory.OTHER
-    );
 
     // The name and the target belong to the whole series. The category and the origin of the money belong to the
     // edited months (shared/finance/seriesEdits.js): they are only copied to the other rows of unique events

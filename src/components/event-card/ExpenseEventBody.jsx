@@ -17,11 +17,9 @@ import EventActionButtons from './EventActionButtons.jsx';
 // Section of the event card (TimelineEventCard.jsx): reads the card values from EventCardContext.
 export default function ExpenseEventBody() {
   const {
-    event,
     isCancelled,
     isDepositReference,
     isFutureMonth,
-    isOverdueExpense,
     isPaidExpense,
     isTogglingStatus,
     paletteTheme,
@@ -113,7 +111,7 @@ export default function ExpenseEventBody() {
                   transition: 'all 0.15s ease',
                   boxShadow: 'none'
                 }
-              }} children={isFutureMonth ? (
+              }}>{isFutureMonth ? (
                 <>
                   <PendingIcon size={13} style={{ color: isPaidExpense ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
                   <span style={{ color: isPaidExpense ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isPaidExpense ? doneLabel : pendingLabel}</span>
@@ -134,7 +132,8 @@ export default function ExpenseEventBody() {
                   <PendingIcon size={13} />
                   <span>{pendingLabel}</span>
                 </>
-              )} />
+              )}
+            </StatusDropdownButton>
           </div>
         </div>
         <ReceiptDateEditor />

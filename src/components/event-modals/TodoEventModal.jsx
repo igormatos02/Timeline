@@ -16,10 +16,10 @@ import ModalShell from '../ui/ModalShell.jsx';
 import ObligationSelector from '../ObligationSelector.jsx';
 
 const PRIORITY_OPTIONS = [
-  { id: EventPriority.LOW, color: TimelineColor.SLATE, bg: 'rgba(100, 116, 139, 0.15)' },
-  { id: EventPriority.NORMAL, color: TimelineColor.PRIMARY, bg: 'rgba(59, 130, 246, 0.15)' },
-  { id: EventPriority.HIGH, color: TimelineColor.AMBER, bg: 'rgba(245, 158, 11, 0.15)' },
-  { id: EventPriority.URGENT, color: TimelineColor.DANGER, bg: 'rgba(244, 63, 94, 0.15)' }
+  { id: EventPriority.LOW, color: TimelineColor.SLATE, bg: `color-mix(in srgb, ${TimelineColor.SLATE} 15%, transparent)` },
+  { id: EventPriority.NORMAL, color: TimelineColor.PRIMARY, bg: `color-mix(in srgb, ${TimelineColor.BLUE} 15%, transparent)` },
+  { id: EventPriority.HIGH, color: TimelineColor.AMBER, bg: `color-mix(in srgb, ${TimelineColor.AMBER} 15%, transparent)` },
+  { id: EventPriority.URGENT, color: TimelineColor.DANGER, bg: `color-mix(in srgb, ${TimelineColor.DANGER} 15%, transparent)` }
 ];
 
 export default function TodoEventModal({
@@ -204,7 +204,7 @@ export default function TodoEventModal({
             required
             autoFocus
             style={{
-              background: 'rgba(255, 255, 255, 0.04)',
+              background: `color-mix(in srgb, ${TimelineColor.WHITE} 4%, transparent)`,
               border: '1px solid var(--border-glass)',
               borderRadius: '8px',
               padding: '10px 14px',
@@ -232,7 +232,7 @@ export default function TodoEventModal({
                     padding: '7px 4px',
                     borderRadius: '7px',
                     border: isSelected ? `2px solid ${opt.color}` : '1px solid var(--border-glass)',
-                    background: isSelected ? opt.bg : 'rgba(255, 255, 255, 0.03)',
+                    background: isSelected ? opt.bg : `color-mix(in srgb, ${TimelineColor.WHITE} 3%, transparent)`,
                     color: isSelected ? opt.color : 'var(--text-muted)',
                     fontSize: '0.78rem',
                     fontWeight: isSelected ? '800' : '600',
@@ -285,8 +285,8 @@ export default function TodoEventModal({
                   color: status === EventStatus.COMPLETED ? 'var(--success)' : 'var(--text-muted)',
                   fontSize: '0.8rem',
                   fontWeight: '700',
-                  cursor: Boolean(initialData?.date && initialData?.date > format(new Date(), 'yyyy-MM-dd')) ? 'not-allowed' : 'pointer',
-                  opacity: Boolean(initialData?.date && initialData?.date > format(new Date(), 'yyyy-MM-dd')) ? 0.45 : 1
+                  cursor: (initialData?.date && initialData?.date > format(new Date(), 'yyyy-MM-dd')) ? 'not-allowed' : 'pointer',
+                  opacity: (initialData?.date && initialData?.date > format(new Date(), 'yyyy-MM-dd')) ? 0.45 : 1
                 }}
               >
                 {t('todoModal.statusCompleted')}
@@ -316,7 +316,7 @@ export default function TodoEventModal({
               placeholder={t('todoModal.tagPlaceholder')}
               style={{
                 flex: 1,
-                background: 'rgba(255, 255, 255, 0.04)',
+                background: `color-mix(in srgb, ${TimelineColor.WHITE} 4%, transparent)`,
                 border: '1px solid var(--border-glass)',
                 borderRadius: '8px',
                 padding: '8px 12px',
@@ -345,8 +345,8 @@ export default function TodoEventModal({
                     gap: '5px',
                     padding: '3px 8px',
                     borderRadius: '6px',
-                    background: 'rgba(59, 130, 246, 0.12)',
-                    border: '1px solid rgba(59, 130, 246, 0.3)',
+                    background: `color-mix(in srgb, ${TimelineColor.BLUE} 12%, transparent)`,
+                    border: `1px solid color-mix(in srgb, ${TimelineColor.BLUE} 30%, transparent)`,
                     color: 'var(--primary-light)',
                     fontSize: '0.76rem',
                     fontWeight: '600'
@@ -387,7 +387,7 @@ export default function TodoEventModal({
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t('todoModal.descriptionPlaceholder')}
             style={{
-              background: 'rgba(255, 255, 255, 0.04)',
+              background: `color-mix(in srgb, ${TimelineColor.WHITE} 4%, transparent)`,
               border: '1px solid var(--border-glass)',
               borderRadius: '8px',
               padding: '8px 12px',
@@ -411,7 +411,7 @@ export default function TodoEventModal({
             onChange={(e) => setNotes(e.target.value)}
             placeholder={t('todoModal.notesPlaceholder')}
             style={{
-              background: 'rgba(255, 255, 255, 0.04)',
+              background: `color-mix(in srgb, ${TimelineColor.WHITE} 4%, transparent)`,
               border: '1px solid var(--border-glass)',
               borderRadius: '8px',
               padding: '8px 12px',

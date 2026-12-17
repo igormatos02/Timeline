@@ -208,7 +208,7 @@ export class EventQueries {
         if (contract) {
           initialCapital = Number(contract.originalCapital || contract.original_capital || 0);
         }
-      } catch (e) { }
+      } catch { }
 
       // Se não houver contrato ou originalCapital for 0, somamos o capital de todas as prestações da série
       if (!initialCapital || initialCapital <= 0) {

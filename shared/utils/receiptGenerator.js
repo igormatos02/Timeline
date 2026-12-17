@@ -5,7 +5,7 @@
 import { format, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { formatCurrency } from './formatCurrency.js';
-import { EventType, ClearanceDocumentType, MovementKind, TIMELINE_COLOR_PRESETS, ReceiptPart } from '../enums/index.js';
+import { EventType, ClearanceDocumentType, MovementKind, ReceiptPart } from '../enums/index.js';
 import { classifyMovement } from '../finance/movements.js';
 import { PrintTheme } from '../config/printTheme.js';
 import qrcode from 'qrcode-generator';

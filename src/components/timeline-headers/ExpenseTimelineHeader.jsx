@@ -62,9 +62,6 @@ export default function ExpenseTimelineHeader({
   filteredEvents,
   selectedExpenseCategories = [],
   onEdit,
-  onDelete,
-  onAddEvent,
-  onReset,
   activeViewMode = HeaderViewMode.SUMMARY,
   setActiveViewMode,
   selectedEntityId,
@@ -175,7 +172,6 @@ export default function ExpenseTimelineHeader({
     }
   });
 
-  let monthTotalExpense = dto?.current_month_expense ?? uiTotalExp;
   let monthTotalIncome = dto?.current_month_income ?? uiTotalInc;
 
   // Extrair lista de categorias diretamente do DTO ou dos eventos da UI

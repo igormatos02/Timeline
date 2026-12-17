@@ -95,7 +95,7 @@ export default function AmortizationEventBody() {
                 pointerEvents: isTogglingStatus ? 'none' : 'auto',
                 transition: 'all 0.15s ease'
               }
-            }} children={isFutureMonth ? (
+            }}>{isFutureMonth ? (
               <>
                 <Clock size={13} style={{ color: `${TimelineColor.WHITE}d9` }} />
                 <span style={{ color: TimelineColor.WHITE }}>{t('status.pending')}</span>
@@ -115,7 +115,8 @@ export default function AmortizationEventBody() {
                 <Clock size={13} style={{ color: `${TimelineColor.WHITE}d9` }} />
                 <span style={{ color: TimelineColor.WHITE }}>{t('status.pending')}</span>
               </>
-            )} />
+            )}
+          </StatusDropdownButton>
         </div>
       </div>
 

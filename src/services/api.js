@@ -220,7 +220,7 @@ export async function logoutUser() {
   clearSession();
   try {
     await supabase.auth.signOut();
-  } catch (e) {}
+  } catch {}
 }
 
 function getHeaders(custom = {}) {
@@ -704,7 +704,7 @@ export async function deletePerson(id, timeboardId = null) {
 export async function fetchTimelines(params = {}) {
   const query = new URLSearchParams(
     Object.entries(params).filter(
-      ([_, v]) => v !== undefined && v !== null && v !== ''
+      ([, v]) => v !== undefined && v !== null && v !== ''
     )
   ).toString();
 
@@ -724,7 +724,7 @@ export async function fetchTimelines(params = {}) {
 
 export async function fetchTimelineById(id, params = {}) {
   const query = new URLSearchParams(
-    Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
   ).toString();
   const res = await apiFetch(`${API_BASE}/timelines/${id}${query ? `?${query}` : ''}`, {
     headers: getHeaders()
@@ -788,7 +788,7 @@ export async function resetTimeline(id) {
 // Events
 export async function fetchEvents(params = {}) {
   const query = new URLSearchParams(
-    Object.entries(params).filter(([_, v]) => v !== undefined && v !== null && v !== '')
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
   ).toString();
   const res = await apiFetch(`${API_BASE}/events${query ? `?${query}` : ''}`, {
     headers: getHeaders()

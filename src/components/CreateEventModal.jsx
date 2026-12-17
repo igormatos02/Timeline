@@ -2,7 +2,6 @@ import React from 'react';
 import { TimelineType, EventType, normalizeTimelineType, isWalletTimelineType, isAccountOutflowEvent, isPocketTransferEvent } from '../enums/index.js';
 import {
   CashFlowEventModal,
-  IncomeEventModal,
   ExpenseEventModal,
   InvestmentEventModal,
   LoanEventModal,

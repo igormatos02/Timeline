@@ -89,27 +89,27 @@ export class SupabaseTimelineRepository extends IRepository {
   /**
    * Método de Infraestrutura: Executa a RPC Stored Procedure get_loan_timeline_metrics no Supabase
    */
-  async fetchLoanMetrics(timelineId, referenceDate = null) {
+  async fetchLoanMetrics() {
     // Disabled procedure / RPC calls
     return null;
   }
 
-  async fetchExpenseMetrics(timelineId, referenceDate = null) {
+  async fetchExpenseMetrics() {
     // Disabled procedure / RPC calls
     return null;
   }
 
-  async fetchIncomeMetrics(timelineId, referenceDate = null) {
+  async fetchIncomeMetrics() {
     // Disabled procedure / RPC calls
     return null;
   }
 
-  async fetchInvestmentMetrics(timelineId, referenceDate = null) {
+  async fetchInvestmentMetrics() {
     // Disabled procedure / RPC calls
     return null;
   }
 
-  async fetchBalanceMetrics(timeboardId, timelineId = null, startDate = '1900-01-01', referenceDate = null) {
+  async fetchBalanceMetrics() {
     // Disabled procedure / RPC calls
     return null;
   }

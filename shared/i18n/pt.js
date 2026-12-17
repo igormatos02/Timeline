@@ -518,7 +518,6 @@ export const pt = {
   actionSave: "Guardar",
   actionCancel: "Cancelar",
   actionCancelEvent: "Cancelar Evento",
-  actionReactivateEvent: "Reativar",
   actionDuplicateEvent: "Duplicar para outro mês",
   actionCorrectEvent: "Corrigir",
   actionCorrectEventHint: "Abre o formulário preenchido: o movimento é alterado no próprio sítio e a alteração fica registada",

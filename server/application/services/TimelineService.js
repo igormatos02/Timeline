@@ -44,7 +44,7 @@ export class TimelineService {
       let loanContract = null;
       try {
         loanContract = await loanContractRepository.getByTimelineId(timeline.id);
-      } catch (e) { }
+      } catch { }
 
       const metrics = loanDomainService.calculateMetrics(timeline, loanEvents, referenceDate, loanContract);
       return {

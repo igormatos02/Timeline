@@ -82,7 +82,7 @@ export class AuthService {
           try {
             await timeboardMemberRepository.addMember(inv.timeboardId, user.id);
             await timeboardInvitationRepository.markAsAccepted(inv.timeboardId, cleanEmail);
-          } catch (e) {}
+          } catch {}
         }
       }
     } catch (err) {

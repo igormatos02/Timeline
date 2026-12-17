@@ -49,7 +49,7 @@ export class SupabaseLoanContractRepository extends IRepository {
         const d = new Date(startDateVal);
         d.setMonth(d.getMonth() + (totalInst - 1));
         endDateVal = d.toISOString().substring(0, 10);
-      } catch (e) {
+      } catch {
         endDateVal = startDateVal;
       }
     }

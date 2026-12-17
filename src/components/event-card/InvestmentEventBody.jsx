@@ -7,7 +7,7 @@ import { settledCardBackground, settledCardFooter } from './settledCardStyles.js
 import EventCardHeader from './EventCardHeader.jsx';
 import EventReceiptRef from './EventReceiptRef.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Ban, Banknote, CheckCircle2, Clock, CreditCard, ExternalLink, Landmark, Lock, Target, TrendingUp } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Ban, Banknote, CheckCircle2, CreditCard, ExternalLink, Landmark, Lock, Target, TrendingUp } from 'lucide-react';
 import StatusDropdownButton from './StatusDropdownButton.jsx';
 import ReceiptDateEditor from './ReceiptDateEditor.jsx';
 import ReceiptNumberEditor from './ReceiptNumberEditor.jsx';
@@ -28,7 +28,6 @@ export default function InvestmentEventBody() {
     isCancelled,
     isCompletedInvestment,
     isFutureMonth,
-    isOverdueInvestment,
     isPocketOutflowEvent,
     isTogglingStatus,
     isTransferEvent,
@@ -222,7 +221,7 @@ export default function InvestmentEventBody() {
                 transition: 'all 0.15s ease',
                 boxShadow: 'none'
               }
-            }} children={isFutureMonth ? (
+            }}>{isFutureMonth ? (
               <>
                 <ActionIcon size={13} style={{ color: isCompletedInvestment ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
                 <span style={{ color: isCompletedInvestment ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isCompletedInvestment ? t(`status.${effectiveStatusKey}`) : t(actionLabelKey)}</span>
@@ -255,7 +254,8 @@ export default function InvestmentEventBody() {
                 <ActionIcon size={13} />
                 <span>{t(actionLabelKey)}</span>
               </>
-            )} />
+            )}
+          </StatusDropdownButton>
         </div>
       </div>
       <ReceiptDateEditor />

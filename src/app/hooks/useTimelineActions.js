@@ -130,7 +130,7 @@ export function useTimelineActions({
           let existingContract = null;
           try {
             existingContract = await api.fetchLoanContract(editingTimeline.id);
-          } catch (e) { }
+          } catch { }
 
           const dueDayNum = Number(formData.dueDay) || 15;
           const dueDayStr = dueDayNum.toString().padStart(2, '0');
@@ -185,7 +185,7 @@ export function useTimelineActions({
             if (freshEvents && freshEvents.length > 0) {
               allEventsForTimeline = freshEvents;
             }
-          } catch (e) { }
+          } catch { }
 
           // Filtrar apenas as prestações de crédito (excluindo amortizações avulsas) ordenadas por prestação/data
           const existingInstallments = allEventsForTimeline.filter(ev =>

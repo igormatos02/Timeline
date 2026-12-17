@@ -17,7 +17,6 @@ export default function GenericEventBody() {
     isClosedReminder,
     isFlatPositive,
     isFutureMonth,
-    isOverdueReminder,
     isReminderEvent,
     isTogglingStatus,
     paletteTheme,
@@ -95,7 +94,7 @@ export default function GenericEventBody() {
                 transition: 'all 0.15s ease',
                 boxShadow: 'none'
               }
-            }} children={isFutureMonth ? (
+            }}>{isFutureMonth ? (
               <>
                 <Check size={13} style={{ color: isFlatPositive ? `${TimelineColor.WHITE}d9` : 'var(--text-dim)' }} />
                 <span style={{ color: isFlatPositive ? TimelineColor.WHITE : 'var(--text-dim)' }}>{isFlatPositive ? t('status.closed') : (isReminderEvent ? t('status.actionComplete') : t('status.open'))}</span>
@@ -115,7 +114,8 @@ export default function GenericEventBody() {
                 <Check size={13} />
                 <span>{isReminderEvent ? t('status.actionComplete') : t('status.open')}</span>
               </>
-            )} />
+            )}
+          </StatusDropdownButton>
         </div>
       </div>
       <EventCategoryPicker />

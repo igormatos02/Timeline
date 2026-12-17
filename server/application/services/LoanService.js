@@ -27,7 +27,7 @@ export class LoanService {
     return loanContractRepository.update(id, updates);
   }
 
-  async amortizeLoan({ loanId, amount, date, recalculateMode = 'prazo' }) {
+  async amortizeLoan({ loanId, amount, date }) {
     const loan = await loanContractRepository.getById(loanId);
     if (!loan) throw new Error(`${t('backend.validation.loanNotFound')}: ${loanId}`);
 

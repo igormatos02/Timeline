@@ -26,7 +26,7 @@ export default function CategorySelector({
   const entries = Object.entries(categoryMeta);
   const showSearch = entries.length > 8;
 
-  const filteredEntries = entries.filter(([catKey, meta]) => {
+  const filteredEntries = entries.filter(([catKey]) => {
     if (!search.trim()) return true;
     const itemLabel = t(`${translationPrefix}.${catKey}`) || catKey;
     return itemLabel.toLowerCase().includes(search.toLowerCase());

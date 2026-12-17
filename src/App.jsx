@@ -80,7 +80,7 @@ export default function App() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch (e) { }
+    } catch { }
     return [];
   });
 
@@ -98,7 +98,7 @@ export default function App() {
       if (inviteTbId || inviteCode) {
         return { timeboardId: inviteTbId || null, email: inviteEmail || '', code: inviteCode || api.getPendingInviteCode() || null };
       }
-    } catch (e) { }
+    } catch { }
     const storedCode = api.getPendingInviteCode();
     return storedCode ? { timeboardId: null, email: '', code: storedCode } : null;
   });
@@ -124,7 +124,7 @@ export default function App() {
           return parsed;
         }
       }
-    } catch (e) { }
+    } catch { }
     return [];
   });
 
@@ -132,7 +132,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('chrono_active_timeline_id');
       if (saved) return saved;
-    } catch (e) { }
+    } catch { }
     return null;
   });
 
@@ -145,7 +145,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('chrono_active_financial_tab');
       if (saved) return saved;
-    } catch (e) { }
+    } catch { }
     return null;
   });
 

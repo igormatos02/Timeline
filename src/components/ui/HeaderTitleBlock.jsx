@@ -1,10 +1,9 @@
 import React from 'react';
 import CopyIdButton from './CopyIdButton.jsx';
 
+// Title of a timeline header: the same open or closed (the description is not shown, so the bar never moves)
 export default function HeaderTitleBlock({
   name,
-  description,
-  collapsed = false,
   id
 }) {
   return (
@@ -15,17 +14,6 @@ export default function HeaderTitleBlock({
           {id && <CopyIdButton id={id} />}
         </h1>
       </div>
-      {!collapsed && description && (
-        <p
-          style={{
-            margin: '2px 0 0',
-            fontSize: '0.78rem',
-            color: 'var(--text-muted)'
-          }}
-        >
-          {description}
-        </p>
-      )}
     </div>
   );
 }

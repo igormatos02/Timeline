@@ -31,13 +31,15 @@ export default function HeaderShell({
       className={`timeline-hero glass-panel ${collapsed ? 'hero-collapsed' : ''}`}
       style={{
         '--active-timeline-color': actualColor,
-        padding: collapsed ? '0 20px' : '14px 20px',
+        padding: 0,
         marginBottom: '10px',
         boxShadow: 'var(--shadow-sm)',
         ...actualStyle
       }}
     >
+      {/* The bar: the same open or closed (purple in the sticky header, App.css); the body opens below it */}
       <div
+        className="hero-bar"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -45,9 +47,8 @@ export default function HeaderShell({
           flexWrap: 'wrap',
           gap: '12px',
           // Minimum only: on narrow screens the content wraps and the bar grows
-          minHeight: collapsed ? 'calc(var(--panel-bar-height) - 2px)' : undefined,
-          paddingBottom: collapsed ? '0' : '12px',
-          borderBottom: collapsed ? 'none' : `1px solid ${actualColor || 'var(--border-glass)'}`
+          minHeight: 'calc(var(--panel-bar-height) - 2px)',
+          padding: '0 20px'
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -66,7 +67,8 @@ export default function HeaderShell({
         </div>
       </div>
 
-      {!collapsed && children}
+      {/* Closed: only a thin white strip of the body, under the bar */}
+      <div className="hero-body" style={{ padding: collapsed ? '7px 20px' : '14px 20px' }}>{!collapsed && children}</div>
     </div>
   );
 }

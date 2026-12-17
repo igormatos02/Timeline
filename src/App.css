@@ -467,6 +467,73 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
+/* The header of a timeline, on top of its line: round bottom corners under its body (open, or a strip closed) */
+.sticky-header-dock > .timeline-hero {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.sticky-header-dock > .timeline-hero:has(.hero-body) {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: var(--radius-lg);
+}
+
+/* The bar of the header (HeaderShell), open or closed: the purple of the sidebar header (.sidebar-unified-header),
+   with white text and controls; the body opens white below it. The headers color their parts inline, hence
+   !important, kept to the bar */
+.sticky-header-dock > .timeline-hero .hero-bar {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  /* Its glow falls on the white body below it (a thin strip when closed) */
+  box-shadow: 0 4px 14px var(--primary-glow);
+}
+
+/* No border around the purple bar: the open body draws its own, below it */
+.sticky-header-dock > .timeline-hero:has(.hero-bar) {
+  border: 0 !important;
+}
+
+/* Without a border, the bar takes the full height of the sidebar header, open or closed */
+.sticky-header-dock .hero-bar {
+  min-height: var(--panel-bar-height) !important;
+}
+
+.sticky-header-dock .hero-body {
+  border: 1px solid var(--border-glass);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.sticky-header-dock .hero-bar :is(h1, h2, h3, h4, span, p, svg, button) {
+  color: var(--text-white) !important;
+}
+
+.sticky-header-dock .hero-bar button {
+  background: color-mix(in srgb, var(--text-white) 14%, transparent) !important;
+  border-color: color-mix(in srgb, var(--text-white) 28%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.sticky-header-dock .hero-bar [role="radiogroup"] {
+  background: color-mix(in srgb, var(--text-white) 10%, transparent) !important;
+  border-color: color-mix(in srgb, var(--text-white) 24%, transparent) !important;
+}
+
+.sticky-header-dock .hero-bar [role="radiogroup"] button {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+/* The chosen option: white, with the text in the purple */
+.sticky-header-dock .hero-bar :is([role="radiogroup"] button[aria-checked="true"], button[aria-pressed="true"]) {
+  background: var(--text-white) !important;
+}
+
+.sticky-header-dock .hero-bar :is([role="radiogroup"] button[aria-checked="true"], button[aria-pressed="true"]) :is(span, svg) {
+  color: var(--primary) !important;
+}
+
 .toolbar-section {
   position: relative;
   background: var(--bg-card);

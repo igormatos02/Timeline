@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Tooltip({
   content,
@@ -44,25 +43,9 @@ export default function Tooltip({
       onBlur={hideTooltip}
     >
       {children}
-      <AnimatePresence>
         {isVisible && (
-          <motion.div
-            initial={{
-              opacity: 0,
-              y: position === 'bottom' ? -4 : 4,
-              scale: 0.96
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              scale: 1
-            }}
-            exit={{
-              opacity: 0,
-              y: position === 'bottom' ? -4 : 4,
-              scale: 0.96
-            }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
+          <div
+            className="tooltip-bubble"
             style={{
               position: 'absolute',
               top: position === 'bottom' ? 'calc(100% + 7px)' : undefined,
@@ -86,9 +69,8 @@ export default function Tooltip({
             }}
           >
             {content}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </div>
   );
 }

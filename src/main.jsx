@@ -1,11 +1,21 @@
-import { StrictMode } from 'react'
+import { StrictMode, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { ToastProvider } from './context/ToastContext.jsx'
-import { getLegalPage, PrivacyPolicyPage, DeleteAccountPage, TermsPage, DataProcessingAgreementPage } from './components/legal/LegalPages.jsx'
-import ReceiptVerifyPage, { receiptCodeFromPath } from './components/receipts/ReceiptVerifyPage.jsx'
+import LoadBoundary from './components/ui/LoadBoundary.jsx'
+import { getLegalPage, receiptCodeFromPath } from './app/publicPages.js'
+import { reloadOnStaleVersion } from './app/staleVersionReload.js'
+
+reloadOnStaleVersion()
+
+const legalPageOf = (name) => lazy(() => import('./components/legal/LegalPages.jsx').then((pages) => ({ default: pages[name] })))
+const PrivacyPolicyPage = legalPageOf('PrivacyPolicyPage')
+const DeleteAccountPage = legalPageOf('DeleteAccountPage')
+const TermsPage = legalPageOf('TermsPage')
+const DataProcessingAgreementPage = legalPageOf('DataProcessingAgreementPage')
+const ReceiptVerifyPage = lazy(() => import('./components/receipts/ReceiptVerifyPage.jsx'))
 
 // Public legal pages (privacy policy, account deletion, terms, data processing agreement) are served by the same app, outside the workspace
 const legalPage = getLegalPage(window.location.pathname)
@@ -15,16 +25,18 @@ const receiptCode = receiptCodeFromPath(window.location.pathname)
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <LanguageProvider>
-      {receiptCode !== null ? <ReceiptVerifyPage initialCode={receiptCode} />
-        : legalPage === 'privacy' ? <PrivacyPolicyPage />
-        : legalPage === 'deleteAccount' ? <DeleteAccountPage />
-        : legalPage === 'terms' ? <TermsPage />
-        : legalPage === 'dpa' ? <DataProcessingAgreementPage />
-        : (
-          <ToastProvider>
-            <App />
-          </ToastProvider>
-        )}
+      <LoadBoundary>
+        {receiptCode !== null ? <ReceiptVerifyPage initialCode={receiptCode} />
+          : legalPage === 'privacy' ? <PrivacyPolicyPage />
+          : legalPage === 'deleteAccount' ? <DeleteAccountPage />
+          : legalPage === 'terms' ? <TermsPage />
+          : legalPage === 'dpa' ? <DataProcessingAgreementPage />
+          : (
+            <ToastProvider>
+              <App />
+            </ToastProvider>
+          )}
+      </LoadBoundary>
     </LanguageProvider>
   </StrictMode>,
 )

@@ -12,6 +12,21 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version)
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries that rarely change, in their own files: after a new version the browser keeps the ones it has
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // One file instead of a tiny one for each icon
+            { name: 'icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/ }
+          ]
+        }
+      }
+    }
+  },
   server: {
     proxy: {
       '/api': {

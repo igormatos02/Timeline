@@ -4,18 +4,10 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { TimelineColor } from '../../enums/index.js';
 import { BRAND } from '../../../shared/config/businessConfig.js';
 import { LandingFooter } from '../landing/LandingPage.jsx';
+import { RECEIPT_PATHS } from '../../app/publicPages.js';
 import * as api from '../../services/api.js';
 
-// Public pages: /recibo/<code> (also /receipt/<code>)
-const RECEIPT_PATHS = ['recibo', 'receipt'];
 const ReceiptState = Object.freeze({ VALID: 'valid', VOIDED: 'voided', NOT_FOUND: 'notFound' });
-
-/** Receipt code in a public path (/recibo/<code>), '' for the page without code, null when it is another page. */
-export function receiptCodeFromPath(pathname) {
-  const [first, code] = String(pathname || '').split('/').filter(Boolean);
-  if (!RECEIPT_PATHS.includes(first)) return null;
-  return decodeURIComponent(code || '');
-}
 
 /**
  * Receipt verification (timeboard.pt/recibo/<code>, opened from the QR code of a receipt or its e-mail): tells

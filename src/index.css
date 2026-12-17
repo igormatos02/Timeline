@@ -323,6 +323,23 @@ h1, h2, h3, h4, h5, h6 {
   animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+@keyframes fadeIn {
+  from { opacity: 0; }
+}
+
+@keyframes revealDown {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+
+/* Something that appears in the page (form, task, checklist) */
+.reveal {
+  animation: revealDown 0.2s ease-out;
+}
+
+.tooltip-bubble {
+  animation: fadeIn 0.12s ease-out;
+}
+
 @keyframes modalFadeIn {
   from {
     opacity: 0;

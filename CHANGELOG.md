@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.34.0](https://github.com/igormatos02/Timeline/compare/v0.33.0...v0.34.0) (2026-12-17)
+
+
+### Features
+
+* the Egaz Moniz colors as the defaults of a new CondoFlow, and lighter bars ([4e2f78a](https://github.com/igormatos02/Timeline/commit/4e2f78a1df8ecf6467df65046414ffac74299ef3)), closes [#bf9780](https://github.com/igormatos02/Timeline/issues/bf9780)
+
 ## [0.33.0](https://github.com/igormatos02/Timeline/compare/v0.32.1...v0.33.0) (2026-12-17)
 
 

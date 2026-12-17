@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.32.0](https://github.com/igormatos02/Timeline/compare/v0.31.0...v0.32.0) (2026-12-17)
+
+
+### Features
+
+* one name for settled and planned, a month switch and quicker tips ([1a47eea](https://github.com/igormatos02/Timeline/commit/1a47eea1a502a16d2bf0516931f4ba62636957d5))
+
+
+### Bug Fixes
+
+* let the account's deposits be split into subparts, as in the wallet ([6153954](https://github.com/igormatos02/Timeline/commit/6153954b1673966325a1714a360ee86f75320f54))
+
 ## [0.31.0](https://github.com/igormatos02/Timeline/compare/v0.30.0...v0.31.0) (2026-12-17)
 
 

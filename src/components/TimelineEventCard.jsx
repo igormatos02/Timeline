@@ -1431,7 +1431,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     <EventCardProvider value={eventCardContext}>
     <div
       className={`event-inner-item ${isMemoryCard ? 'memory-card' : ''} ${isViewOnly ? 'is-view-only' : ''}`}
-      // --card-accent: the timeline palette color used by the hover border of the card strips (App.css)
+      // --card-accent: the timeline palette color used by the hover glow of the card strips (App.css)
       style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%', '--card-accent': isViewOnly ? 'var(--border-glass)' : paletteTheme.primary }}
     >
       {/* 💰 Income (Entrada) Financial Highlight Strip (boc in) */}

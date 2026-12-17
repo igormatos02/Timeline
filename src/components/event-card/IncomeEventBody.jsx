@@ -3,6 +3,7 @@ import { useEventCard } from './EventCardContext.jsx';
 import { hexToRgba } from './cardUtils.js';
 import { MovementKind, TimelineColor, TimelineType, getFixedTimelineColor } from '../../enums/index.js';
 import { getPaletteGradient } from '../../../shared/config/colorPalettes.js';
+import { settledCardBackground, settledCardFooter } from './settledCardStyles.js';
 import EventCardHeader from './EventCardHeader.jsx';
 import EventReceiptRef from './EventReceiptRef.jsx';
 import StatusDropdownButton from './StatusDropdownButton.jsx';
@@ -32,7 +33,8 @@ export default function IncomeEventBody() {
   const isWithdrawal = Boolean(isVirtualWithdrawal || event?.referenceKind === MovementKind.WITHDRAWAL || event?.isWithdrawal);
 
   // A withdrawal from savings uses the card palette (see TimelineEventCard baseItemColor), an income the green
-  const incomeGradient = getPaletteGradient(isWithdrawal ? paletteTheme.primary : TimelineColor.INCOME);
+  const incomeColor = isWithdrawal ? paletteTheme.primary : TimelineColor.INCOME;
+  const incomeGradient = getPaletteGradient(incomeColor);
   const cashColor = getFixedTimelineColor(TimelineType.WALLET);
   const incomeAccentColor = isWithdrawal ? paletteTheme.primary : TimelineColor.SUCCESS;
 
@@ -40,9 +42,7 @@ export default function IncomeEventBody() {
     <div
       className={`loan-breakdown-strip ${isReceivedIncome ? 'flat-positive-card flat-positive-income' : ''}`}
       style={{
-        background: isReceivedIncome
-          ? incomeGradient
-          : 'transparent',
+        background: isReceivedIncome ? settledCardBackground(incomeColor) : 'transparent',
         border: isReceivedIncome ? `1px solid ${TimelineColor.WHITE}40` : '1px solid var(--border-glass)',
         borderRadius: '8px',
         padding: '8px 10px',
@@ -172,8 +172,8 @@ export default function IncomeEventBody() {
         flexWrap: 'wrap',
         marginTop: '-1px',
         paddingTop: '6px',
-        borderTop: isReceivedIncome ? `1px solid ${TimelineColor.WHITE}33` : '1px solid var(--border-glass)',
-        color: isReceivedIncome ? TimelineColor.WHITE : 'inherit'
+        borderTop: '1px solid var(--border-glass)',
+        ...(isReceivedIncome ? settledCardFooter(incomeColor) : {})
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <EditableAmount prefix={'+'} defaultColor={isCancelled ? TimelineColor.SLATE : isReceivedIncome ? TimelineColor.WHITE : incomeAccentColor} />

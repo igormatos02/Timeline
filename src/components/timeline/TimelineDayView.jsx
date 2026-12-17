@@ -1,5 +1,6 @@
 import React from 'react';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
+import TimelineSpine, { SPINE_THEME } from './TimelineSpine.jsx';
 import { format } from 'date-fns';
 import TimelineEventCard from '../TimelineEventCard';
 import { Calendar, Plus } from 'lucide-react';
@@ -24,7 +25,6 @@ export default function TimelineDayView({
   onToggleLoanPayment,
   onToggleTask,
   onUpdateEventDirect,
-  paletteTheme,
   showEmptyDays,
   t,
   timeline,
@@ -33,11 +33,7 @@ export default function TimelineDayView({
 }) {
   return (
     <div className="vertical-timeline-container">
-      <div className="timeline-spine" />
-      <div
-        className="timeline-spine-gradient"
-        style={{ background: `linear-gradient(180deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)` }}
-      />
+      <TimelineSpine />
 
       {/* Botão Carregar Mais Futuro */}
       <FutureHorizonButton onLoadMoreFuture={onLoadMoreFuture} t={t} />
@@ -82,7 +78,7 @@ export default function TimelineDayView({
                     ? `${t('timeline.eventsCount', { count: dayEvents.length })}`
                     : t('timeline.noEventsDay')
                 }
-                style={hasEvents && !isTodayNode ? { backgroundColor: paletteTheme.primary } : {}}
+                style={hasEvents && !isTodayNode ? { backgroundColor: SPINE_THEME.primary } : {}}
               />
             </div>
 

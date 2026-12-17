@@ -6,6 +6,7 @@ import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
 import { differenceInCalendarMonths, format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
+import TimelineSpine, { SPINE_THEME } from './TimelineSpine.jsx';
 import { Calendar, EyeOff, Printer, TrendingDown } from 'lucide-react';
 import AddEventButton from './AddEventButton.jsx';
 import MonthLockButton from './MonthLockButton.jsx';
@@ -182,11 +183,7 @@ export default function TimelineMonthView({
   return (
     <div className="vertical-timeline-container">
       {/* Left Main Chronological Timeline Spine */}
-      <div className="timeline-spine" />
-      <div
-        className="timeline-spine-gradient"
-        style={{ background: `linear-gradient(180deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)` }}
-      />
+      <TimelineSpine />
 
       {/* Botão Carregar Mais Futuro */}
       <FutureHorizonButton onLoadMoreFuture={onLoadMoreFuture} t={t} />
@@ -266,7 +263,7 @@ export default function TimelineMonthView({
                         ? `${TimelineColor.SLATE_LIGHT}40`
                         : (isFutureMonth
                           ? `${TimelineColor.SLATE_LIGHT}66`
-                          : paletteTheme.primary),
+                          : SPINE_THEME.primary),
                       borderColor: isNotComputedMonth
                         ? `${TimelineColor.SLATE_LIGHT}40`
                         : (isFutureMonth ? `${TimelineColor.SLATE_LIGHT}4c` : undefined)

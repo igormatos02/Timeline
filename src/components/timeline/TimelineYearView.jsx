@@ -2,6 +2,7 @@ import React from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
 import { format } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
+import TimelineSpine, { SPINE_THEME } from './TimelineSpine.jsx';
 import { Calendar, Plus, Sparkles } from 'lucide-react';
 import { TimelineColor } from '../../enums/index.js';
 import TimelineEventCard from '../TimelineEventCard';
@@ -26,7 +27,6 @@ export default function TimelineYearView({
   onToggleLoanPayment,
   onToggleTask,
   onUpdateEventDirect,
-  paletteTheme,
   showEmptyDays,
   t,
   timeline,
@@ -56,11 +56,7 @@ export default function TimelineYearView({
 
   return (
     <div className="vertical-timeline-container">
-      <div className="timeline-spine" />
-      <div
-        className="timeline-spine-gradient"
-        style={{ background: `linear-gradient(180deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)` }}
-      />
+      <TimelineSpine />
 
       {/* Botão Carregar Mais Futuro */}
       <FutureHorizonButton onLoadMoreFuture={onLoadMoreFuture} t={t} />
@@ -85,7 +81,7 @@ export default function TimelineYearView({
               <div
                 className={`day-node-dot ${isCurrentYear ? 'is-today-node' : totalEventsInYear > 0 ? 'has-events' : ''
                   }`}
-                style={totalEventsInYear > 0 && !isCurrentYear ? { backgroundColor: paletteTheme.primary } : {}}
+                style={totalEventsInYear > 0 && !isCurrentYear ? { backgroundColor: SPINE_THEME.primary } : {}}
               />
             </div>
 

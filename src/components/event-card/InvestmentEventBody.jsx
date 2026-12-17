@@ -3,6 +3,7 @@ import { useEventCard } from './EventCardContext.jsx';
 import { hexToRgba } from './cardUtils.js';
 import { AccountOperation, EventType, TimelineColor, TimelineType, getFixedTimelineColor } from '../../enums/index.js';
 import { getPaletteGradient, getPaletteTheme } from '../../../shared/config/colorPalettes.js';
+import { settledCardBackground, settledCardFooter } from './settledCardStyles.js';
 import EventCardHeader from './EventCardHeader.jsx';
 import EventReceiptRef from './EventReceiptRef.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -54,11 +55,13 @@ export default function InvestmentEventBody() {
     return getPaletteTheme(getFixedTimelineColor(TimelineType.INVESTMENT));
   }, [accountOperation, isTransferEvent, paletteTheme]);
 
-  const investmentGradient = React.useMemo(() => {
-    if (accountOperation === AccountOperation.PAY) return getPaletteGradient(TimelineColor.EXPENSE);
-    if (accountOperation === AccountOperation.RECEIVE) return getPaletteGradient(TimelineColor.INCOME);
-    return getPaletteGradient(operationTheme.primary);
-  }, [accountOperation, operationTheme]);
+  const investmentColor = {
+    [AccountOperation.PAY]: TimelineColor.EXPENSE,
+    [AccountOperation.RECEIVE]: TimelineColor.INCOME
+  }[accountOperation] || operationTheme.primary;
+  const investmentGradient = getPaletteGradient(investmentColor);
+  // The progress of the savings goal comes under the bottom part of the card
+  const hasGoalProgress = !event.pocketId && !event.pocket_id && Number(event.targetAmount || 0) > 0;
 
   const investmentAccentColor = React.useMemo(() => {
     if (accountOperation === AccountOperation.PAY) return TimelineColor.EXPENSE;
@@ -71,9 +74,7 @@ export default function InvestmentEventBody() {
     <div
       className={`loan-breakdown-strip ${isCompletedInvestment ? 'flat-positive-card flat-positive-investment' : ''}`}
       style={{
-        background: isCompletedInvestment
-          ? investmentGradient
-          : 'transparent',
+        background: isCompletedInvestment ? settledCardBackground(investmentColor) : 'transparent',
         border: isCompletedInvestment ? `1px solid ${TimelineColor.WHITE}40` : '1px solid var(--border-glass)',
         borderRadius: '8px',
         padding: '8px 10px',
@@ -270,7 +271,8 @@ export default function InvestmentEventBody() {
         flexWrap: 'wrap',
         marginTop: '-1px',
         paddingTop: '6px',
-        borderTop: isCompletedInvestment ? `1px solid ${TimelineColor.WHITE}33` : '1px solid var(--border-glass)'
+        borderTop: '1px solid var(--border-glass)',
+        ...(isCompletedInvestment ? settledCardFooter(investmentColor, { isLast: !hasGoalProgress }) : {})
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           {walletBankTransfer ? (
@@ -306,7 +308,7 @@ export default function InvestmentEventBody() {
       </div>
 
       {/* 🎯 Barra de Progresso da Meta de Poupança / Investimento */}
-      {!event.pocketId && !event.pocket_id && Number(event.targetAmount || 0) > 0 && (() => {
+      {hasGoalProgress && (() => {
         const seriesId = event.eventId || event.seriesId || event.id;
         let baseInitial = Number(event.initialInvestedAmount || 0);
         if (!baseInitial) {

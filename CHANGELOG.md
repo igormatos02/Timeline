@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.5](https://github.com/igormatos02/Timeline/compare/v0.29.4...v0.29.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* escape the text typed in the print template editor ([74aaf69](https://github.com/igormatos02/Timeline/commit/74aaf69187d7ff4c66753afd2326e745570e870b))
+
+
+### Refactors
+
+* split the settings modal and the balance and loan headers ([9bdf43b](https://github.com/igormatos02/Timeline/commit/9bdf43b13486e494d35beb4b46aa2e03e7c352c0))
+
 ### [0.29.4](https://github.com/igormatos02/Timeline/compare/v0.29.3...v0.29.4) (2026-12-17)
 
 

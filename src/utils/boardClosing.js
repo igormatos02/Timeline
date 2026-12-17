@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { ExpenseEventCategory, TimeboardType, TimelineType, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
 import { computeMonthClosing } from '../../shared/finance/monthClosing.js';
 import { accountInitialValue } from '../../shared/finance/savingsSpaces.js';
+import { getPersonName } from './personName.js';
 import { buildMonthClosingHtml } from '../../shared/utils/monthClosingReport.js';
 import { CONDO_EXPENSE_CATEGORY_META } from '../components/event-modals/FinancialEventModalConfig.js';
 
@@ -39,6 +40,6 @@ export function boardClosingHtml({ closing, wallet, account }, { timeboard, pers
     walletName: wallet?.name,
     accountName: account?.name,
     expenseCategories,
-    personNames: new Map((persons || []).map((person) => [String(person.id), person.name]))
+    personNames: new Map((persons || []).map((person) => [String(person.id), getPersonName(person)]))
   });
 }

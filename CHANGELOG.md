@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.30.0](https://github.com/igormatos02/Timeline/compare/v0.29.7...v0.30.0) (2026-12-17)
+
+
+### Features
+
+* fit the month closing report on one page ([e50741e](https://github.com/igormatos02/Timeline/commit/e50741eca0e564f8e7cd6755da51d1a30aced22c))
+
+
+### Bug Fixes
+
+* count wallet and bank transfers in a Balance narrowed to one of them ([c8b6136](https://github.com/igormatos02/Timeline/commit/c8b613620b075074ba86f5f7c7949651cb546718))
+* hide the load more months buttons that a period filter makes useless ([f967e35](https://github.com/igormatos02/Timeline/commit/f967e3543708cdcf6a56284c7f3d76cfffb384c8))
+
 ### [0.29.7](https://github.com/igormatos02/Timeline/compare/v0.29.6...v0.29.7) (2026-12-17)
 
 

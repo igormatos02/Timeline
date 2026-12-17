@@ -1,6 +1,6 @@
 import React from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
+import CollapseButton from './CollapseButton.jsx';
 
 export default function HeaderShell({
   collapsed,
@@ -51,28 +51,12 @@ export default function HeaderShell({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <button
-            type="button"
-            onClick={actualOnToggle}
-            aria-label={collapsed ? t('header.expandHeader') : t('header.collapseHeader')}
-            title={collapsed ? t('header.expandHeader') : t('header.collapseHeader')}
-            style={{
-              width: '30px',
-              height: '30px',
-              borderRadius: '50%',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--bg-glass)',
-              border: '1px solid var(--border-glass)',
-              color: toggleColor || 'var(--text-main)',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease, transform 0.2s ease',
-              flexShrink: 0
-            }}
-          >
-            {collapsed ? <ChevronDown size={17} /> : <ChevronUp size={17} />}
-          </button>
+          <CollapseButton
+            collapsed={collapsed}
+            onToggle={actualOnToggle}
+            label={collapsed ? t('header.expandHeader') : t('header.collapseHeader')}
+            color={toggleColor || undefined}
+          />
 
           {actualLeft}
         </div>

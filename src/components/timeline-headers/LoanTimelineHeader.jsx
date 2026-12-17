@@ -150,11 +150,8 @@ export default function LoanTimelineHeader({
       }}
       left={
         <div
-          style={
-            collapsed
-              ? { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 12px' }
-              : { display: 'flex', flexDirection: 'column', gap: '2px' }
-          }
+          // The same open or closed, so the bar never moves
+          style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '2px 12px' }}
         >
           <div
             style={{
@@ -275,7 +272,7 @@ export default function LoanTimelineHeader({
 
           <div
             style={{
-              margin: collapsed ? 0 : '3px 0 0',
+              margin: 0,
               fontSize: '0.78rem',
               color: textColorMuted,
               display: 'flex',
@@ -284,12 +281,6 @@ export default function LoanTimelineHeader({
               flexWrap: 'wrap'
             }}
           >
-            {!collapsed && timeline.description && (
-              <span>
-                {timeline.description}
-              </span>
-            )}
-
             {bankName && (
               <span
                 style={{

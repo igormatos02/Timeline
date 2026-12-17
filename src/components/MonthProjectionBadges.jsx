@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, ChevronDown, CheckCircle2, Layers, Wallet } from 'lucide-react';
+import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, Check, Layers, Wallet } from 'lucide-react';
 import { formatCurrency as defaultFormatCurrency } from '../utils/formatCurrency.js';
 import {
   MonthProjectionMode,
@@ -10,12 +10,20 @@ import {
   isLoanTimelineType
 } from '../enums/index.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import SegmentedSwitch from './ui/SegmentedSwitch.jsx';
 import { MonthFlowView } from '../../shared/finance/financialPosition.js';
+
+// Settled: a white check on a full circle in the button's color, so that it reads as done
+const FilledCheck = ({ size = 12 }) => (
+  <span style={{ width: size, height: size, borderRadius: '50%', background: 'currentColor', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <Check size={Math.round(size * 0.72)} strokeWidth={3.5} color={TimelineColor.WHITE} />
+  </span>
+);
 
 /**
  * MonthProjectionBadges
  * Renders the unified monthly projection / realized bar (+Entradas, -Saídas, Investimentos, Empréstimos, Balance/Saldo)
- * across financial views with a dropdown: planned, settled or accumulated (`canAccumulate`, with rowFlows.accumulated =
+ * across financial views with a switch: planned, settled or accumulated (`canAccumulate`, with rowFlows.accumulated =
  * { opening, balance }; null in the months before the start of the calculation).
  */
 export default function MonthProjectionBadges({
@@ -98,7 +106,8 @@ export default function MonthProjectionBadges({
   // Accumulated: what was done in the month, between the balance it started with and the one it ended with
   const isAccumulatedMode = currentMode === MonthProjectionMode.ACCUMULATED;
   const isRealizedMode = isAccumulatedMode || currentMode === MonthProjectionMode.REALIZED;
-  const ModeIcon = { [MonthProjectionMode.PROJECTED]: Clock, [MonthProjectionMode.ACCUMULATED]: Layers }[currentMode] || CheckCircle2;
+  // The result is named after the mode (the switch shows only icons); accumulated only where there is one
+  const modeLabelKey = currentMode === MonthProjectionMode.PROJECTED ? 'timeline.monthProjection' : 'timeline.realProjection';
 
   // Values based on active mode
   const actualIncome = isRealizedMode
@@ -163,72 +172,18 @@ export default function MonthProjectionBadges({
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', width: '100%', opacity: isNotComputedMonth ? 0.82 : 1 }}>
-      {/* 🏷️ Dropdown Seletor: Month Projection vs Real Projection */}
-      <div
-        style={{
-          position: 'relative',
-          display: 'inline-flex',
-          alignItems: 'center',
-          marginRight: '2px'
-        }}
-      >
-        <select
-          value={currentMode}
-          onChange={(e) => handleModeChange(e.target.value)}
-          aria-label={t('timeline.selectProjectionMode')}
-          style={{
-            appearance: 'none',
-            WebkitAppearance: 'none',
-            MozAppearance: 'none',
-            background: TimelineColor.WHITE,
-            border: '1px solid var(--border-glass)',
-            borderRadius: '6px',
-            padding: '2px 22px 2px 24px',
-            fontSize: '0.72rem',
-            fontWeight: '700',
-            color: 'var(--primary)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.04em',
-            cursor: 'pointer',
-            outline: 'none',
-            height: '24px',
-            lineHeight: '20px',
-            boxShadow: 'var(--shadow-xs)',
-            transition: 'all 0.15s ease'
-          }}
-          title={t('timeline.selectProjectionMode')}
-        >
-          <option value={MonthProjectionMode.PROJECTED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
-            {t('timeline.monthProjection')}
-          </option>
-          <option value={MonthProjectionMode.REALIZED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
-            {t('timeline.realProjection')}
-          </option>
-          {canAccumulate && (
-            <option value={MonthProjectionMode.ACCUMULATED} style={{ background: TimelineColor.WHITE, color: 'var(--text-main)' }}>
-              {t('timeline.accumulatedProjection')}
-            </option>
-          )}
-        </select>
-        <ModeIcon
-          size={12}
-          style={{
-            position: 'absolute',
-            left: '7px',
-            pointerEvents: 'none',
-            color: 'var(--primary)'
-          }}
-        />
-        <ChevronDown
-          size={12}
-          style={{
-            position: 'absolute',
-            right: '6px',
-            pointerEvents: 'none',
-            color: 'var(--primary)'
-          }}
-        />
-      </div>
+      {/* What the month shows: planned, settled or accumulated */}
+      <SegmentedSwitch
+        iconOnly
+        ariaLabel={t('timeline.selectProjectionMode')}
+        value={currentMode}
+        onChange={handleModeChange}
+        options={[
+          { id: MonthProjectionMode.PROJECTED, labelKey: 'timeline.monthProjection', hintKey: 'timeline.monthProjectionHint', icon: Clock, color: TimelineColor.PRIMARY },
+          { id: MonthProjectionMode.REALIZED, labelKey: 'timeline.realProjection', hintKey: 'timeline.realProjectionHint', icon: FilledCheck, color: TimelineColor.PRIMARY },
+          ...(canAccumulate ? [{ id: MonthProjectionMode.ACCUMULATED, labelKey: 'timeline.accumulatedProjection', hintKey: 'timeline.accumulatedProjectionHint', icon: Layers, color: TimelineColor.PRIMARY }] : [])
+        ]}
+      />
 
       {rowFlows ? (() => {
         // Income / outflows / result of the timeline's view (see getMonthRowFlows), with the parts in the tooltip
@@ -285,7 +240,7 @@ export default function MonthProjectionBadges({
                 title={[t(accumulated ? 'monthFlows.accumulatedTitle' : 'monthFlows.resultTitle'), ...(hintKey ? [t(hintKey, { wallet: walletName })] : [])].join('\n')}
               >
                 <Scale size={12} />
-                <span>{t(accumulated ? 'timeline.accumulatedProjection' : 'timeline.balance')}: {result >= 0 ? '+' : ''}{formatCurrency(result)}</span>
+                <span>{t(accumulated ? 'timeline.accumulatedProjection' : modeLabelKey)}: {result >= 0 ? '+' : ''}{formatCurrency(result)}</span>
               </span>
             )}
           </>
@@ -407,7 +362,7 @@ export default function MonthProjectionBadges({
           title={isRealizedMode ? t('timeline.monthRealizedBalanceTitle') : t('timeline.monthBalanceTitle')}
         >
           <Scale size={12} />
-          <span>{t('timeline.balance')}: {calculatedSaldo >= 0 ? '+' : ''}{formatCurrency(calculatedSaldo)}</span>
+          <span>{t(modeLabelKey)}: {calculatedSaldo >= 0 ? '+' : ''}{formatCurrency(calculatedSaldo)}</span>
         </span>
       )}
 

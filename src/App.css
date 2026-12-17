@@ -791,18 +791,41 @@
   filter: grayscale(60%);
 }
 
-/* Load more months buttons, aligned with the left edge of the cards (date column + card margin) */
-.future-horizon-row,
-.past-horizon-row {
+/* Load more months buttons: a round button centered on the line of the timeline (.timeline-spine-gradient) */
+.horizon-row {
+  --spine-center: 141.5px;
   position: relative;
   z-index: 10;
-  display: flex;
-  justify-content: flex-start;
-  padding: 0 0 15px 165px;
+  height: 32px;
+  margin-bottom: 15px;
 }
 
 .past-horizon-row {
-  padding-top: 15px;
+  margin: 15px 0 0;
+}
+
+.horizon-btn {
+  position: absolute;
+  left: calc(var(--spine-center) - 16px);
+  top: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  color: var(--text-white);
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent-purple) 100%);
+  border: 2px solid var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.horizon-btn:hover {
+  transform: scale(1.12);
+  box-shadow: var(--shadow-glow);
 }
 
 /* The last month leaves its usual spacing out, so the button is only 15px away from its card */
@@ -1313,9 +1336,8 @@
     margin-bottom: 8px;
   }
 
-  .future-horizon-row,
-  .past-horizon-row {
-    padding-left: 50px;
+  .horizon-row {
+    --spine-center: 25.5px;
   }
 
   .day-content-col {

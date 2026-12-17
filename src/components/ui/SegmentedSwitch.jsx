@@ -1,8 +1,11 @@
 import React from 'react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 
-/** Segmented switch: one button per option ({ id, labelKey, icon, color }), the active one in its color. */
-export default function SegmentedSwitch({ options, value, onChange, ariaLabel }) {
+/**
+ * Segmented switch: one button per option ({ id, labelKey, icon, color }), the active one in its color.
+ * `iconOnly`: small buttons with just the icon, the name in the tooltip. An option's `hintKey` says what it does.
+ */
+export default function SegmentedSwitch({ options, value, onChange, ariaLabel, iconOnly = false }) {
   const { t } = useTranslation();
 
   return (
@@ -28,6 +31,8 @@ export default function SegmentedSwitch({ options, value, onChange, ariaLabel })
             type="button"
             role="radio"
             aria-checked={isActive}
+            aria-label={iconOnly ? t(option.labelKey) : undefined}
+            title={option.hintKey ? t(option.hintKey) : (iconOnly ? t(option.labelKey) : undefined)}
             onClick={(e) => {
               e.stopPropagation();
               if (!isActive) onChange?.(option.id);
@@ -36,7 +41,7 @@ export default function SegmentedSwitch({ options, value, onChange, ariaLabel })
               display: 'inline-flex',
               alignItems: 'center',
               gap: '5px',
-              padding: '5px 10px',
+              padding: iconOnly ? '3px 7px' : '5px 10px',
               borderRadius: '7px',
               border: isActive ? `1px solid ${option.color}59` : '1px solid transparent',
               background: isActive ? `${option.color}1f` : 'transparent',
@@ -47,8 +52,8 @@ export default function SegmentedSwitch({ options, value, onChange, ariaLabel })
               transition: 'background-color 0.15s ease, color 0.15s ease'
             }}
           >
-            <Icon size={13} />
-            <span>{t(option.labelKey)}</span>
+            <Icon size={iconOnly ? 12 : 13} />
+            {!iconOnly && <span>{t(option.labelKey)}</span>}
           </button>
         );
       })}

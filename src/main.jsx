@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { ToastProvider } from './context/ToastContext.jsx'
+import TitleTooltips from './components/ui/TitleTooltips.jsx'
 import LoadBoundary from './components/ui/LoadBoundary.jsx'
 import { getLegalPage, receiptCodeFromPath } from './app/publicPages.js'
 import { reloadOnStaleVersion } from './app/staleVersionReload.js'
@@ -25,6 +26,7 @@ const receiptCode = receiptCodeFromPath(window.location.pathname)
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <LanguageProvider>
+      <TitleTooltips />
       <LoadBoundary>
         {receiptCode !== null ? <ReceiptVerifyPage initialCode={receiptCode} />
           : legalPage === 'privacy' ? <PrivacyPolicyPage />

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.33.0](https://github.com/igormatos02/Timeline/compare/v0.32.1...v0.33.0) (2026-12-17)
+
+
+### Features
+
+* each timeline's color on its header bar, with its icon, and a color to choose ([2cc934e](https://github.com/igormatos02/Timeline/commit/2cc934ed75dfa27a379917e1db79697e1031f6af))
+
 ### [0.32.1](https://github.com/igormatos02/Timeline/compare/v0.32.0...v0.32.1) (2026-12-17)
 
 ## [0.32.0](https://github.com/igormatos02/Timeline/compare/v0.31.0...v0.32.0) (2026-12-17)

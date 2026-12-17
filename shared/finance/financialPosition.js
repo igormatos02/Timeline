@@ -174,7 +174,15 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
 
 // Which money a month row counts: the whole board (only money from / to the outside), the cash wallet or the
 // bank account. Each part is [labelKey, amount]; parts with no money are left out.
-export const MonthFlowView = Object.freeze({ BOARD: 'board', WALLET: 'wallet', ACCOUNT: 'account' });
+// BOARD_WALLET / BOARD_ACCOUNT: the board narrowed to some lines with only one of the two places, so the money moved
+// between the wallet and the bank counts for that place (a withdrawal enters the wallet and leaves the account).
+export const MonthFlowView = Object.freeze({
+  BOARD: 'board',
+  BOARD_WALLET: 'board_wallet',
+  BOARD_ACCOUNT: 'board_account',
+  WALLET: 'wallet',
+  ACCOUNT: 'account'
+});
 
 /**
  * Income, outflows and result of one month total (`entry.projected` or `entry.realized` of computeMonthlyFlows)
@@ -184,11 +192,20 @@ export const MonthFlowView = Object.freeze({ BOARD: 'board', WALLET: 'wallet', A
 export function getMonthRowFlows(totals, view = MonthFlowView.WALLET) {
   const m = { ...emptyMonth(), ...(totals || {}) };
   const withdrawalsOut = m.allWithdrawals - m.withdrawals;
+  const board = {
+    income: [['received', m.income], ['externalDeposits', m.depositsExternal]],
+    outflows: [['expenses', m.expensesFromAvailable], ['accountExpenses', m.savingsExpenses], ['installments', m.installments],
+      ['amortizations', m.amortizations], ['outsideWithdrawals', withdrawalsOut]]
+  };
   const partsByView = {
-    [MonthFlowView.BOARD]: {
-      income: [['received', m.income], ['externalDeposits', m.depositsExternal]],
-      outflows: [['expenses', m.expensesFromAvailable], ['accountExpenses', m.savingsExpenses], ['installments', m.installments],
-        ['amortizations', m.amortizations], ['outsideWithdrawals', withdrawalsOut]]
+    [MonthFlowView.BOARD]: board,
+    [MonthFlowView.BOARD_WALLET]: {
+      income: [...board.income, ['bankWithdrawals', m.withdrawals]],
+      outflows: [...board.outflows, ['bankDeposits', m.depositsInternal]]
+    },
+    [MonthFlowView.BOARD_ACCOUNT]: {
+      income: [...board.income, ['walletDeposits', m.depositsInternal]],
+      outflows: [...board.outflows, ['walletWithdrawals', m.withdrawals]]
     },
     [MonthFlowView.WALLET]: {
       income: [['received', m.income], ['bankWithdrawals', m.withdrawals]],

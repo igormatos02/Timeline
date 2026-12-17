@@ -26,6 +26,7 @@ import CollapseButton from '../ui/CollapseButton.jsx';
 const ESTIMATED_CARD_HEIGHT = 96;
 import TimelineEventCard from '../TimelineEventCard';
 import PastHorizonButton from './PastHorizonButton.jsx';
+import { balanceRowView } from './balanceTransfers.js';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
 export default function TimelineMonthView({
@@ -114,8 +115,11 @@ export default function TimelineMonthView({
   // Month row: the balance counts the board (money from / to the outside), the account its own money,
   // every other financial timeline the cash wallet
   const normalizedTimelineType = normalizeTimelineType(timeline?.type);
-  const monthFlowView = isBalancoView || normalizedTimelineType === TimelineType.BALANCE
-    ? MonthFlowView.BOARD
+  // (narrowed to lines with only the wallet or only the account, the transfers between them count for that one)
+  const isBoardRow = isBalancoView || normalizedTimelineType === TimelineType.BALANCE;
+  const boardTimelines = timeline?.boardTimelines || timelines || [];
+  const monthFlowView = isBoardRow
+    ? balanceRowView({ timelines: boardTimelines, selectedTimelineIds })
     : (normalizedTimelineType === TimelineType.INVESTMENT ? MonthFlowView.ACCOUNT : MonthFlowView.WALLET);
   // Individuals only have their own movements: there is no balance to accumulate
   const accumulatedMonths = useMemo(() => (isReadOnly ? null : accumulateMonths(monthlyFlows, {
@@ -123,7 +127,7 @@ export default function TimelineMonthView({
     initial: accumulationInitial({
       view: monthFlowView,
       // Outside the board, only the line that is open: its movements are the only ones counted
-      timelines: monthFlowView === MonthFlowView.BOARD ? (timeline?.boardTimelines || timelines || []) : [timeline],
+      timelines: isBoardRow ? boardTimelines : [timeline],
       pockets,
       selectedTimelineIds,
       selectedEntityId

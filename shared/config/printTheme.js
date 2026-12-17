@@ -22,5 +22,9 @@ export const PrintTheme = Object.freeze({
   accentInk: '#4338ca',
   accentInkDeep: '#3730a3',
   link: '#2563eb',
-  printInk: '#000000'
+  printInk: '#000000',
+  // Income and outflows in charts: the app's green and red, one dark and one light, so that they are still told
+  // apart when printed in black and white
+  incomeInk: '#047857',
+  outflowsInk: '#fda4af'
 });

@@ -2,13 +2,13 @@ import { compareMonthCheck } from '../finance/monthCheck.js';
 import { endOfMonth, format, parseISO } from 'date-fns';
 import { enUS, pt } from 'date-fns/locale';
 import { PrintTheme } from '../config/printTheme.js';
-import { ExpenseEventCategory, TimelineColor } from '../enums/index.js';
+import { ExpenseEventCategory } from '../enums/index.js';
 import { ClosingGroup } from '../finance/monthClosing.js';
 import { formatCurrency } from './formatCurrency.js';
 import { DOCUMENT_TABLE_STYLES, RECEIPT_STYLES, escapeHtml, resolveIssuer } from './receiptGenerator.js';
 
-// Blue and red: told apart on paper also by who does not see red and green (the app's income green is not)
-const SERIES = { income: TimelineColor.BLUE, outflows: TimelineColor.EXPENSE };
+// Dark green and light red: the app's colors, still told apart when printed in black and white
+const SERIES = { income: PrintTheme.incomeInk, outflows: PrintTheme.outflowsInk };
 
 /** Name of a month in the language of the document, e.g. "dezembro de 2026". */
 export const closingMonthLabel = (month, language = 'pt') => (
@@ -30,7 +30,6 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
   const hint = isCurrentMonth ? 'hintCurrent' : 'hint';
   const wallet = walletName || tk('wallet');
   const account = accountName || tk('account');
-  const places = [[wallet, closing.wallet], [account, closing.account], [tk('total'), closing.total]];
 
   const labelOf = ({ group, key }) => {
     if (group === ClosingGroup.INCOME) return t(`incomeCategories.${key}`);
@@ -47,30 +46,28 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
     });
   }, new Map()).values()].sort((a, b) => b.total - a.total);
 
-  const highest = Math.max(...places.flatMap(([, place]) => [place.income, place.outflows]), 0);
-  const bar = (series, amount) => `
-              <div class="flow-bar">
-                <div class="flow-track"><div class="flow-fill" style="width:${highest > 0 ? (amount / highest) * 100 : 0}%;background:${SERIES[series]}"></div></div>
-                <div class="flow-value">${formatCurrency(amount)}</div>
-              </div>`;
+  // Income and outflows of a place as a small ring (blue / red), its share starting at the top
+  const donut = (place) => {
+    const sum = place.income + place.outflows;
+    const share = sum > 0 ? (place.income / sum) * 100 : 0;
+    const ring = (color, length, offset) => `<circle r="15.915" cx="18" cy="18" fill="none" stroke="${color}" stroke-width="5" stroke-dasharray="${length} ${100 - length}" stroke-dashoffset="${offset}"/>`;
+    return `<svg class="tile-donut" viewBox="0 0 36 36" aria-hidden="true">${sum > 0
+      ? ring(SERIES.income, share, 25) + ring(SERIES.outflows, 100 - share, 25 - share)
+      : ring(PrintTheme.border, 100, 25)}</svg>`;
+  };
 
   const categoryTable = (series, rows, titleKey, emptyKey) => `
-          <div class="block">
+          <div>
             <div class="block-title"><span>${tk(titleKey)}</span><span>${formatCurrency(closing.total[series])}</span></div>
             <table class="charges-table">
-              <thead><tr>
-                <th>${tk('category')}</th><th class="num">${escapeHtml(wallet)}</th><th class="num">${escapeHtml(account)}</th>
-                <th class="num">${tk('total')}</th><th class="share">${tk('share')}</th>
-              </tr></thead>
+              <thead><tr><th>${tk('category')}</th><th class="num">${tk('total')}</th><th class="share">${tk('share')}</th></tr></thead>
               <tbody>${rows.length > 0 ? rows.map((row) => `
                 <tr>
                   <td>${escapeHtml(row.label)}</td>
-                  <td class="num">${row.wallet ? formatCurrency(row.wallet) : '—'}</td>
-                  <td class="num">${row.account ? formatCurrency(row.account) : '—'}</td>
                   <td class="num strong">${formatCurrency(row.total)}</td>
                   <td class="share"><div class="share-cell"><div class="share-track"><div class="flow-fill" style="width:${row.percent}%;background:${SERIES[series]}"></div></div><span>${row.percent > 0 && row.percent < 1 ? '&lt;1' : Math.round(row.percent)}%</span></div></td>
                 </tr>`).join('') : `
-                <tr><td colspan="5" class="empty">${tk(emptyKey)}</td></tr>`}
+                <tr><td colspan="3" class="empty">${tk(emptyKey)}</td></tr>`}
               </tbody>
             </table>
           </div>`;
@@ -89,18 +86,23 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
   const planTitle = periodTitle ? tk('planTitlePeriod', { planned, settled }) : tk('planTitle', { planned, settled, month: closingMonthLabel(month, language) });
 
   const lastDay = format(endOfMonth(parseISO(`${month}-01`)), 'dd/MM/yyyy');
-  const openTable = (name, { rows, total }, emptyKey) => `
+  const openTable = (name, { rows, total }, emptyKey, wide = false) => `
+          <div${wide ? ' class="wide"' : ''}>
             <div class="open-title"><span>${escapeHtml(name)}</span><span>${formatCurrency(total)}</span></div>
             <table class="charges-table">
-              <thead><tr><th class="date">${tk('date')}</th><th>${tk('description')}</th><th class="person">${tk('person')}</th><th class="num">${tk('amount')}</th></tr></thead>
-              <tbody>${rows.length > 0 ? rows.map((row) => `
+              <thead><tr><th class="date">${tk('date')}</th><th>${tk('description')}</th><th class="num">${tk('amount')}</th></tr></thead>
+              <tbody>${rows.length > 0 ? rows.map((row) => {
+                const who = escapeHtml(personNames.get(String(row.personId)));
+                return `
                 <tr>
-                  <td class="date">${format(parseISO(row.date), 'dd/MM/yyyy')}</td><td>${escapeHtml(row.name) || '—'}</td>
-                  <td class="person">${escapeHtml(personNames.get(String(row.personId))) || '—'}</td><td class="num">${formatCurrency(row.amount)}</td>
-                </tr>`).join('') : `
-                <tr><td colspan="4" class="empty">${tk(emptyKey)}</td></tr>`}
+                  <td class="date">${format(parseISO(row.date), 'dd/MM/yyyy')}</td>
+                  <td>${escapeHtml(row.name) || '—'}${who ? ` <span class="who">· ${who}</span>` : ''}</td><td class="num">${formatCurrency(row.amount)}</td>
+                </tr>`;
+              }).join('') : `
+                <tr><td colspan="3" class="empty">${tk(emptyKey)}</td></tr>`}
               </tbody>
-            </table>`;
+            </table>
+          </div>`;
   const { receivable, payable, moves } = closing.open;
   const signed = (amount) => `${amount > 0 ? '+' : ''}${formatCurrency(amount)}`;
   const day = (date) => format(parseISO(date), 'dd/MM/yyyy');
@@ -123,6 +125,18 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
   const checkLines = (result) => (result ? `<div class="tile-check">${t('monthCheck.real', { amount: formatCurrency(result.real) })} · <strong>${
     result.difference === 0 ? t('monthCheck.equal') : t('monthCheck.difference', { amount: formatCurrency(result.difference) })}</strong></div>` : '');
 
+  const hasShifted = received.rows.length + advanced.rows.length > 0;
+  // Explanations of the tables, together in small print at the end
+  const notes = [
+    escapeHtml(tk('transfersNote', { wallet, account })),
+    tk('planHint', { planned, settled }),
+    ...(hasShifted ? [tk('shiftedHint')] : []),
+    tk('openHint')
+  ];
+  // Print template: its last line (usually the administrator) goes to the top right corner, the others in one line
+  const issuerLines = timeboardDesc ? timeboardDesc.split('<br>').map((line) => line.trim()).filter(Boolean) : [];
+  const cornerLine = issuerLines.length > 1 ? issuerLines.pop() : '';
+
   return `<!DOCTYPE html>
     <html lang="${language}">
     <head>
@@ -132,69 +146,81 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
 ${RECEIPT_STYLES}
 ${DOCUMENT_TABLE_STYLES}
         * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        .closing { font-size: 13px; line-height: 1.5; color: ${PrintTheme.ink}; }
-        .closing-head { text-align: center; margin-bottom: 20px; }
-        .closing-head .board { font-size: 14px; font-weight: 700; }
-        .closing-head .title { font-size: 20px; font-weight: 800; margin: 4px 0; }
-        .closing-head .hint { font-size: 11px; color: ${PrintTheme.inkMuted}; }
-        .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
-        .tile { border: 1px solid ${PrintTheme.borderStrong}; border-radius: 8px; padding: 12px 14px; }
+        .closing { font-size: 11.5px; line-height: 1.4; color: ${PrintTheme.ink}; }
+        .closing.receipt-section { padding: 18px 20px; }
+        .closing-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid ${PrintTheme.border}; }
+        .closing-head .board { font-size: 14px; font-weight: 800; }
+        .closing-head .issuer, .closing-head .corner { font-size: 11px; color: ${PrintTheme.inkMuted}; }
+        .closing-head .corner { max-width: 45%; text-align: right; }
+        .closing-title { margin-bottom: 8px; }
+        .closing-title .title { font-size: 17px; font-weight: 800; }
+        .closing-title .hint { font-size: 10px; color: ${PrintTheme.inkMuted}; }
+        .legend { display: flex; justify-content: flex-end; gap: 12px; font-size: 10px; margin-bottom: 4px; }
+        .legend span, .tile-legend span { display: inline-flex; align-items: center; gap: 4px; }
+        .legend i, .tile-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+        .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; break-inside: avoid; }
+        .tile { min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid ${PrintTheme.borderStrong}; border-radius: 8px; padding: 8px 10px; }
         .tile.main { border: 2px solid ${PrintTheme.ink}; }
-        .tile-label { font-size: 11px; font-weight: 700; color: ${PrintTheme.inkMuted}; }
-        .tile-value { font-size: 20px; font-weight: 800; white-space: nowrap; }
-        .tile-opening { font-size: 11px; color: ${PrintTheme.inkMuted}; }
-        .tile-check { font-size: 11px; margin-top: 4px; }
-        .block { margin-bottom: 24px; }
-        .block-title { display: flex; justify-content: space-between; font-size: 14px; font-weight: 800; margin-bottom: 8px; break-after: avoid; }
-        .legend { display: flex; gap: 16px; font-size: 11px; margin-bottom: 10px; }
-        .legend span { display: inline-flex; align-items: center; gap: 6px; }
-        .legend i { width: 10px; height: 10px; border-radius: 2px; }
-        .flow-chart { break-inside: avoid; }
-        .flow-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
-        .flow-name { font-weight: 700; overflow-wrap: anywhere; }
-        .flow-bars { display: grid; gap: 2px; border-left: 1px solid ${PrintTheme.borderStrong}; }
-        .flow-bar { display: grid; grid-template-columns: 1fr 100px; gap: 8px; align-items: center; }
-        .flow-track { height: 14px; }
-        .flow-fill { height: 100%; border-radius: 0 4px 4px 0; }
-        .flow-value { font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
-        .closing .charges-table { margin-bottom: 6px; }
-        .closing .charges-table th, .closing .charges-table td { border-bottom-color: ${PrintTheme.border}; }
+        .tile-label { font-size: 10px; font-weight: 700; color: ${PrintTheme.inkMuted}; }
+        .tile-value { font-size: 16px; font-weight: 800; white-space: nowrap; }
+        .tile-opening { font-size: 9.5px; color: ${PrintTheme.inkMuted}; }
+        .tile-check { font-size: 9.5px; margin-top: 2px; }
+        .tile-flows { display: flex; align-items: center; gap: 6px; }
+        .tile-donut { width: 34px; height: 34px; flex: none; }
+        .tile-legend { display: grid; gap: 1px; font-size: 9.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .block { margin-bottom: 12px; }
+        .block-title { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 4px; break-after: avoid; }
+        .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 12px; }
+        .pair .wide { grid-column: 1 / -1; }
+        .closing .charges-table { margin-bottom: 4px; font-size: 11px; }
+        .closing .charges-table th, .closing .charges-table td { padding: 3px 6px; border-bottom-color: ${PrintTheme.border}; }
+        .closing .charges-table th { font-size: 9px; }
         .closing .charges-table tr { break-inside: avoid; }
         .closing .charges-table .strong, .closing .total-row td { font-weight: 800; }
-        .closing .charges-table .share { width: 22%; }
-        .share-cell { display: grid; grid-template-columns: 1fr 34px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+        .closing .charges-table .share { width: 34%; }
+        .share-cell { display: grid; grid-template-columns: 1fr 30px; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
         .share-cell span { text-align: right; }
-        .share-track { height: 8px; }
-        .closing .charges-table th.date, .closing .charges-table td.date { white-space: nowrap; }
+        .share-track { height: 6px; }
+        .flow-fill { height: 100%; border-radius: 0 3px 3px 0; }
+        .closing .charges-table .date { width: 72px; white-space: nowrap; }
+        .closing .charges-table .person { width: 24%; }
+        .who { color: ${PrintTheme.inkMuted}; }
         .plan { break-inside: avoid; }
-        .open-title { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin: 12px 0 4px; break-after: avoid; }
-        .closing .charges-table .date { width: 90px; }
-        .closing .charges-table .person { width: 28%; }
-        .note { font-size: 11px; color: ${PrintTheme.inkMuted}; }
+        .open-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin: 6px 0 2px; break-after: avoid; }
+        .notes { margin-top: 10px; padding-top: 6px; border-top: 1px solid ${PrintTheme.border}; font-size: 9px; color: ${PrintTheme.inkMuted}; }
+        .notes p + p { margin-top: 2px; }
+        @media print {
+          /* The margin is inside the document: some browsers (Safari) ignore the page margins of @page */
+          .container { max-width: none; }
+          .closing.receipt-section { border: none; padding: 8mm; }
+          @page { size: A4 portrait; margin: 0; }
+        }
       </style>
     </head>
     <body>
       <div class="container">
         <div class="receipt-section closing">
           <div class="closing-head">
-            <div class="board">${timeboardName}</div>
-            ${timeboardDesc ? `<div>${timeboardDesc}</div>` : ''}
+            <div>
+              <div class="board">${timeboardName}</div>
+              ${issuerLines.length > 0 ? `<div class="issuer">${issuerLines.join(' · ')}</div>` : ''}
+            </div>
+            ${cornerLine ? `<div class="corner">${cornerLine}</div>` : ''}
+          </div>
+          <div class="closing-title">
             <div class="title">${escapeHtml(title)}</div>
             <div class="hint">${tk(periodTitle ? 'hintPeriod' : hint)}</div>
           </div>
 
+          <div class="legend"><span><i style="background:${SERIES.income}"></i>${tk('income')}</span><span><i style="background:${SERIES.outflows}"></i>${tk('outflows')}</span></div>
           <div class="tiles">${[[account, closing.account], [wallet, closing.wallet], [tk('total'), closing.total]].map(([name, place], index) => `
-            <div class="tile${index === 2 ? ' main' : ''}"><div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div><div class="tile-opening">${tk('opening')}: ${formatCurrency(place.opening)}</div>${checkLines([compared.account, compared.wallet][index])}</div>`).join('')}
-          </div>
-
-          <div class="block">
-            <div class="flow-chart">
-              <div class="block-title"><span>${tk('flowsTitle')}</span></div>
-              <div class="legend"><span><i style="background:${SERIES.income}"></i>${tk('income')}</span><span><i style="background:${SERIES.outflows}"></i>${tk('outflows')}</span></div>
-              ${places.map(([name, place]) => `
-              <div class="flow-row"><div class="flow-name">${escapeHtml(name)}</div><div class="flow-bars">${bar('income', place.income)}${bar('outflows', place.outflows)}</div></div>`).join('')}
-            </div>
-            <div class="note">${escapeHtml(tk('transfersNote', { wallet, account }))}</div>
+            <div class="tile${index === 2 ? ' main' : ''}">
+              <div>
+                <div class="tile-label">${escapeHtml(name)}</div><div class="tile-value">${formatCurrency(place.balance)}</div>
+                <div class="tile-opening">${tk('opening')}: ${formatCurrency(place.opening)}</div>${checkLines([compared.account, compared.wallet][index])}
+              </div>
+              <div class="tile-flows">${donut(place)}<div class="tile-legend"><span><i style="background:${SERIES.income}"></i>${formatCurrency(place.income)}</span><span><i style="background:${SERIES.outflows}"></i>${formatCurrency(place.outflows)}</span></div></div>
+            </div>`).join('')}
           </div>
 
           <div class="block plan">
@@ -204,27 +230,27 @@ ${DOCUMENT_TABLE_STYLES}
               <tbody>${planRows}
               </tbody>
             </table>
-            <div class="note">${tk('planHint', { planned, settled })}</div>
           </div>
-
+${hasShifted ? `
           <div class="block">
             <div class="block-title"><span>${tk('shiftedTitle')}</span></div>
-            ${received.rows.length + advanced.rows.length === 0 ? `<div class="note">${tk('shiftedNone')}</div>` : ''}
             ${shiftedTable(`shiftedReceived${period}`, received)}
             ${shiftedTable(`shiftedAdvanced${period}`, advanced)}
-            <div class="note">${tk('shiftedHint')}</div>
+          </div>` : ''}
+
+          <div class="pair">
+            ${categoryTable('outflows', named(closing.categories.outflows), 'outflowsByCategory', 'noOutflows')}
+            ${categoryTable('income', named(closing.categories.income), 'incomeByCategory', 'noIncome')}
           </div>
 
-          ${categoryTable('outflows', named(closing.categories.outflows), 'outflowsByCategory', 'noOutflows')}
-          ${categoryTable('income', named(closing.categories.income), 'incomeByCategory', 'noIncome')}
-
-          <div class="block">
-            <div class="block-title"><span>${tk('openTitle', { date: lastDay })}</span></div>
-            <div class="note">${tk('openHint')}</div>
+          <div class="block-title"><span>${tk('openTitle', { date: lastDay })}</span></div>
+          <div class="pair">
             ${openTable(tk('receivable'), receivable, 'noReceivable')}
             ${openTable(tk('payable'), payable, 'noPayable')}
-            ${moves.rows.length > 0 ? openTable(tk('moves', { wallet, account }), moves, 'noPayable') : ''}
+            ${moves.rows.length > 0 ? openTable(tk('moves', { wallet, account }), moves, 'noPayable', true) : ''}
           </div>
+
+          <div class="notes">${notes.map((note) => `<p>${note}</p>`).join('')}</div>
         </div>
       </div>
     </body>

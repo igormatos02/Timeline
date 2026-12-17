@@ -12,3 +12,22 @@ export const AuditAction = Object.freeze({
   CLOSE_MONTH: 'close_month', // the month and the ones before it are locked
   REOPEN_MONTH: 'reopen_month'
 });
+
+// Kinds of change the history can be filtered by, with the actions of each one
+export const AuditActionGroup = Object.freeze({
+  DELETED: 'deleted',
+  CANCELLED: 'cancelled',
+  CORRECTED: 'corrected',
+  REVERTED: 'reverted',
+  PAYMENT_DATE: 'payment_date',
+  MONTHS: 'months'
+});
+
+export const AUDIT_GROUP_ACTIONS = Object.freeze({
+  [AuditActionGroup.DELETED]: [AuditAction.DELETE_EVENT, AuditAction.DELETE_SERIES, AuditAction.END_SERIES],
+  [AuditActionGroup.CANCELLED]: [AuditAction.CANCEL, AuditAction.REACTIVATE],
+  [AuditActionGroup.CORRECTED]: [AuditAction.CORRECT, AuditAction.CHANGE_SERIES],
+  [AuditActionGroup.REVERTED]: [AuditAction.REVERT_TO_PENDING],
+  [AuditActionGroup.PAYMENT_DATE]: [AuditAction.CHANGE_PAYMENT_DATE],
+  [AuditActionGroup.MONTHS]: [AuditAction.CLOSE_MONTH, AuditAction.REOPEN_MONTH]
+});

@@ -190,7 +190,8 @@ export class MeService {
     return {
       month: monthKey,
       realized: getMonthRowFlows(entry?.realized, MonthFlowView.BOARD),
-      projected: getMonthRowFlows(entry?.projected, MonthFlowView.BOARD),
+      // Planned: what was entered in the month, whenever it was paid (as in the header of the month)
+      projected: getMonthRowFlows(entry?.scheduled, MonthFlowView.BOARD),
       places: { walletTimelineId: walletTimeline?.id || null, accountTimelineId: accountTimeline?.id || null }
     };
   }

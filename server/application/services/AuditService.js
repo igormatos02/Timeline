@@ -1,6 +1,11 @@
 import { auditLogRepository } from '../../infrastructure/database/supabase/SupabaseAuditLogRepository.js';
+import { AUDIT_GROUP_ACTIONS } from '../../../shared/enums/index.js';
 import { createT } from '../../../shared/i18n/index.js';
 import { userRepository } from '../../infrastructure/database/supabase/SupabaseUserRepository.js';
+
+const MAX_LIST = 200;
+const MAX_SEARCH = 100;
+const INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/;
 
 /**
  * Records the actions that change money already recorded (see shared/enums/AuditAction.js).
@@ -38,8 +43,18 @@ export class AuditService {
     return auditLogRepository.findLast(entityId, occurrenceDate);
   }
 
-  async list(timeboardId) {
-    return auditLogRepository.listByTimeboard(timeboardId);
+  /** Entries of a timeboard, newest first. Filters as they come in the URL: what is not valid is ignored. */
+  async list(timeboardId, { limit, from, to, before, group, search } = {}) {
+    // Database instants have microseconds: they are passed on as they came, or entries would be repeated
+    const instant = (value) => (INSTANT.test(String(value || '')) && !Number.isNaN(Date.parse(value)) ? String(value) : null);
+    return auditLogRepository.listByTimeboard(timeboardId, {
+      limit: Math.min(MAX_LIST, Math.max(1, Number.parseInt(limit, 10) || MAX_LIST)),
+      from: instant(from),
+      to: instant(to),
+      before: instant(before),
+      actions: Object.hasOwn(AUDIT_GROUP_ACTIONS, String(group)) ? AUDIT_GROUP_ACTIONS[group] : null,
+      search: String(search || '').trim().substring(0, MAX_SEARCH)
+    });
   }
 }
 

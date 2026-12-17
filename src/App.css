@@ -664,6 +664,15 @@
   scroll-margin-top: 80px;
 }
 
+/* Months (the rows with a month key): 10px from one card to the next */
+.timeline-day-row[data-month-key] {
+  margin-bottom: 10px;
+}
+
+.timeline-day-row[data-month-key] .group-card {
+  margin-bottom: 0;
+}
+
 /* Left Date Sidebar Column */
 .day-date-col {
   width: 120px;
@@ -798,6 +807,7 @@
 
 /* The last month leaves its usual spacing out, so the button is only 15px away from its card */
 .timeline-day-row:has(+ .past-horizon-row),
+.timeline-day-row[data-month-key]:has(+ .past-horizon-row),
 .timeline-day-row:has(+ .past-horizon-row) .group-card {
   margin-bottom: 0;
 }

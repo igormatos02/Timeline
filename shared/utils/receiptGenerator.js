@@ -5,7 +5,8 @@
 import { format, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { formatCurrency } from './formatCurrency.js';
-import { EventType, ClearanceDocumentType, TIMELINE_COLOR_PRESETS, ReceiptPart } from '../enums/index.js';
+import { EventType, ClearanceDocumentType, MovementKind, TIMELINE_COLOR_PRESETS, ReceiptPart } from '../enums/index.js';
+import { classifyMovement } from '../finance/movements.js';
 import { PrintTheme } from '../config/printTheme.js';
 import qrcode from 'qrcode-generator';
 
@@ -331,7 +332,10 @@ export function buildReceiptHtml({
   // Receipt and stub (administration's print), only the receipt (sent to the payer) or only the stub (archive)
   parts = ReceiptPart.BOTH
 }) {
-  const isIncome = event?.eventType === EventType.INCOME;
+  // Money that comes in from outside, into the wallet or straight into the account
+  const timelineTypes = timeline ? new Map([[String(timeline.id), timeline.type]]) : undefined;
+  const isIncome = event?.eventType === EventType.INCOME
+    || (Boolean(event) && classifyMovement(event, timelineTypes).kind === MovementKind.DEPOSIT_EXTERNAL);
   const isPt = language === 'pt';
   const dateLocale = isPt ? pt : enUS;
 

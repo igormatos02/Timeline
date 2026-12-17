@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.27.0](https://github.com/igormatos02/Timeline/compare/v0.26.0...v0.27.0) (2026-12-17)
+
+
+### Features
+
+* check the balances with the real money when closing a month ([dac9bea](https://github.com/igormatos02/Timeline/commit/dac9beacd010b147be8f1b5e39e0e7558196ea3a))
+
 ## [0.26.0](https://github.com/igormatos02/Timeline/compare/v0.25.0...v0.26.0) (2026-12-17)
 
 

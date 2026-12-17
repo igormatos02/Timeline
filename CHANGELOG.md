@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.34.1](https://github.com/igormatos02/Timeline/compare/v0.34.0...v0.34.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* the cards keep their colors, and the pocket transfers leave the balance ([76f4c5c](https://github.com/igormatos02/Timeline/commit/76f4c5cf4a474bf9c224bac066c7bddc2c4b37bd))
+
 ## [0.34.0](https://github.com/igormatos02/Timeline/compare/v0.33.0...v0.34.0) (2026-12-17)
 
 

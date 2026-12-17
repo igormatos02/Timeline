@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.1](https://github.com/igormatos02/Timeline/compare/v0.29.0...v0.29.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* same look for the line of the timeline and the settled cards ([b786548](https://github.com/igormatos02/Timeline/commit/b786548b79ae58176e90547e244abeee75bfa363))
+* show the names of the people in the closing of a month ([564d95f](https://github.com/igormatos02/Timeline/commit/564d95fd5121c79449f69dbe7f345810008f71c2))
+
 ## [0.29.0](https://github.com/igormatos02/Timeline/compare/v0.28.0...v0.29.0) (2026-12-17)
 
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.4](https://github.com/igormatos02/Timeline/compare/v0.29.3...v0.29.4) (2026-12-17)
+
+
+### Refactors
+
+* share the dropdowns, switches, user menu and header buttons ([d1abde3](https://github.com/igormatos02/Timeline/commit/d1abde34a9a970b1146470137e975b0471d4f882))
+
 ### [0.29.3](https://github.com/igormatos02/Timeline/compare/v0.29.2...v0.29.3) (2026-12-17)
 
 

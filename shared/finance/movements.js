@@ -53,6 +53,16 @@ export function moneyDateOf(ev) {
   return String((isEffectiveMovement(ev) && (ev.receiptDate || ev.receipt_date)) || ev.date).substring(0, 10);
 }
 
+/**
+ * Whether a movement counts with the calculation starting on `fromMonth` ('yyyy-MM'; null or '1900-01' = no start):
+ * decided by the day its money moved, whatever month it is entered on. One still open always counts (it is still
+ * owed), and one paid before the start never does (the initial values already have that money).
+ */
+export function countsFromMonth(ev, fromMonth) {
+  if (!fromMonth || fromMonth === '1900-01') return true;
+  return !isEffectiveMovement(ev) || moneyDateOf(ev).substring(0, 7) >= fromMonth;
+}
+
 /** A reference of a movement owned by another timeline (never counted where it is shown — see references.js). */
 export function isReferenceMovement(ev) {
   return Boolean(ev) && (

@@ -34,14 +34,14 @@ export function computeMoneySummary({
   const realized = ledgerRows
     ? ledgerPosition(ledgerRows, { fromMonth, asOfMonth })
     : computeFinancialPosition({ events, timelineTypeMap, fromMonth, asOfMonth, horizonMonth }).realized;
-  const hasLowerBound = Boolean(fromMonth) && fromMonth !== '1900-01';
 
   // Income still expected: active, not effective, up to the horizon
   let expectedToReceive = 0;
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
     const month = ev.date.substring(0, 7);
-    if ((hasLowerBound && month < fromMonth) || month > horizonMonth) return;
+    // Still open: expected whatever month it is from, even before the start (it is still owed)
+    if (month > horizonMonth) return;
     const movement = classifyMovement(ev, timelineTypeMap);
     if (movement.isReference || movement.isEffective || movement.kind !== MovementKind.INCOME) return;
     expectedToReceive += movement.amount;

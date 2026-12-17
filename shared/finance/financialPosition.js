@@ -1,5 +1,5 @@
 import { MovementKind } from '../enums/index.js';
-import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
+import { classifyMovement, countsFromMonth, isActiveMovement, moneyDateOf } from './movements.js';
 import { getPrincipal } from './loanAmounts.js';
 
 const emptyTotals = () => ({
@@ -40,7 +40,7 @@ function computeFinancialPositionUncached({ events = [], timelineTypeMap = new M
 
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    if (hasLowerBound && ev.date.substring(0, 7) < fromMonth) return;
+    if (hasLowerBound && !countsFromMonth(ev, fromMonth)) return;
     const month = moneyDateOf(ev).substring(0, 7);
 
     const m = classifyMovement(ev, timelineTypeMap);
@@ -128,7 +128,7 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
 
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    if (hasLowerBound && ev.date.substring(0, 7) < fromMonth) return;
+    if (hasLowerBound && !countsFromMonth(ev, fromMonth)) return;
     const key = moneyDateOf(ev).substring(0, 7);
     const scheduledKey = ev.date.substring(0, 7);
     if (include && !include(ev)) return;

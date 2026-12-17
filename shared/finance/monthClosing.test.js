@@ -108,7 +108,8 @@ describe('closing of a month', () => {
     expect(open.payable).toMatchObject({ total: 20, rows: [{ date: '2026-10-31' }] });
     expect(open.moves).toMatchObject({ total: 30, rows: [{ date: '2026-10-20' }] });
     expect(wallet).toEqual(closing().wallet);
-    expect(closing({ events: more, fromMonth: '2026-09' }).open.receivable.total).toBe(999);
+    // Still owed: open from before the start too
+    expect(closing({ events: more, fromMonth: '2026-09' }).open.receivable.total).toBe(1009);
   });
 
   it('always adds up, for any month and any start of the calculation', () => {
@@ -124,3 +125,4 @@ describe('closing of a month', () => {
     }
   });
 });
+

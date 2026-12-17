@@ -1,7 +1,7 @@
 import React from 'react';
 import { useEventCard } from './EventCardContext.jsx';
 import { hexToRgba } from './cardUtils.js';
-import { PersonType, TimelineColor } from '../../enums/index.js';
+import { NotComputedReason, PersonType, TimelineColor } from '../../enums/index.js';
 import { ArrowUpRight, BookOpen, Building2, Check, CheckCircle2, CheckSquare, EyeOff, FileCheck2, Flag, ListTree, PiggyBank, Repeat, Sparkles, Tag, User, UserCheck, X, Zap } from 'lucide-react';
 import CopyIdButton from '../ui/CopyIdButton.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -50,6 +50,8 @@ export default function EventCardHeader() {
     virtualWithdrawalDisplayTitle,
     walletBankTransfer
   } = useEventCard();
+  // Paid before the accounting start: the initial values already have that money
+  const isPaidBeforeStart = event.notComputedReason === NotComputedReason.PAID_BEFORE_START;
 
   return (
     <div
@@ -235,7 +237,7 @@ export default function EventCardHeader() {
 
               {event.isNotComputed && (
                 <span
-                  title={t('timeline.notComputedEventTooltip')}
+                  title={t(isPaidBeforeStart ? 'timeline.paidBeforeStartTooltip' : 'timeline.notComputedEventTooltip')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -253,9 +255,10 @@ export default function EventCardHeader() {
                   }}
                 >
                   <EyeOff size={11} />
-                  {t('timeline.notComputed')}
+                  {t(isPaidBeforeStart ? 'timeline.paidBeforeStart' : 'timeline.notComputed')}
                 </span>
               )}
+
 
               {/* Balance: origin timeline of the movement (wallet / account…) in its own color */}
               {balanceOriginTag && (

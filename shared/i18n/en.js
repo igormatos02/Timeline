@@ -207,6 +207,8 @@ export const en = {
     monthProgressTitle: "{{percent}}% of the planned amount realized",
     notComputed: "Not computed",
     notComputedEventTooltip: "Dated before the start date of the calculation: shown here, but counted nowhere.",
+    paidBeforeStart: "Paid before the start",
+    paidBeforeStartTooltip: "Paid before the start date of the calculation: that money is already in the initial values, so it is shown here but not counted again.",
     notComputedTooltip: "Events from this month are before the configured starting period (Compute From) and do not affect the accumulated balance.",
     selectProjectionMode: "Select calculation mode",
     monthIncomeTitle: "Total projected income for this month",

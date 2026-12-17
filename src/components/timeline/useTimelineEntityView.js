@@ -15,7 +15,7 @@ import {
   isPositiveStatus,
   isWalletTimelineType
 } from '../../enums/index.js';
-import { classifyMovement } from '../../../shared/finance/movements.js';
+import { classifyMovement, countsFromMonth } from '../../../shared/finance/movements.js';
 import { buildClearanceHtml, buildCondoClearanceHtml, buildHistoryHtml } from '../../utils/receiptGenerator.js';
 
 /**
@@ -117,7 +117,7 @@ export function useTimelineEntityView({
       if (ev.isSharedNotice) return false;
       if (!isEventBelongingToCurrentTimeline(ev)) return false;
       const evMonth = ev.date ? ev.date.substring(0, 7) : null;
-      if (evMonth && computeFromMonth && evMonth < computeFromMonth) return false;
+      if (!countsFromMonth(ev, computeFromMonth)) return false;
       if (evMonth && evMonth > currentMonthKey) return false;
       return isEventMatchingEntity(ev, selectedEntityId);
     });
@@ -130,7 +130,7 @@ export function useTimelineEntityView({
     return timelineEvents.filter((ev) => {
       if (!ev || ev.isDeleted || ev.isSharedNotice || ev.isReference) return false;
       const evMonth = ev.date ? ev.date.substring(0, 7) : null;
-      if (evMonth && computeFromMonth && evMonth < computeFromMonth) return false;
+      if (!countsFromMonth(ev, computeFromMonth)) return false;
       if (evMonth && evMonth > currentMonthKey) return false;
       return isEventMatchingEntity(ev, selectedEntityId);
     });
@@ -187,7 +187,7 @@ export function useTimelineEntityView({
       if (ev.isSharedNotice) return false;
       if (!isEventBelongingToCurrentTimeline(ev)) return false;
       if (!ev.date || !ev.date.startsWith(currentYearKey)) return false;
-      if (computeFromMonth && ev.date.substring(0, 7) < computeFromMonth) return false;
+      if (!countsFromMonth(ev, computeFromMonth)) return false;
       return isEventMatchingEntity(ev, selectedEntityId);
     });
   }, [timelineEvents, selectedEntityId, computeFromMonth, currentYearKey, isEventBelongingToCurrentTimeline, isEventMatchingEntity]);

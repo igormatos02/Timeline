@@ -1,6 +1,6 @@
 import { IncomeEventCategory, InvestmentEventCategory, MovementKind } from '../enums/index.js';
 import { computeMonthlyFlows, getMonthRowFlows, MonthFlowView, sumMonthlyFlows } from './financialPosition.js';
-import { classifyMovement, isActiveMovement, moneyDateOf } from './movements.js';
+import { classifyMovement, countsFromMonth, isActiveMovement, moneyDateOf } from './movements.js';
 import { computeMoneySummary } from './moneySummary.js';
 
 // `+ 0` turns the -0 of a rounded float error into 0 (it would print as "-0,00 €")
@@ -91,12 +91,11 @@ export function computeMonthClosing({ events = [], timelineTypeMap = new Map(), 
     }
     if (!movement.isEffective || paidOn.substring(0, 7) > month) {
       if (ev.date.substring(0, 7) > month) return;
-      if (fromMonth && ev.date.substring(0, 7) < fromMonth) return;
       const list = { income: open.receivable, outflows: open.payable }[outside?.side] || open.moves;
       list.push(rowOf(movement.amount));
       return;
     }
-    if (!outside || (outside.place === WALLET && fromMonth && ev.date.substring(0, 7) < fromMonth)) return;
+    if (!outside || (outside.place === WALLET && !countsFromMonth(ev, fromMonth))) return;
     if (periodFrom && paidOn.substring(0, 7) < periodFrom) return;
     const { side, group, key } = outside;
     const id = `${group}|${key}`;

@@ -50,58 +50,6 @@ export function periodsPerYear(periodicity) {
   }
 }
 
-/** Returns the timeline grouping key. */
-export function getGroupingForPeriodicity(periodicity) {
-  switch ((periodicity || EventPeriodicity.MONTHLY).toLowerCase()) {
-    case 'daily':
-      return 'dia';
-
-    case EventPeriodicity.BIWEEKLY:
-    case 'biweekly':
-      return 'semana';
-
-    case EventPeriodicity.ANNUAL:
-    case 'annual':
-      return 'ano';
-
-    default:
-      return 'mes';
-  }
-}
-
-/** Returns a human-readable label for a periodicity. */
-export function getPeriodicityLabel(periodicity) {
-  switch ((periodicity || EventPeriodicity.MONTHLY).toLowerCase()) {
-    case 'daily':
-      return 'Daily';
-
-    case EventPeriodicity.BIWEEKLY:
-    case 'biweekly':
-      return 'Biweekly';
-
-    case EventPeriodicity.MONTHLY:
-    case 'monthly':
-      return 'Monthly';
-
-    case EventPeriodicity.BIMONTHLY:
-    case 'bimonthly':
-    case 'bimounthly':
-      return 'Bimonthly';
-
-    case EventPeriodicity.SEMIANNUAL:
-    case 'biannual':
-    case 'semiannual':
-      return 'Semiannual';
-
-    case EventPeriodicity.ANNUAL:
-    case 'annual':
-      return 'Yearly';
-
-    default:
-      return 'Monthly';
-  }
-}
-
 /** Returns true if the event belongs to this loan timeline. */
 export function isEventForTimeline(ev, timeline) {
   if (!timeline?.id || !ev) return false;

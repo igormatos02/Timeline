@@ -16,7 +16,8 @@ import * as api from './services/api';
 import { TimelineType, isLoanTimelineType, PersonRole, TimeboardSettingsTab, TimeboardType } from './enums/index.js';
 import { useToast } from './context/ToastContext.jsx';
 import { useTranslation } from './i18n/LanguageContext.jsx';
-import LandingPage from './components/landing/LandingPage.jsx';
+import { AppHubView, AppMainArea, LandingPage, PlatformHome, ProductPlansPage, preloadWorkspace } from './app/lazyScreens.js';
+import LoadBoundary from './components/ui/LoadBoundary.jsx';
 import useAuth from './hooks/useAuth.js';
 import './App.css';
 import { useTimeboardActions } from './app/hooks/useTimeboardActions.js';
@@ -31,7 +32,6 @@ import InstallmentsUpdatingOverlay from './app/InstallmentsUpdatingOverlay.jsx';
 import SystemLoadingOverlay from './app/SystemLoadingOverlay.jsx';
 import ResetTimelineConfirmModal from './app/ResetTimelineConfirmModal.jsx';
 import AppModals from './app/AppModals.jsx';
-import AppMainArea from './app/AppMainArea.jsx';
 import { useAppPersistence } from './app/hooks/useAppPersistence.js';
 import { useTheme } from './app/hooks/useTheme.js';
 import { useLoanAndOutflowModals } from './app/hooks/useLoanAndOutflowModals.js';
@@ -39,14 +39,11 @@ import { useBoardDataLoading } from './app/hooks/useBoardDataLoading.js';
 import { useBoardLedger } from './app/hooks/useBoardLedger.js';
 import { useTimeboardPersons } from './app/hooks/useTimeboardPersons.js';
 import { useTimeboardsBootstrap } from './app/hooks/useTimeboardsBootstrap.js';
-import AppHubView from './app/AppHubView.jsx';
-import PlatformHome from './components/landing/PlatformHome.jsx';
 import { WifiOff } from 'lucide-react';
 import StartDateNotice from './app/StartDateNotice.jsx';
 import BoardNotice from './app/BoardNotice.jsx';
 import NegativeBalanceNotice from './app/NegativeBalanceNotice.jsx';
 import { accountingStartMonthOf, needsAccountingStart } from '../shared/finance/accountingStart.js';
-import ProductPlansPage from './components/plans/ProductPlansPage.jsx';
 import { useAppRoute, ProductPage } from './app/routes.js';
 import { productOfTimeboardType } from '../shared/config/products.js';
 
@@ -684,6 +681,10 @@ export default function App() {
     if (!productTimeboards.some((tb) => tb.id === route.timeboardId)) navigate({ product: activeProduct }, { replace: true });
   }, [currentUser, route.timeboardId, timeboards.length, productTimeboards, activeProduct, navigate]);
 
+  // Logged in: the timeline is downloaded while a timeboard is chosen
+  const isLoggedIn = Boolean(currentUser);
+  useEffect(() => { if (isLoggedIn) preloadWorkspace(); }, [isLoggedIn]);
+
   // 1. Not logged in: the platform's page (/) or the product's page (/condoflow…), both with the login
   if (!currentUser) {
     return activeProduct ? (
@@ -810,6 +811,7 @@ export default function App() {
       )}
 
       {/* Main Layout Area */}
+      <LoadBoundary>
       <AppMainArea
         timeboards={productTimeboards}
         activeTimeboardId={activeTimeboardId}
@@ -884,6 +886,7 @@ export default function App() {
         timelines={timelines}
         visibleTimelines={visibleTimelines}
       />
+      </LoadBoundary>
 
       {/* Modals */}
       <AppModals

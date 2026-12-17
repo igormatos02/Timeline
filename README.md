@@ -11,14 +11,13 @@ Uma aplicação web moderna e elegante para gestão e visualização de linhas t
 - **Multi-Timeline Manager**: Crie e alterne entre múltiplas linhas temporais (*Lançamento de Produto, Redesign, Infraestrutura, etc.*).
 - **Cartões de Eventos Interativos**: Títulos, horário, prioridades (*Urgente, Alta, Média, Baixa*), checklist de tarefas com alternância em tempo real e tags.
 - **Filtros e Pesquisa**: Busca por palavra-chave ou `#tag`, filtragem por status (*Em Progresso, Concluído, Planeado*) e alternância para ocultar dias vazios.
-- **Design System Premium**: Tema escuro glassmorphic com efeitos de iluminação, animações com Framer Motion e suporte a cores personalizadas por timeline.
+- **Design System Premium**: Tema escuro glassmorphic com efeitos de iluminação, animações em CSS e suporte a cores personalizadas por timeline.
 
 ## 🛠️ Tecnologias Utilizadas
 
 - **React 18**
 - **Vite**
 - **Vanilla CSS** (Design System com Glassmorphism, CSS Variables e HSL Palette)
-- **Framer Motion** (Animações suaves de timeline e modais)
 - **Lucide React** (Ícones modernos)
 - **Date-fns** (Manipulação e formatação de datas)
 

@@ -10,7 +10,6 @@ import {
   Trash2,
   CheckCircle2
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { differenceInDays, parseISO, format } from 'date-fns';
 import { EventPriority, EventStatus, EventType, TimelineColor } from '../enums/index.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -142,10 +141,8 @@ export default function FloatingTaskStack({
 
       {/* Quick Add Form */}
       {isAdding && (
-        <motion.form
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
+        <form
+          className="reveal"
           onSubmit={handleQuickAdd}
           style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}
         >
@@ -164,13 +161,12 @@ export default function FloatingTaskStack({
           >
             {t('floatingTasks.addToStack')}
           </button>
-        </motion.form>
+        </form>
       )}
 
       {/* Pending Tasks Stack Grid */}
       {pendingTasks.length > 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <AnimatePresence>
             {pendingTasks.map((task) => {
               const subtasks = task.tasks || [];
               const completedSubtasks = subtasks.filter((item) => item.completed).length;
@@ -178,12 +174,9 @@ export default function FloatingTaskStack({
               const ageStr = getTaskAge(task.date, t);
 
               return (
-                <motion.div
+                <div
                   key={task.id}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="glass-card"
+                  className="glass-card reveal"
                   style={{
                     padding: '14px 18px',
                     borderRadius: '12px',
@@ -334,13 +327,9 @@ export default function FloatingTaskStack({
                   </div>
 
                   {/* Collapsible Checklist Drawer */}
-                  <AnimatePresence>
                     {isExpanded && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2 }}
+                      <div
+                        className="reveal"
                         style={{
                           overflow: 'hidden',
                           marginTop: '12px',
@@ -467,13 +456,11 @@ export default function FloatingTaskStack({
                             <Plus size={13} /> {t('buttons.add')}
                           </button>
                         </form>
-                      </motion.div>
+                      </div>
                     )}
-                  </AnimatePresence>
-                </motion.div>
+                </div>
               );
             })}
-          </AnimatePresence>
         </div>
       ) : (
         <div style={{ fontSize: '0.85rem', color: 'var(--text-dim)', textAlign: 'center', padding: '12px 0', border: '1px dashed rgba(255,255,255,0.06)', borderRadius: '8px' }}>

@@ -13,7 +13,7 @@ Financial timeline management application for tracking income, expenses, investm
 - **Styling**: CSS Modules
 - **State**: React hooks (useState, useEffect, useCallback, useMemo)
 - **Date handling**: date-fns
-- **Animation**: Framer Motion
+- **Animation**: CSS (keyframes in `src/index.css`)
 - **Icons**: Lucide React
 - **Linting**: oxlint
 

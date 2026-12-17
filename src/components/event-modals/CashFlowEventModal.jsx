@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
 import {
   Zap,
   Users,
@@ -575,6 +574,24 @@ export default function CashFlowEventModal({
               border: '1px solid var(--border-glass)'
             }}
           >
+            {/* One highlight that slides to the chosen type */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: '4px',
+                bottom: '4px',
+                left: '4px',
+                width: 'calc(50% - 7px)',
+                borderRadius: '8px',
+                background: isOutflow
+                  ? `linear-gradient(135deg, ${TimelineColor.EXPENSE}, ${TimelineColor.ROSE})`
+                  : `linear-gradient(135deg, ${TimelineColor.EMERALD}, ${TimelineColor.TEAL})`,
+                boxShadow: `0 4px 14px ${isOutflow ? TimelineColor.EXPENSE : TimelineColor.EMERALD}55, var(--shadow-xs)`,
+                transform: isOutflow ? 'translateX(calc(100% + 6px))' : 'none',
+                transition: 'transform 0.25s cubic-bezier(0.3, 1.1, 0.4, 1)'
+              }}
+            />
             {/* ENTRADA */}
             <button
               type="button"
@@ -592,20 +609,6 @@ export default function CashFlowEventModal({
                 outline: 'none'
               }}
             >
-              {isInflow && (
-                <motion.div
-                  layoutId="cashFlowActiveTypePill"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: '8px',
-                    background: `linear-gradient(135deg, ${TimelineColor.EMERALD}, ${TimelineColor.TEAL})`,
-                    boxShadow: `0 4px 14px ${TimelineColor.EMERALD}55, var(--shadow-xs)`,
-                    zIndex: 0
-                  }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                />
-              )}
               <div
                 style={{
                   position: 'relative',
@@ -660,20 +663,6 @@ export default function CashFlowEventModal({
                 outline: 'none'
               }}
             >
-              {isOutflow && (
-                <motion.div
-                  layoutId="cashFlowActiveTypePill"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: '8px',
-                    background: `linear-gradient(135deg, ${TimelineColor.EXPENSE}, ${TimelineColor.ROSE})`,
-                    boxShadow: `0 4px 14px ${TimelineColor.EXPENSE}55, var(--shadow-xs)`,
-                    zIndex: 0
-                  }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                />
-              )}
               <div
                 style={{
                   position: 'relative',

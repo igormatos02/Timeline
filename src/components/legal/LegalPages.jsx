@@ -3,15 +3,8 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import * as api from '../../services/api.js';
 import { SUPPORT_EMAIL } from '../../../shared/config/appConfig.js';
 import { BRAND, LEGAL_ENTITY, LEGAL_LAST_UPDATED, SUBPROCESSORS } from '../../../shared/config/businessConfig.js';
+import { LegalPath } from '../../app/publicPages.js';
 import styles from './Legal.module.css';
-
-// Public paths of the legal pages (Portuguese and English aliases)
-export const LegalPath = Object.freeze({
-  PRIVACY: ['/privacidade', '/privacy'],
-  DELETE_ACCOUNT: ['/eliminar-conta', '/delete-account'],
-  TERMS: ['/termos', '/terms'],
-  DPA: ['/dpa', '/acordo-tratamento-dados']
-});
 
 // Legal documents: their translation key under `legal.` and how many numbered sections (sNTitle / sNBody) they have
 const LEGAL_DOCUMENTS = Object.freeze({
@@ -32,16 +25,6 @@ const LEGAL_PARAMS = {
   domain: BRAND.domain
 };
 const LANGUAGES = ['pt', 'en'];
-
-/** Resolves the legal page for the current URL path (or null for the regular app). */
-export function getLegalPage(pathname) {
-  const path = String(pathname || '').replace(/\/$/, '').toLowerCase();
-  if (LegalPath.PRIVACY.includes(path)) return 'privacy';
-  if (LegalPath.DELETE_ACCOUNT.includes(path)) return 'deleteAccount';
-  if (LegalPath.TERMS.includes(path)) return 'terms';
-  if (LegalPath.DPA.includes(path)) return 'dpa';
-  return null;
-}
 
 const Paragraphs = ({ text }) => String(text).split('\n\n').map((part) => (
   <p key={part.slice(0, 24)} className={styles.paragraph}>{part}</p>

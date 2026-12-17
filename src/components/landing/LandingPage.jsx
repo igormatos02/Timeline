@@ -21,7 +21,7 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { TimelineColor } from '../../enums/index.js';
 import { BRAND } from '../../../shared/config/businessConfig.js';
 import { ProductId } from '../../../shared/config/products.js';
-import { LegalPath } from '../legal/LegalPages.jsx';
+import { LegalPath } from '../../app/publicPages.js';
 import './LandingPage.css';
 
 // What each product's page shows: its texts (translation namespace), highlights and features

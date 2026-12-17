@@ -100,7 +100,9 @@ export const translations = {
       reset: "Reset",
       close: "Close",
       copyId: "Copy ID",
-      copied: "Copied!"
+      copied: "Copied!",
+      screenFailed: "This page could not be opened. Check your connection and try again.",
+      reload: "Reload"
     },
     deleteEventModal: {
       onlyThisTitle: "Only this occurrence",
@@ -3201,7 +3203,9 @@ export const translations = {
       reset: "Reset",
       close: "Fechar",
       copyId: "Copiar ID",
-      copied: "Copiado!"
+      copied: "Copiado!",
+      screenFailed: "Não foi possível abrir esta página. Verifica a ligação e tenta de novo.",
+      reload: "Recarregar"
     },
     deleteEventModal: {
       onlyThisTitle: "Só esta ocorrência",

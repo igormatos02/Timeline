@@ -18,6 +18,7 @@ describe('printed closing of a month', () => {
     const html = boardClosingHtml(computeBoardClosing({ timelines, events, month: '2026-11' }), {
       timeboard: { description: 'Demo' }, persons, month: '2026-11', language: 'pt', t: createT('pt')
     });
-    persons.forEach((person) => expect(html).toContain(`<td class="person">${person.personName}</td>`));
+    // Open items name the person after the description; items paid outside the month have their own column
+    persons.forEach((person) => expect(html).toMatch(new RegExp(`(<td class="person">|<span class="who">· )${person.personName}<`)));
   });
 });

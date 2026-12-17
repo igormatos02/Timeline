@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { computeMonthlyFlows } from '../../../shared/finance/financialPosition.js';
 import { TimelineType } from '../../enums/index.js';
+import { balanceRowView, isInBalanceSelection } from './balanceTransfers.js';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline).
 export function useTimelineMonthlyFlows({
@@ -17,6 +18,7 @@ export function useTimelineMonthlyFlows({
 }) {
   const monthlyFlows = useMemo(() => {
     const timelineTypeMap = new Map((effectiveTimelines || timelines || []).map((tl) => [String(tl.id), tl.type]));
+    const rowView = balanceRowView({ timelines: timeline.boardTimelines || effectiveTimelines || timelines, selectedTimelineIds });
     return computeMonthlyFlows({
       events: timelineEvents,
       timelineTypeMap,
@@ -24,13 +26,13 @@ export function useTimelineMonthlyFlows({
       include: (ev) => {
         if (!isEventTimelineActive(ev)) return false;
         if (selectedEntityId && !isEventMatchingEntity(ev, selectedEntityId)) return false;
-        if (timeline.type === TimelineType.BALANCE && selectedTimelineIds && selectedTimelineIds.length > 0) {
-          return selectedTimelineIds.includes(ev.timelineId) || selectedTimelineIds.includes(ev.timelineOriginId);
+        if (timeline.type === TimelineType.BALANCE) {
+          return isInBalanceSelection(ev, { selectedTimelineIds, rowView, timelineTypeMap });
         }
         return true;
       }
     });
-  }, [timelineEvents, effectiveTimelines, timelines, selectedTimelineIds, selectedEntityId, timeline.type, inactiveTimelineIdSet, computeFromMonth]);
+  }, [timelineEvents, effectiveTimelines, timelines, selectedTimelineIds, selectedEntityId, timeline.type, timeline.boardTimelines, inactiveTimelineIdSet, computeFromMonth]);
 
   // Per-month values shown by the month badges (money back from withdrawals counts as income of the month). Planned =
   // what was entered in the month, even when it was paid in another one

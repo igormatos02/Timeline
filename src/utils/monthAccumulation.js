@@ -2,6 +2,9 @@ import { TimelineType, isWalletTimelineType, normalizeTimelineType } from '../en
 import { accountInitialTotal, accountInitialValue } from '../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../shared/finance/financialPosition.js';
 
+// Views of the whole board (also narrowed to some lines): the chosen lines are the ones counted
+const BOARD_VIEWS = new Set([MonthFlowView.BOARD, MonthFlowView.BOARD_WALLET, MonthFlowView.BOARD_ACCOUNT]);
+
 const cents = (value) => Math.round(value * 100) / 100 + 0;
 
 /**
@@ -12,7 +15,7 @@ const cents = (value) => Math.round(value * 100) / 100 + 0;
 export function accumulationInitial({ view, timelines = [], pockets = [], selectedTimelineIds = [], selectedEntityId = null }) {
   if (selectedEntityId) return 0;
   const isCounted = (timeline) => Boolean(timeline)
-    && (view !== MonthFlowView.BOARD || !selectedTimelineIds?.length || selectedTimelineIds.includes(timeline.id));
+    && (!BOARD_VIEWS.has(view) || !selectedTimelineIds?.length || selectedTimelineIds.includes(timeline.id));
   const wallet = timelines.find((tl) => isWalletTimelineType(tl.type));
   const account = timelines.find((tl) => normalizeTimelineType(tl.type) === TimelineType.INVESTMENT);
   const ofWallet = view !== MonthFlowView.ACCOUNT && isCounted(wallet) ? accountInitialValue(wallet) : 0;

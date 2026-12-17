@@ -5,6 +5,7 @@ import { classifyMovement } from '../../../shared/finance/movements.js';
 import { format } from 'date-fns';
 import { CONDO_EXPENSE_CATEGORY_IDS } from './timelineFilterItems.js';
 import { GENERAL_SPACE_KEY, isMovementInSpace } from '../../../shared/finance/savingsSpaces.js';
+import { balanceRowView, isInBalanceSelection } from './balanceTransfers.js';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline).
 export function useTimelineFilteredEvents({
@@ -44,6 +45,10 @@ export function useTimelineFilteredEvents({
   const balanceTimelineTypeMap = useMemo(
     () => new Map((timeline.boardTimelines || timeline.timelines || []).map((tl) => [String(tl.id), tl.type])),
     [timeline.boardTimelines, timeline.timelines]
+  );
+  const balanceSelectionView = useMemo(
+    () => balanceRowView({ timelines: timeline.boardTimelines || timeline.timelines || [], selectedTimelineIds }),
+    [timeline.boardTimelines, timeline.timelines, selectedTimelineIds]
   );
 
   // Strings, so the list is only recomputed when the shown range really changes
@@ -151,13 +156,10 @@ export function useTimelineFilteredEvents({
         matchesCategory = false;
       }
 
+      // Narrowed Balance: the chosen lines, and the transfers between the wallet and the bank when only one of them is
       const matchesTimelineMultiSelect =
         timeline.type !== TimelineType.BALANCE ||
-        selectedTimelineIds.length === 0 ||
-        selectedTimelineIds.includes(ev.timelineId) ||
-        selectedTimelineIds.includes(ev.timelineOriginId) ||
-        selectedTimelineIds.includes(ev.timeline_id) ||
-        selectedTimelineIds.includes(ev.timeline_origin_id);
+        isInBalanceSelection(ev, { selectedTimelineIds, rowView: balanceSelectionView, timelineTypeMap: balanceTimelineTypeMap });
 
       const matchesLabel =
         selectedLabelFilter === EventStatus.ALL ||

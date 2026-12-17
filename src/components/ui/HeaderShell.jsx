@@ -3,7 +3,7 @@ import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import CollapseButton from './CollapseButton.jsx';
 import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { readableShade } from '../../utils/readableShade.js';
-import { getTimelineTypeIconComponent } from '../../utils/timelineConfig.jsx';
+import { getTimelineTypeIconComponent, hasLightHeaderBar } from '../../utils/timelineConfig.jsx';
 
 export default function HeaderShell({
   timeline,
@@ -31,6 +31,8 @@ export default function HeaderShell({
   const actualStyle = { ...containerStyle, ...style };
   // The bar takes the timeline's palette (its first two shades), darkened only as much as white text needs
   const barTheme = actualColor ? getPaletteTheme(actualColor) : null;
+  // The wallet, the posts and the reminders keep the palette's own color, even a light one
+  const lightBar = hasLightHeaderBar(timeline?.type);
   // The icon of the timeline's type, as in the sidebar, before its name
   const TypeIcon = timeline?.type ? getTimelineTypeIconComponent(timeline.type) : null;
 
@@ -39,7 +41,8 @@ export default function HeaderShell({
       className={`timeline-hero glass-panel ${collapsed ? 'hero-collapsed' : ''}`}
       style={{
         '--active-timeline-color': actualColor,
-        ...(barTheme ? { '--hero-bar-from': readableShade(barTheme.primary), '--hero-bar-to': readableShade(barTheme.secondary) } : {}),
+        ...(barTheme && !lightBar ? { '--hero-bar-from': readableShade(barTheme.primary), '--hero-bar-to': readableShade(barTheme.secondary) } : {}),
+        ...(barTheme && lightBar ? { '--hero-bar-from': barTheme.primary, '--hero-bar-to': barTheme.secondary } : {}),
         padding: 0,
         marginBottom: '10px',
         boxShadow: 'var(--shadow-sm)',

@@ -57,16 +57,16 @@ export const COLOR_PALETTES = Object.freeze({
   [ColorPaletteId.BROWN]: Object.freeze({
     id: ColorPaletteId.BROWN,
     name: 'Brown',
-    cardColor: '#a68069',
+    cardColor: '#bf9780',
     colors: Object.freeze([
-      '#a68069',
+      '#bf9780',
       '#bf9780',
       '#d8af97',
       '#ecd6c0',
       '#ffffeb'
     ]),
     shades: Object.freeze({
-      SHADE_1: '#a68069',
+      SHADE_1: '#bf9780',
       SHADE_2: '#bf9780',
       SHADE_3: '#d8af97',
       SHADE_4: '#ecd6c0',
@@ -391,10 +391,10 @@ export const TIMELINE_TYPE_PALETTES = Object.freeze({
   [TimelineType.INCOME]: COLOR_PALETTES[ColorPaletteId.BROWN],
   [TimelineType.WALLET]: COLOR_PALETTES[ColorPaletteId.BROWN],
   [TimelineType.EXPENSE]: COLOR_PALETTES[ColorPaletteId.EXPENSE],
-  [TimelineType.INVESTMENT]: COLOR_PALETTES[ColorPaletteId.LIGHT_BLUE],
+  [TimelineType.INVESTMENT]: COLOR_PALETTES[ColorPaletteId.DIARY],
   [TimelineType.LOAN]: COLOR_PALETTES[ColorPaletteId.LOAN],
   [TimelineType.REMINDER]: COLOR_PALETTES[ColorPaletteId.REMINDER],
-  [TimelineType.DIARY]: COLOR_PALETTES[ColorPaletteId.DIARY],
+  [TimelineType.DIARY]: COLOR_PALETTES[ColorPaletteId.PINK],
   [TimelineType.TODO]: COLOR_PALETTES[ColorPaletteId.TODO],
   [TimelineType.FOLLOWUP]: COLOR_PALETTES[ColorPaletteId.FOLLOWUP]
 });

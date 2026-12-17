@@ -13,6 +13,7 @@ import ReceiptNumberEditor from './ReceiptNumberEditor.jsx';
 import EventCategoryPicker from './EventCategoryPicker.jsx';
 import EditableAmount from './EditableAmount.jsx';
 import EventCategoryBadge from './EventCategoryBadge.jsx';
+import { readableShade } from '../../utils/readableShade.js';
 import EventActionButtons from './EventActionButtons.jsx';
 
 // Section of the event card (TimelineEventCard.jsx): reads the card values from EventCardContext.
@@ -35,6 +36,8 @@ export default function IncomeEventBody() {
   const incomeColor = isWithdrawal ? paletteTheme.primary : TimelineColor.INCOME;
   const incomeGradient = getPaletteGradient(incomeColor);
   const cashColor = getFixedTimelineColor(TimelineType.WALLET);
+  // The text of the cash tag in the dark shade of the wallet's color, where it reads well
+  const cashTextColor = readableShade(cashColor);
   const incomeAccentColor = isWithdrawal ? paletteTheme.primary : TimelineColor.SUCCESS;
 
   return (
@@ -75,7 +78,7 @@ export default function IncomeEventBody() {
                 <span
                   style={{
                     background: isReceivedIncome ? `${TimelineColor.WHITE}33` : hexToRgba(cashColor, 0.14),
-                    color: isReceivedIncome ? TimelineColor.WHITE : cashColor,
+                    color: isReceivedIncome ? TimelineColor.WHITE : cashTextColor,
                     border: isReceivedIncome ? `1px solid ${TimelineColor.WHITE}59` : `1px solid ${hexToRgba(cashColor, 0.35)}`,
                     padding: '2px 7px',
                     borderRadius: '5px',

@@ -6,7 +6,9 @@ import { format } from 'date-fns';
 import {
   DiaryMood,
   TimelineColor,
-  isCancelledStatus
+  isCancelledStatus,
+  getDefaultTimelineColor,
+  TimelineType
 } from '../../enums/index.js';
 import { DIARY_MOOD_CONFIG } from '../event-modals/DiaryEventModal.jsx';
 import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
@@ -38,7 +40,7 @@ export default function DiaryTimelineHeader({
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
 
   const paletteTheme = useMemo(() => {
-    return getPaletteTheme(timeline?.color, TimelineColor.DIARY);
+    return getPaletteTheme(timeline?.color, getDefaultTimelineColor(TimelineType.DIARY));
   }, [timeline?.color]);
 
   if (!timeline) return null;

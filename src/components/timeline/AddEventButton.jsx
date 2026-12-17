@@ -1,6 +1,8 @@
 import React from 'react';
 import { EventType, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
 import { makeDiaryT } from '../../utils/diaryLabels.js';
+import { readableShade } from '../../utils/readableShade.js';
+import { hasLightHeaderBar } from '../../utils/timelineConfig.jsx';
 import { Plus } from 'lucide-react';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
@@ -38,6 +40,8 @@ export default function AddEventButton({
             : timeline.type === TimelineType.PROJECT
               ? t('projectHeader.newTaskMilestone')
               : t('buttons.addEvent');
+  // Under a light header bar (wallet, posts, reminders) the button takes the dark shade of the color, where white text reads well
+  const buttonTone = (color) => (hasLightHeaderBar(timeline.type) ? readableShade(color) : color);
   const buttonStyle = {
     display: 'inline-flex',
     alignItems: 'center',
@@ -47,8 +51,8 @@ export default function AddEventButton({
     fontSize: '0.78rem',
     fontWeight: '700',
     cursor: 'pointer',
-    background: `linear-gradient(135deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`,
-    borderColor: paletteTheme.primary,
+    background: `linear-gradient(135deg, ${buttonTone(paletteTheme.primary)} 0%, ${buttonTone(paletteTheme.secondary)} 100%)`,
+    borderColor: buttonTone(paletteTheme.primary),
     color: TimelineColor.WHITE
   };
 

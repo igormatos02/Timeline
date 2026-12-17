@@ -32,7 +32,7 @@ import {
   AmortizationStrategy,
   TimelineColor,
   TIMELINE_COLOR_PRESETS,
-  ProjectionDirection,
+  ProjectionDirection, ProjectionView,
   isCancelledStatus,
   isLoanTimelineType,
   normalizeTimelineType,
@@ -252,6 +252,7 @@ function Last6MonthsTimeSeriesChart({ series = [], t }) {
 }
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
+import SegmentSwitch from '../ui/SegmentSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
@@ -295,6 +296,7 @@ export default function BalanceTimelineHeader({
   // Future: the slider moves forward from today; past: it moves back from today to the calculation start
   const [projectionDirection, setProjectionDirection] = useState(ProjectionDirection.FUTURE);
   const isPastProjection = projectionDirection === ProjectionDirection.PAST;
+  const [projectionView, setProjectionView] = useState(ProjectionView.PLANNED);
   // Further than what is loaded: the rest is loaded first, and until then the projection stays at the last month
   // that has all its movements (never an incomplete value)
   const { monthsAhead: loadedMonths, loadAllFuture } = useBoardHorizon();
@@ -595,6 +597,8 @@ export default function BalanceTimelineHeader({
     plannedSpent,
     pendingReceived,
     pendingSpent,
+    settledReceived,
+    settledSpent,
     plannedLoanPaidAndDue,
     plannedAmortized
   } = computeBalanceTotals({
@@ -643,8 +647,11 @@ export default function BalanceTimelineHeader({
   // Saldo Líquido do período (Realizado até o mês atual + Saldo Inicial da timeline de Entrada)
   const netRealizedAccumulated = incomeInitialValue + realizedIncome - realizedPaidExpenses - realizedInvestmentsDeductions;
 
-  // Projected balance: the wallet and the account once everything up to the horizon is settled
-  const netProjected = incomeInitialValue + totalPocketsInitial + plannedReceived - plannedSpent;
+  // Balance at the horizon, the wallet and the account together: with everything entered up to it, or only with what was done
+  const isPlannedView = projectionView === ProjectionView.PLANNED;
+  const horizonReceived = isPlannedView ? plannedReceived : settledReceived;
+  const horizonSpent = isPlannedView ? plannedSpent : settledSpent;
+  const netProjected = incomeInitialValue + totalPocketsInitial + horizonReceived - horizonSpent;
 
   const finMetrics = {
     ...rawMetrics,
@@ -1220,57 +1227,27 @@ export default function BalanceTimelineHeader({
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: `linear-gradient(135deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`, display: 'inline-block' }} />
                       {t(isPastProjection ? 'balanceHeader.pastProjection' : 'balanceHeader.futureProjection')}
                     </span>
-                    {/* Future / past projection switch (same style as the planned / realized switch of the income header) */}
-                    <div
-                      role="group"
-                      aria-label={t('balanceHeader.projectionDirectionLabel')}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        background: 'var(--bg-glass)',
-                        borderRadius: '6px',
-                        padding: '2px',
-                        border: '1px solid var(--border-glass)',
-                        flexShrink: 0,
-                        userSelect: 'none'
-                      }}
-                    >
-                      {[
-                        { id: ProjectionDirection.FUTURE, label: t('balanceHeader.futureProjection') },
-                        { id: ProjectionDirection.PAST, label: t('balanceHeader.pastProjection') }
-                      ].map((option) => {
-                        const isActive = projectionDirection === option.id;
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => {
-                              if (isActive) return;
-                              setProjectionDirection(option.id);
-                              setProjectionMonthsAhead(0);
-                            }}
-                            style={{
-                              padding: '3px 10px',
-                              minWidth: '74px',
-                              borderRadius: '4px',
-                              fontSize: '0.68rem',
-                              fontWeight: '600',
-                              border: 'none',
-                              cursor: 'pointer',
-                              background: isActive ? paletteTheme.primary : 'transparent',
-                              color: isActive ? TimelineColor.WHITE : 'var(--text-muted)',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              whiteSpace: 'nowrap',
-                              transition: 'background-color 0.15s ease, color 0.15s ease'
-                            }}
-                          >
-                            {option.label}
-                          </button>
-                        );
-                      })}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <SegmentSwitch
+                        label={t('balanceHeader.projectionViewLabel')}
+                        color={paletteTheme.primary}
+                        value={projectionView}
+                        onChange={setProjectionView}
+                        options={[
+                          { id: ProjectionView.PLANNED, label: t('balanceHeader.planned') },
+                          { id: ProjectionView.REALIZED, label: t('balanceHeader.realized') }
+                        ]}
+                      />
+                      <SegmentSwitch
+                        label={t('balanceHeader.projectionDirectionLabel')}
+                        color={paletteTheme.primary}
+                        value={projectionDirection}
+                        onChange={(direction) => { setProjectionDirection(direction); setProjectionMonthsAhead(0); }}
+                        options={[
+                          { id: ProjectionDirection.FUTURE, label: t('balanceHeader.futureProjection') },
+                          { id: ProjectionDirection.PAST, label: t('balanceHeader.pastProjection') }
+                        ]}
+                      />
                     </div>
                   </div>
   
@@ -1436,8 +1413,8 @@ export default function BalanceTimelineHeader({
                           <div style={{ flex: 1 }}>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
                               <span style={{ display: 'flex', flexDirection: 'column' }}>
-                                <span className="meta-label" style={{ fontSize: '0.7rem' }}>{t('balanceHeader.projectedBalance')}</span>
-                                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)' }}>{t('balanceHeader.projectedBalanceHint')}</span>
+                                <span className="meta-label" style={{ fontSize: '0.7rem' }}>{t(isPlannedView ? 'balanceHeader.projectedBalance' : 'balanceHeader.realizedBalance')}</span>
+                                <span style={{ fontSize: '0.66rem', color: 'var(--text-dim)' }}>{t(isPlannedView ? 'balanceHeader.projectedBalanceHint' : 'balanceHeader.realizedBalanceHint')}</span>
                               </span>
                               <span style={{ color: netProj >= 0 ? TimelineColor.SUCCESS : TimelineColor.EXPENSE, fontSize: '0.96rem', fontWeight: '800' }}>
                                 {netProj >= 0 ? '+' : ''}{formatCurrency(netProj)}
@@ -1445,18 +1422,22 @@ export default function BalanceTimelineHeader({
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginTop: '4px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.pendingInflows')}</span>
+                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t(isPlannedView ? 'balanceHeader.plannedInflows' : 'balanceHeader.realizedInflows')}
+                                  {isPlannedView && pendingReceived > 0 && ` (${t('balanceHeader.stillPending', { amount: formatCurrency(pendingReceived) })})`}
+                                </span>
                                 <span style={{ color: incomePalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>
-                                  {pendingReceived > 0 ? '+' : ''}{formatCurrency(pendingReceived)}
+                                  {horizonReceived > 0 ? '+' : ''}{formatCurrency(horizonReceived)}
                                 </span>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.pendingOutflows')}</span>
+                                <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t(isPlannedView ? 'balanceHeader.plannedOutflows' : 'balanceHeader.realizedOutflows')}
+                                  {isPlannedView && pendingSpent > 0 && ` (${t('balanceHeader.stillPending', { amount: formatCurrency(pendingSpent) })})`}
+                                </span>
                                 <span style={{ color: expensePalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>
-                                  {pendingSpent > 0 ? '-' : ''}{formatCurrency(pendingSpent)}
+                                  {horizonSpent > 0 ? '-' : ''}{formatCurrency(horizonSpent)}
                                 </span>
                               </div>
-                              {(hasLoanTimeline && plannedAmort > 0) && (
+                              {(isPlannedView && hasLoanTimeline && plannedAmort > 0) && (
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
                                   <span style={{ fontSize: '0.69rem', color: 'var(--text-dim)' }}>{t('balanceHeader.amortizedCapital')}:</span>
                                   <span style={{ color: loanPalette.primary, fontSize: '0.78rem', fontWeight: '700' }}>

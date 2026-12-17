@@ -69,7 +69,8 @@ import {
   BalanceViewMode,
   isKindInBalanceViewMode,
   EntityDirection,
-  entityDirectionToBalanceMode
+  entityDirectionToBalanceMode,
+  MonthProjectionMode
 } from '../enums/index.js';
 import { classifyMovement } from '../../shared/finance/movements.js';
 import { getTimelineDropdownOptions } from '../utils/timelineConfig.jsx';
@@ -210,7 +211,7 @@ function VerticalTimeline({
   // Individual view: switches for the shared reminders / diary posts (on by default)
   const [showSharedReminders, setShowSharedReminders] = useState(true);
   const [showSharedPosts, setShowSharedPosts] = useState(true);
-  const [monthProjectionMode, setMonthProjectionMode] = useState('realized');
+  const [monthProjectionMode, setMonthProjectionMode] = useState(MonthProjectionMode.REALIZED);
   const [collapsedSections, setCollapsedSections] = useState({
     timelines: false,
     status: false,
@@ -1768,6 +1769,8 @@ function VerticalTimeline({
                 monthLoansRealizedMap={monthLoansRealizedMap}
                 monthLoansTotalMap={monthLoansTotalMap}
                 monthProjectionMode={monthProjectionMode}
+                selectedEntityId={selectedEntityId}
+                selectedTimelineIds={selectedTimelineIds}
                 monthsList={monthsList}
                 onAddChecklistItem={onAddChecklistItem}
                 onAddEventForDate={onAddEventForDate}

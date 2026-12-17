@@ -1,7 +1,7 @@
 import { DEFAULT_TENANT } from '../constants/tenant.js';
 import { supabase } from './supabaseClient.js';
 import { getAppUrl } from '../../shared/config/appConfig.js';
-import { createT } from '../../shared/i18n/index.js';
+import { translateNow } from '../i18n/dictionaries.js';
 
 const API_BASE = '/api';
 const HTTP_LOCKED = 423;
@@ -75,7 +75,7 @@ export async function apiFetch(url, options = {}) {
   }
   // Refused because it would change a closed month: the reason in the user's language, wherever the call was made
   if (res.status === HTTP_LOCKED) {
-    const error = createT(localStorage.getItem('timeline_language') || 'pt')('backend.validation.monthClosed');
+    const error = translateNow('backend.validation.monthClosed');
     return new Response(JSON.stringify({ error, code: MONTH_CLOSED }), { status: HTTP_LOCKED, headers: { 'Content-Type': 'application/json' } });
   }
   return res;

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { Download, FileUp, Loader2, Upload, X } from 'lucide-react';
 import { format, startOfMonth } from 'date-fns';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
-import { translations } from '../../shared/i18n/translations.js';
 import { PaymentChannel, TimelineColor } from '../enums/index.js';
 import { parseCsv, readTextFile, toCsv } from '../utils/csv.js';
 import * as api from '../services/api.js';
@@ -14,13 +13,16 @@ const normalizeHeader = (value) => String(value || '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/[^a-z0-9]/g, '');
 
-// A header matches a column by its key or its name in any UI language
-const COLUMN_BY_HEADER = new Map(
-  UNIT_COLUMNS.flatMap((key) => [
-    [normalizeHeader(key), key],
-    ...Object.values(translations).map((dict) => [normalizeHeader(dict.unitImport?.columns?.[key]), key])
-  ])
-);
+// A header matches a column by its key or its name in any UI language (both downloaded only when a file is read)
+const loadColumnByHeader = async () => {
+  const { translations } = await import('../../shared/i18n/translations.js');
+  return new Map(
+    UNIT_COLUMNS.flatMap((key) => [
+      [normalizeHeader(key), key],
+      ...Object.values(translations).map((dict) => [normalizeHeader(dict.unitImport?.columns?.[key]), key])
+    ])
+  );
+};
 
 /**
  * Condominium entities tab: imports units (frações) and their monthly fees from a CSV spreadsheet
@@ -57,7 +59,8 @@ export default function UnitImportPanel({ timeboardId, onImported, onClose }) {
     setError('');
     if (!file) return;
     const [header = [], ...lines] = parseCsv(await readTextFile(file));
-    const columns = header.map((cell) => COLUMN_BY_HEADER.get(normalizeHeader(cell)) || null);
+    const columnByHeader = await loadColumnByHeader();
+    const columns = header.map((cell) => columnByHeader.get(normalizeHeader(cell)) || null);
     if (!columns.includes('unit') || !columns.includes('name')) {
       setRows(null);
       setFileError(t('unitImport.noColumns'));

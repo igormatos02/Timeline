@@ -10,6 +10,14 @@ import { classifyMovement } from '../finance/movements.js';
 import { PrintTheme } from '../config/printTheme.js';
 import qrcode from 'qrcode-generator';
 
+// Escapes user-provided text (names, titles) before it is inserted into the printable HTML.
+// Every text typed by a user is escaped where it is read (resolveObligator, resolveIssuer, each builder)
+export const escapeHtml = (value) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
 /**
  * Computa o número de recibo baseado na timeline (cont_year) e ano corrente:
  * - Se cont_year for nulo ou 0 -> ${anoCorrente}01 (ex: 202601)
@@ -75,9 +83,9 @@ function resolveObligator({ obligationPerson, persons = [], event = null }) {
     ? (persons.find((p) => p.id === personId) || obligationPerson)
     : obligationPerson;
 
-  const obligatorName = livePerson?.name || livePerson?.personName || event?.obligationPersonName || event?.obligation_person_name || '';
-  const obligatorIdCode = livePerson?.obligatorIdentification || livePerson?.obligator_identification || livePerson?.identification || livePerson?.taxId || livePerson?.tax_id || event?.obligatorIdentification || event?.obligator_identification || event?.obligationIdentifier || '';
-  const obligatorTaxId = livePerson?.taxId || livePerson?.tax_id || '';
+  const obligatorName = escapeHtml(livePerson?.name || livePerson?.personName || event?.obligationPersonName || event?.obligation_person_name || '');
+  const obligatorIdCode = escapeHtml(livePerson?.obligatorIdentification || livePerson?.obligator_identification || livePerson?.identification || livePerson?.taxId || livePerson?.tax_id || event?.obligatorIdentification || event?.obligator_identification || event?.obligationIdentifier || '');
+  const obligatorTaxId = escapeHtml(livePerson?.taxId || livePerson?.tax_id || '');
   const obligatorDetails = [
     obligatorName,
     obligatorIdCode ? `ID: ${obligatorIdCode}` : '',
@@ -88,11 +96,12 @@ function resolveObligator({ obligationPerson, persons = [], event = null }) {
 }
 
 export function resolveIssuer({ timeboard, currentUser, t }) {
-  const adminName = currentUser?.name || currentUser?.user_metadata?.full_name || currentUser?.email || t('email.roleAdmin');
-  const timeboardName = timeboard?.description || t('receipt.timeboard');
+  const adminName = escapeHtml(currentUser?.name || currentUser?.user_metadata?.full_name || currentUser?.email || t('email.roleAdmin'));
+  const timeboardName = escapeHtml(timeboard?.description || t('receipt.timeboard'));
   const rawPrintTemplate = timeboard?.print_template ?? timeboard?.printTemplate ?? '';
+  // The print template keeps its **bold**, ~~strike~~ and *italic* marks, never markup typed in it
   const timeboardDesc = rawPrintTemplate
-    ? String(rawPrintTemplate)
+    ? escapeHtml(rawPrintTemplate)
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/~~(.*?)~~/g, '<del>$1</del>')
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
@@ -370,7 +379,7 @@ export function buildReceiptHtml({
   );
 
   const amountFormatted = formatCurrency(Math.abs(Number(event?.amount || 0)));
-  const conceptText = event?.title || event?.description || '';
+  const conceptText = escapeHtml(event?.title || event?.description || '');
 
   const renderSection = (badgeText, isStub = false) => `
     <div class="receipt-section ${isStub ? 'stub' : 'main-receipt'}">
@@ -438,7 +447,7 @@ export function buildReceiptHtml({
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
       <title>${receiptTypeLabel} - ${obligatorName || timeboardName}</title>
@@ -556,7 +565,7 @@ export function buildClearanceHtml({
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
       <title>${titleLabel} - ${obligatorName || timeboardName}</title>
@@ -602,12 +611,12 @@ export function buildCondoClearanceHtml({
     ? (persons.find((p) => String(p.id) === String(personId)) || obligationPerson)
     : obligationPerson;
 
-  const ownerName = livePerson?.name || livePerson?.personName || livePerson?.person_name || '';
-  const ownerTaxId = livePerson?.taxId || livePerson?.tax_id || '—';
-  const unitId = livePerson?.obligatorIdentification || livePerson?.obligator_identification || livePerson?.identification || '—';
+  const ownerName = escapeHtml(livePerson?.name || livePerson?.personName || livePerson?.person_name || '');
+  const ownerTaxId = escapeHtml(livePerson?.taxId || livePerson?.tax_id || '—');
+  const unitId = escapeHtml(livePerson?.obligatorIdentification || livePerson?.obligator_identification || livePerson?.identification || '—');
 
   const { adminName, timeboardName, timeboardDesc } = resolveIssuer({ timeboard, currentUser, t });
-  const adminContact = currentUser?.email || '';
+  const adminContact = escapeHtml(currentUser?.email || '');
 
   const issueDate = format(new Date(), longDateFormat, { locale: dateLocale });
 
@@ -616,7 +625,7 @@ export function buildCondoClearanceHtml({
           <tr>
             <td>${format(parseISO(c.date), 'MM/yyyy')}</td>
             <td class="num">${formatCurrency(Math.abs(Number(c.amount || 0)))}</td>
-            <td>${c.statusLabel}</td>
+            <td>${escapeHtml(c.statusLabel)}</td>
           </tr>`).join('')
     : `
           <tr><td colspan="3" class="empty">${t('clearance.noCharges')}</td></tr>`;
@@ -625,7 +634,7 @@ export function buildCondoClearanceHtml({
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
       <title>${titleLabel} - ${ownerName || timeboardName}</title>
@@ -656,7 +665,7 @@ ${DOCUMENT_TABLE_STYLES}
             <div><strong>${isProvider ? t('clearance.provider') : t('clearance.owner')}</strong> ${ownerName}</div>
             <div><strong>${t('clearance.taxId')}</strong> ${ownerTaxId}</div>
             ${isProvider
-              ? `<div><strong>${t('clearance.service')}</strong> ${serviceDescription || '—'}</div>`
+              ? `<div><strong>${t('clearance.service')}</strong> ${escapeHtml(serviceDescription) || '—'}</div>`
               : `<div><strong>${t('clearance.unit')}</strong> ${unitId}</div>`}
           </div>
 
@@ -720,7 +729,7 @@ export function buildHistoryHtml({
     ? rows.map((r) => `
           <tr>
             <td>${format(parseISO(r.date), 'dd/MM/yyyy')}</td>
-            <td>${r.name || '—'}</td>
+            <td>${escapeHtml(r.name) || '—'}</td>
             <td>${r.statusLabel}</td>
           </tr>`).join('')
     : `
@@ -728,10 +737,10 @@ export function buildHistoryHtml({
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
-      <title>${titleLabel} - ${entityName || timeboardName}</title>
+      <title>${titleLabel} - ${escapeHtml(entityName) || timeboardName}</title>
       <style>
 ${RECEIPT_STYLES}
 ${DOCUMENT_TABLE_STYLES}
@@ -750,7 +759,7 @@ ${DOCUMENT_TABLE_STYLES}
           ${timeboardDesc ? `<div class="print-layout">${timeboardDesc}</div>` : ''}
 
           <div class="period">
-            ${entityName ? `<div><strong>${t('history.entity')}</strong> ${entityName}</div>` : ''}
+            ${entityName ? `<div><strong>${t('history.entity')}</strong> ${escapeHtml(entityName)}</div>` : ''}
             <div>${t('history.fromTo', {
               from: `<strong>${format(parseISO(fromDate), longDateFormat, { locale: dateLocale })}</strong>`,
               to: `<strong>${format(parseISO(toDate), longDateFormat, { locale: dateLocale })}</strong>`
@@ -774,13 +783,6 @@ ${DOCUMENT_TABLE_STYLES}
     </html>
   `;
 }
-
-// Escapes user-provided text (names, titles) before it is inserted into the printable HTML
-export const escapeHtml = (value) => String(value ?? '')
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
 
 /**
  * Builds the printable debtors report: title, condominium name, print template, period (from - to)
@@ -823,7 +825,7 @@ export function buildDebtorsReportHtml({
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
       <title>${titleLabel} - ${timeboardName}</title>
@@ -905,7 +907,7 @@ export function buildReceiptRegisterHtml({ timeboard, currentUser, periodLabel, 
 
   return `
     <!DOCTYPE html>
-    <html lang="${language}">
+    <html lang="${escapeHtml(language)}">
     <head>
       <meta charset="utf-8" />
       <title>${titleLabel} - ${timeboardName}</title>

@@ -46,10 +46,7 @@ import { getPaletteTheme } from '../../shared/config/colorPalettes.js';
 import {
   EventType,
   EventStatus,
-  ClearanceDocumentType,
   ReceiptPart,
-  HISTORY_PERIOD_MONTHS,
-  HistoryPeriod,
   TimelineType,
   isWalletTimelineType,
   TimelineStatus,
@@ -64,15 +61,9 @@ import {
   PersonType,
   normalizeTimelineType,
   isLoanTimelineType,
-  isPositiveStatus,
-  isCancelledStatus,
   BalanceViewMode,
-  isKindInBalanceViewMode,
-  EntityDirection,
-  entityDirectionToBalanceMode,
   MonthProjectionMode
 } from '../enums/index.js';
-import { classifyMovement } from '../../shared/finance/movements.js';
 import { getTimelineDropdownOptions } from '../utils/timelineConfig.jsx';
 
 const BALANCE_MODE_STORAGE_KEY = 'timeboard.balanceViewMode';
@@ -94,18 +85,19 @@ import HistoryPrintModal from './modals/HistoryPrintModal.jsx';
 import { EventActionsProvider } from '../context/EventActionsContext.jsx';
 import { usePermissions } from '../context/PermissionsContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { buildClearanceHtml, buildCondoClearanceHtml, buildHistoryHtml } from '../utils/receiptGenerator.js';
 import TimelineSidebar from './timeline/TimelineSidebar.jsx';
 import TimelineMonthView from './timeline/TimelineMonthView.jsx';
 import TimelineYearView from './timeline/TimelineYearView.jsx';
 import TimelineDayView from './timeline/TimelineDayView.jsx';
 import TimelineWeekView from './timeline/TimelineWeekView.jsx';
-import { movementEntityCategory } from '../utils/entityGroups.js';
 import { useShownFutureMonths } from './timeline/useShownFutureMonths.js';
 import TimelineFilteredListView from './timeline/TimelineFilteredListView.jsx';
 import { useTimelineReceipts } from './timeline/useTimelineReceipts.js';
 import { useTimelineMonthlyFlows } from './timeline/useTimelineMonthlyFlows.js';
 import { useTimelineFilteredEvents } from './timeline/useTimelineFilteredEvents.js';
+import { collectTimelineEntities, eventBelongsToTimeline, eventMatchesEntity, isFloatingTask } from './timeline/timelineEventRules.js';
+import { useTimelinePosition } from './timeline/useTimelinePosition.js';
+import { useTimelineEntityView } from './timeline/useTimelineEntityView.js';
 
 
 function VerticalTimeline({
@@ -548,115 +540,12 @@ function VerticalTimeline({
   }, [timeline.id]);
 
 
-  // Scroll memory per timeline/tab & Auto-scroll directly to Today or Specific Month
-  const positionOnMonth = React.useCallback((monthKey, behavior = 'instant') => {
-    if (!monthKey) return false;
-    const currentMKey = format(new Date(), 'yyyy-MM');
-    const targetNode = document.querySelector(`[data-month-key="${monthKey}"]`) || (monthKey === currentMKey ? document.getElementById('timeline-node-today') : null);
-    if (targetNode) {
-      const navbar = document.querySelector('.app-header') || document.querySelector('header');
-      const stickyDock = document.querySelector('.sticky-header-dock');
-
-      const navHeight = navbar ? navbar.offsetHeight : 68;
-      const dockHeight = stickyDock ? stickyDock.offsetHeight : 80;
-      const headerGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-gap')) || 0;
-      const totalStickyOffset = navHeight + headerGap + dockHeight + 14;
-
-      const elementDocTop = targetNode.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
-      const targetY = elementDocTop - totalStickyOffset;
-
-      window.scrollTo({ top: Math.max(0, targetY), behavior });
-      return true;
-    }
-    return false;
-  }, []);
-
-  const positionOnToday = React.useCallback((behavior = 'instant') => {
-    const currentMKey = format(new Date(), 'yyyy-MM');
-    return positionOnMonth(currentMKey, behavior);
-  }, [positionOnMonth]);
-
-  const userInteractedRef = React.useRef(false);
-
-  // Track physical user scroll interaction (wheel, touchmove)
-  React.useEffect(() => {
-    const handleUserScroll = () => {
-      userInteractedRef.current = true;
-    };
-    window.addEventListener('wheel', handleUserScroll, { passive: true });
-    window.addEventListener('touchmove', handleUserScroll, { passive: true });
-    return () => {
-      window.removeEventListener('wheel', handleUserScroll);
-      window.removeEventListener('touchmove', handleUserScroll);
-    };
-  }, []);
-
-  // Position on Current Month / Today on timeline mount, tab switch, or when events dataset loads
-  React.useEffect(() => {
-    userInteractedRef.current = false;
-    let cancelled = false;
-    let attempts = 0;
-    const maxAttempts = 12;
-
-    const attemptScroll = () => {
-      if (cancelled || userInteractedRef.current) return;
-      positionOnToday('instant');
-    };
-
-    attemptScroll();
-    const rafId = requestAnimationFrame(attemptScroll);
-
-    const intervalId = setInterval(() => {
-      attempts++;
-      if (cancelled || userInteractedRef.current || attempts >= maxAttempts) {
-        clearInterval(intervalId);
-        return;
-      }
-      attemptScroll();
-    }, 50);
-
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(rafId);
-      clearInterval(intervalId);
-    };
-  }, [timeline?.id, timeline?.events?.length, activeFinancialTab, positionOnToday]);
-
-  // Auto-scroll when switching between full timeline view and list view (status or category filtered)
-  const prevIsListViewRef = React.useRef(isListView);
-  React.useEffect(() => {
-    // When switching from timeline to list mode -> instant jump to top of page
-    if (!prevIsListViewRef.current && isListView) {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-    }
-    // When returning to full timeline view -> instant scroll to today / current month
-    if (prevIsListViewRef.current && !isListView) {
-      userInteractedRef.current = false;
-      let attempts = 0;
-      const maxAttempts = 12;
-
-      const attemptScroll = () => {
-        return positionOnToday('instant');
-      };
-
-      attemptScroll();
-      const rafId = requestAnimationFrame(attemptScroll);
-
-      const intervalId = setInterval(() => {
-        attempts++;
-        const done = attemptScroll();
-        if (done || attempts >= maxAttempts) {
-          clearInterval(intervalId);
-        }
-      }, 50);
-
-      return () => {
-        cancelAnimationFrame(rafId);
-        clearInterval(intervalId);
-      };
-    }
-    prevIsListViewRef.current = isListView;
-  }, [isListView, positionOnToday]);
+  const { userInteractedRef } = useTimelinePosition({
+    timelineId: timeline?.id,
+    eventsCount: timeline?.events?.length,
+    activeFinancialTab,
+    isListView
+  });
 
   // Reference to Today: a stable object for the whole day, so the memoized lists below are not rebuilt on
   // every render (a new Date() each render invalidated all of them)
@@ -665,95 +554,11 @@ function VerticalTimeline({
 
   // Extract pending floating tasks (tasks without a fixed date that are not completed)
   const allEvents = timeline.events || EMPTY_EVENTS;
-  const isFloatingTask = (ev) =>
-    Boolean(
-      (ev.category === EventType.TODO || ev.category === 'todo' || ev.category === 'tarefa' || ev.eventType === EventType.TODO || ev.timelineType === TimelineType.TODO || ev.timeline_type === TimelineType.TODO) &&
-      ev.isCompleted === false &&
-      !ev.date
-    );
 
   const personsRef = React.useRef(persons);
   personsRef.current = persons;
 
-  const isEventMatchingEntity = useCallback((ev, targetEntityId) => {
-    // Shared notices (reminders / diaries shown to individual users) belong to every entity view
-    if (ev?.isSharedNotice) return true;
-    if (!targetEntityId) return true;
-    if (!ev) return false;
-    const target = String(targetEntityId).trim().toLowerCase();
-
-    // Direct IDs and foreign keys across schemas
-    const candidateIds = [
-      ev.obligationPersonId,
-      ev.obligation_person_id,
-      ev.personId,
-      ev.person_id,
-      ev.obligationPerson?.id,
-      ev.obligationPerson?.personId,
-      ev.obligation_person?.id,
-      ev.obligation_person?.person_id,
-      ev.person?.id
-    ].filter(Boolean).map((v) => String(v).trim().toLowerCase());
-
-    if (candidateIds.includes(target)) return true;
-
-    // Names
-    const candidateNames = [
-      ev.obligationPersonName,
-      ev.obligation_person_name,
-      ev.obligationPerson?.personName,
-      ev.obligationPerson?.person_name,
-      ev.obligationPerson?.name,
-      ev.obligation_person?.personName,
-      ev.obligation_person?.person_name,
-      ev.obligation_person?.name,
-      ev.person?.name,
-      ev.person?.personName
-    ].filter(Boolean).map((v) => String(v).trim().toLowerCase());
-
-    if (candidateNames.some((n) => n === target || n.includes(target) || target.includes(n))) return true;
-
-    // Identifications / NIF / CPF
-    const candidateCodes = [
-      ev.obligatorIdentification,
-      ev.obligator_identification,
-      ev.obligationIdentifier,
-      ev.obligation_identifier,
-      ev.obligationPerson?.obligatorIdentification,
-      ev.obligationPerson?.obligator_identification,
-      ev.obligationPerson?.identification,
-      ev.obligation_person?.obligatorIdentification,
-      ev.obligation_person?.obligator_identification,
-      ev.obligation_person?.identification
-    ].filter(Boolean).map((v) => String(v).trim().toLowerCase());
-
-    if (candidateCodes.includes(target)) return true;
-
-    // Cross reference with timeboardPersons (only if persons loaded)
-    const currentPersons = personsRef.current;
-    if (currentPersons && currentPersons.length > 0) {
-      for (const pid of candidateIds) {
-        const matched = currentPersons.find((p) => String(p.id).trim().toLowerCase() === pid);
-        if (matched) {
-          const mName = String(matched.personName || matched.person_name || matched.name || '').trim().toLowerCase();
-          const mCode = String(matched.obligatorIdentification || matched.obligator_identification || matched.identification || '').trim().toLowerCase();
-          if (mName && (mName === target || mName.includes(target) || target.includes(mName))) return true;
-          if (mCode && mCode === target) return true;
-        }
-      }
-
-      // Reverse: if targetEntityId is person id, check if candidate names match that person
-      const targetPerson = currentPersons.find((p) => String(p.id).trim().toLowerCase() === target);
-      if (targetPerson) {
-        const tpName = String(targetPerson.personName || targetPerson.person_name || targetPerson.name || '').trim().toLowerCase();
-        const tpCode = String(targetPerson.obligatorIdentification || targetPerson.obligator_identification || targetPerson.identification || '').trim().toLowerCase();
-        if (tpName && candidateNames.some((n) => n === tpName || n.includes(tpName) || tpName.includes(n))) return true;
-        if (tpCode && candidateCodes.includes(tpCode)) return true;
-      }
-    }
-
-    return false;
-  }, []);
+  const isEventMatchingEntity = useCallback((ev, targetEntityId) => eventMatchesEntity(ev, targetEntityId, personsRef.current), []);
 
   const pendingFloatingTasks = useMemo(() => {
     return allEvents.filter((ev) => {
@@ -769,331 +574,49 @@ function VerticalTimeline({
 
 
   // Helper to test if an event belongs to this timeline's scope
-  const isEventBelongingToCurrentTimeline = useCallback((ev) => {
-    if (!ev || ev.isDeleted) return false;
-    if (timeline.type === TimelineType.BALANCE) {
-      const isNonFinancial =
-        ev.eventType === EventType.TODO ||
-        ev.timelineType === TimelineType.TODO ||
-        ev.timeline_type === TimelineType.TODO ||
-        ev.category === EventType.TODO ||
-        ev.category === 'tarefa' ||
-        ev.category === 'todo' ||
-        ev.eventType === EventType.FOLLOWUP ||
-        ev.timelineType === TimelineType.FOLLOWUP ||
-        ev.timeline_type === TimelineType.FOLLOWUP ||
-        ev.category === 'followup' ||
-        ev.eventType === EventType.REGISTER ||
-        ev.timelineType === TimelineType.DIARY ||
-        ev.timeline_type === TimelineType.DIARY;
-      // References mirror movements already listed under their owner timeline (never count them twice)
-      return !isNonFinancial && !ev.isReference;
-    }
-    return ev.timelineId === timeline.id || ev.timelineOriginId === timeline.id || ev.timeline_id === timeline.id;
-  }, [timeline.id, timeline.type]);
+  const isEventBelongingToCurrentTimeline = useCallback((ev) => eventBelongsToTimeline(ev, timeline.id, timeline.type), [timeline.id, timeline.type]);
 
   // Extract unique entities referenced across timeline events
-  const timelineEntities = useMemo(() => {
-    if (!timelineEvents || timelineEvents.length === 0) return [];
-    const entityMap = new Map();
-
-    timelineEvents.forEach((ev) => {
-      if (!isEventBelongingToCurrentTimeline(ev)) return;
-      const pId = ev.obligationPersonId || ev.obligation_person_id;
-      const pObj = ev.obligationPerson || ev.obligation_person;
-
-      if (pId) {
-        const idKey = String(pId);
-        if (!entityMap.has(idKey)) {
-          // Try to enhance with persons data if available
-          let matchedName = '';
-          let finalType = PersonType.PERSON;
-          let idCode = '';
-          const matched = (persons || []).find((p) => String(p.id) === idKey);
-
-          if (matched) {
-            matchedName = matched.personName || matched.person_name || matched.name || '';
-            finalType = matched.type || PersonType.PERSON;
-            idCode = matched.obligatorIdentification || matched.obligator_identification || matched.identification || '';
-          }
-
-          const pObjName = pObj?.personName || pObj?.person_name || pObj?.name || '';
-          const evName = ev.obligationPersonName || ev.obligation_person_name || '';
-          if (!idCode) {
-            idCode = pObj?.obligatorIdentification || pObj?.obligator_identification || pObj?.identification || ev.obligatorIdentification || ev.obligator_identification || ev.obligationIdentifier || ev.obligation_identifier || '';
-          }
-
-          const finalName = matchedName || pObjName || evName || idCode || idKey;
-          if (!finalType || finalType === PersonType.PERSON) {
-            finalType = pObj?.type || PersonType.PERSON;
-          }
-
-          entityMap.set(idKey, {
-            id: idKey,
-            name: finalName,
-            type: finalType,
-            category: movementEntityCategory(ev, matched),
-            identification: idCode
-          });
-        }
-      } else if (pObj && (pObj.id || pObj.personName || pObj.person_name || pObj.name)) {
-        const idKey = String(pObj.id || pObj.personName || pObj.person_name || pObj.name);
-        if (!entityMap.has(idKey)) {
-          const pObjName = pObj.personName || pObj.person_name || pObj.name || '';
-          const evName = ev.obligationPersonName || ev.obligation_person_name || '';
-          const idCode = pObj.obligatorIdentification || pObj.obligator_identification || pObj.identification || ev.obligatorIdentification || ev.obligator_identification || '';
-          const finalName = pObjName || evName || idCode || idKey;
-
-          entityMap.set(idKey, {
-            id: idKey,
-            name: finalName,
-            type: pObj.type || PersonType.PERSON,
-            category: movementEntityCategory(ev),
-            identification: idCode
-          });
-        }
-      } else if (ev.obligationPersonName || ev.obligation_person_name || ev.obligatorIdentification || ev.obligator_identification) {
-        const idKey = String(ev.obligationPersonName || ev.obligation_person_name || ev.obligatorIdentification || ev.obligator_identification);
-        if (!entityMap.has(idKey)) {
-          const finalName = ev.obligationPersonName || ev.obligation_person_name || ev.obligatorIdentification || ev.obligator_identification || idKey;
-          entityMap.set(idKey, {
-            id: idKey,
-            name: finalName,
-            type: PersonType.PERSON,
-            category: movementEntityCategory(ev),
-            identification: ev.obligatorIdentification || ev.obligator_identification || ''
-          });
-        }
-      }
-    });
-
-    return Array.from(entityMap.values()).sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { sensitivity: 'base' }));
-  }, [timelineEvents, isEventBelongingToCurrentTimeline, persons]);
-
-  const selectedEntity = useMemo(() => {
-    if (!selectedEntityId) return null;
-    const found = timelineEntities.find((ent) => String(ent.id) === String(selectedEntityId));
-    if (found || !lockedEntityId) return found || null;
-    // Locked (individual-role) entity without events in this timeline: resolve it from the timeboard persons
-    const person = (persons || []).find((p) => String(p.id) === String(selectedEntityId));
-    return person
-      ? {
-        id: person.id,
-        name: person.personName || person.person_name || person.name || '',
-        type: person.type || PersonType.PERSON,
-        identification: person.obligatorIdentification || person.obligator_identification || ''
-      }
-      : null;
-  }, [timelineEntities, selectedEntityId, lockedEntityId, persons]);
-
-  // Movement history of the selected entity (printable from the individual header)
-  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-
-  const handleBuildHistoryHtml = useCallback((period) => {
-    const months = HISTORY_PERIOD_MONTHS[period] || HISTORY_PERIOD_MONTHS[HistoryPeriod.LAST_6_MONTHS];
-    const fromDate = format(subMonths(todayDate, months), 'yyyy-MM-dd');
-    const settledStatus = timeline?.type === TimelineType.EXPENSE ? EventStatus.PAID : EventStatus.RECEIVED;
-
-    const rows = timelineEvents
-      .filter((ev) => (
-        !ev.isSharedNotice &&
-        isEventBelongingToCurrentTimeline(ev) &&
-        ev.date && ev.date >= fromDate && ev.date <= todayStr &&
-        ev.status !== EventStatus.DELETED &&
-        isEventMatchingEntity(ev, selectedEntityId)
-      ))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .map((ev) => {
-        let statusKey = EventStatus.PENDING;
-        if (isCancelledStatus(ev.status)) statusKey = EventStatus.CANCELLED;
-        else if (isPositiveStatus(ev.status)) statusKey = ev.status;
-        else if (ev.isCompleted) statusKey = settledStatus;
-        else if (ev.date < todayStr) statusKey = EventStatus.OVERDUE;
-        return { date: ev.date, name: ev.title || ev.name || '', statusLabel: t(`status.${statusKey}`) };
-      });
-
-    return buildHistoryHtml({
-      timeboard: activeTimeboard,
-      currentUser,
-      entityName: selectedEntity?.name || '',
-      fromDate,
-      toDate: todayStr,
-      rows,
-      language,
-      t
-    });
-  }, [timelineEvents, isEventBelongingToCurrentTimeline, isEventMatchingEntity, selectedEntityId, selectedEntity, timeline?.type, todayStr, activeTimeboard, currentUser, language, t]);
-
-  // On timeline switch, keep the entity filter only if the entity exists in the new timeline.
-  React.useEffect(() => {
-    if (lockedEntityId) return;
-    if (selectedEntityId && !selectedEntity) {
-      setSelectedEntityId(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timeline?.id]);
-
-  // Events of this timeline belonging to the selected entity, independent of
-  // search/status/category/label filters (used by the individual header).
-  // Capped at the end of the current month, like the entity list view.
-  const currentMonthKey = format(todayDate, 'yyyy-MM');
-  const entityEvents = useMemo(() => {
-    if (!selectedEntityId) return [];
-    return timelineEvents.filter((ev) => {
-      if (ev.isSharedNotice) return false;
-      if (!isEventBelongingToCurrentTimeline(ev)) return false;
-      const evMonth = ev.date ? ev.date.substring(0, 7) : null;
-      if (evMonth && computeFromMonth && evMonth < computeFromMonth) return false;
-      if (evMonth && evMonth > currentMonthKey) return false;
-      return isEventMatchingEntity(ev, selectedEntityId);
-    });
-  }, [timelineEvents, selectedEntityId, computeFromMonth, currentMonthKey, isEventBelongingToCurrentTimeline, isEventMatchingEntity]);
-
-  // Events of the selected entity in every financial timeline of the board (up to the current month): the
-  // individual header shows the board total next to the timeline figure, and the clearance always uses it
-  const entityBoardEvents = useMemo(() => {
-    if (!selectedEntityId) return [];
-    return timelineEvents.filter((ev) => {
-      if (!ev || ev.isDeleted || ev.isSharedNotice || ev.isReference) return false;
-      const evMonth = ev.date ? ev.date.substring(0, 7) : null;
-      if (evMonth && computeFromMonth && evMonth < computeFromMonth) return false;
-      if (evMonth && evMonth > currentMonthKey) return false;
-      return isEventMatchingEntity(ev, selectedEntityId);
-    });
-  }, [timelineEvents, selectedEntityId, computeFromMonth, currentMonthKey, isEventMatchingEntity]);
-
-  const boardTimelineTypeMap = useMemo(
-    () => new Map((timeline.boardTimelines || timeline.timelines || []).map((tl) => [String(tl.id), tl.type])),
-    [timeline.boardTimelines, timeline.timelines]
+  const timelineEntities = useMemo(
+    () => collectTimelineEntities(timelineEvents, isEventBelongingToCurrentTimeline, persons),
+    [timelineEvents, isEventBelongingToCurrentTimeline, persons]
   );
 
-  // Sides of the filtered entity in this timeline: what it owes (income side) and what it has to receive
-  // (outflow side). The side opened by default is the one with money still open, else the one with movements.
-  const [chosenEntityDirection, setChosenEntityDirection] = useState(null);
-  React.useEffect(() => {
-    setChosenEntityDirection(null);
-  }, [selectedEntityId]);
-  const entitySides = useMemo(() => {
-    const sides = {
-      [EntityDirection.OWES]: { count: 0, open: 0 },
-      [EntityDirection.RECEIVES]: { count: 0, open: 0 }
-    };
-    if (!isEntityView) return sides;
-    entityEvents.forEach((ev) => {
-      const kind = classifyMovement(ev, boardTimelineTypeMap).kind;
-      const side = isKindInBalanceViewMode(kind, BalanceViewMode.INCOME)
-        ? EntityDirection.OWES
-        : isKindInBalanceViewMode(kind, BalanceViewMode.OUTFLOW) ? EntityDirection.RECEIVES : null;
-      if (!side || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
-      sides[side].count += 1;
-      if (!isPositiveStatus(ev.status) && !ev.isCompleted) sides[side].open += Math.abs(Number(ev.amount || 0));
-    });
-    return sides;
-  }, [isEntityView, entityEvents, boardTimelineTypeMap]);
-  const autoEntityDirection = (() => {
-    const owes = entitySides[EntityDirection.OWES];
-    const receives = entitySides[EntityDirection.RECEIVES];
-    if (owes.open > 0) return EntityDirection.OWES;
-    if (receives.open > 0) return EntityDirection.RECEIVES;
-    if (owes.count === 0 && receives.count > 0) return EntityDirection.RECEIVES;
-    return EntityDirection.OWES;
-  })();
-  const entityDirection = chosenEntityDirection && entitySides[chosenEntityDirection]?.count > 0
-    ? chosenEntityDirection
-    : autoEntityDirection;
-  const hasBothEntityDirections = entitySides[EntityDirection.OWES].count > 0 && entitySides[EntityDirection.RECEIVES].count > 0;
-  const entityDirectionMode = isEntityView ? entityDirectionToBalanceMode(entityDirection) : BalanceViewMode.ALL;
-
-  // Events of the selected entity for the whole current calendar year (Jan - Dec),
-  // used by the individual header's year progress indicator.
-  const currentYearKey = format(todayDate, 'yyyy');
-  const entityYearEvents = useMemo(() => {
-    if (!selectedEntityId) return [];
-    return timelineEvents.filter((ev) => {
-      if (ev.isSharedNotice) return false;
-      if (!isEventBelongingToCurrentTimeline(ev)) return false;
-      if (!ev.date || !ev.date.startsWith(currentYearKey)) return false;
-      if (computeFromMonth && ev.date.substring(0, 7) < computeFromMonth) return false;
-      return isEventMatchingEntity(ev, selectedEntityId);
-    });
-  }, [timelineEvents, selectedEntityId, computeFromMonth, currentYearKey, isEventBelongingToCurrentTimeline, isEventMatchingEntity]);
-
-  // Clearance certificate: income-side timelines declare the entity owes nothing to the timeboard;
-  // expense timelines declare the timeboard owes nothing to the entity.
-  const handleOpenClearance = useCallback(() => {
-    if (!selectedEntity) return;
-    setGeneratingLabelKey('clearance.generating');
-    setIsGeneratingReceipt(true);
-    setTimeout(() => {
-      try {
-        const matchedPerson = (persons || []).find((p) => String(p.id) === String(selectedEntity.id));
-        const obligationPerson = matchedPerson || {
-          id: selectedEntity.id,
-          name: selectedEntity.name,
-          identification: selectedEntity.identification
-        };
-        // Declarations always cover the whole board: what the entity owes (owner) or, in the outflows mode of
-        // the balance and in the expense timeline, what is owed to the entity (service provider)
-        const isExpenseTimeline = timeline?.type === TimelineType.EXPENSE || entityDirectionMode === BalanceViewMode.OUTFLOW;
-        const isCondoDeclaration = isExpenseTimeline || isWalletTimelineType(timeline?.type) || timeline?.type === TimelineType.INVESTMENT || timeline?.type === TimelineType.BALANCE;
-        const declarationEvents = entityBoardEvents.filter((ev) => isKindInBalanceViewMode(
-          classifyMovement(ev, boardTimelineTypeMap).kind,
-          isExpenseTimeline ? BalanceViewMode.OUTFLOW : BalanceViewMode.INCOME
-        ));
-        const documentType = isExpenseTimeline ? ClearanceDocumentType.SERVICE_PROVIDER : ClearanceDocumentType.OWNER;
-        let html;
-        let title = t('clearance.title');
-        if (isCondoDeclaration) {
-          const currentYear = format(todayDate, 'yyyy');
-          const settledStatus = isExpenseTimeline ? EventStatus.PAID : EventStatus.RECEIVED;
-          const charges = declarationEvents
-            .filter((ev) => ev.date && ev.date.startsWith(currentYear) && !isCancelledStatus(ev.status) && ev.status !== EventStatus.DELETED)
-            .sort((a, b) => a.date.localeCompare(b.date))
-            .map((ev) => {
-              let statusKey = EventStatus.PENDING;
-              if (isPositiveStatus(ev.status)) statusKey = ev.status;
-              else if (ev.isCompleted) statusKey = settledStatus;
-              else if (ev.date < todayStr) statusKey = EventStatus.OVERDUE;
-              return { date: ev.date, amount: ev.amount, statusLabel: t(`status.${statusKey}`) };
-            });
-          const serviceDescription = Array.from(new Set(
-            declarationEvents.map((ev) => (ev.title || '').trim()).filter(Boolean)
-          )).join(', ');
-          html = buildCondoClearanceHtml({
-            timeboard: activeTimeboard,
-            currentUser,
-            obligationPerson,
-            persons,
-            charges,
-            documentType,
-            serviceDescription,
-            language,
-            t
-          });
-          title = isExpenseTimeline ? t('clearance.providerTitle') : t('clearance.condoTitle');
-        } else {
-          html = buildClearanceHtml({
-            timeboard: activeTimeboard,
-            currentUser,
-            obligationPerson,
-            persons,
-            timeboardIsCreditor: true,
-            language,
-            t
-          });
-        }
-        setReceiptModalData({
-          isOpen: true,
-          htmlContent: html,
-          title
-        });
-      } catch (err) {
-        console.error('Error generating clearance HTML:', err);
-      } finally {
-        setIsGeneratingReceipt(false);
-      }
-    }, 450);
-  }, [selectedEntity, entityBoardEvents, boardTimelineTypeMap, entityDirectionMode, todayStr, persons, activeTimeboard, currentUser, timeline?.type, language, t]);
+  const {
+    entityBoardEvents,
+    entityDirection,
+    entityDirectionMode,
+    entityEvents,
+    entityYearEvents,
+    handleBuildHistoryHtml,
+    handleOpenClearance,
+    hasBothEntityDirections,
+    isHistoryOpen,
+    selectedEntity,
+    setChosenEntityDirection,
+    setIsHistoryOpen
+  } = useTimelineEntityView({
+    selectedEntityId,
+    setSelectedEntityId,
+    lockedEntityId,
+    persons,
+    timelineEntities,
+    todayDate,
+    todayStr,
+    timeline,
+    timelineEvents,
+    isEventBelongingToCurrentTimeline,
+    isEventMatchingEntity,
+    activeTimeboard,
+    currentUser,
+    language,
+    t,
+    computeFromMonth,
+    isEntityView,
+    setGeneratingLabelKey,
+    setIsGeneratingReceipt,
+    setReceiptModalData
+  });
 
 
   const getEntityIcon = (type) => {

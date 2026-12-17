@@ -96,7 +96,7 @@ Whenever you edit an existing file or implement new code, you MUST follow these 
 
 2. **Regra 2 - Zero Strings / Labels / Messages Hardcoded**:
    - Sempre que editar um arquivo, verifique se existem labels, títulos, botões, placeholders, mensagens de validação/toast/erro em texto literal hardcoded ou em fallbacks com operador lógico (e.g. `t('key') || 'Texto'`).
-   - Remova todos os textos literais e fallbacks. Registre as novas chaves tanto no dicionário inglês (`en`) quanto português (`pt`) de `shared/i18n/translations.js` e consuma exclusivamente via `t('key')`.
+   - Remova todos os textos literais e fallbacks. Registre as novas chaves tanto no dicionário inglês (`shared/i18n/en.js`) quanto português (`shared/i18n/pt.js`) e consuma exclusivamente via `t('key')`.
 
 3. **Regra 3 - Zero Cores Hardcoded (Usar TimelineColor & TIMELINE_COLOR_PRESETS + Checagem Obrigatória)**:
    - TODAS as cores hardcoded (hexadecimais `'#...'`, RGBs literais, gradientes hardcoded) DEVEM ser obrigatoriamente repostas pelas constantes de `TimelineColor` / `TIMELINE_COLOR_PRESETS` / `getDefaultTimelineColor` ou variáveis de tema CSS (e.g. `var(--border-glass)`, `var(--primary)`, `var(--bg-card)`).
@@ -104,7 +104,7 @@ Whenever you edit an existing file or implement new code, you MUST follow these 
 
 4. **Regra 4 - Zero Hardcoded em Novas Implementações**:
    - Ao implementar qualquer nova funcionalidade, modal, endpoint, serviço ou componente: NUNCA crie labels, placeholders, mensagens, cores ou enums hardcoded.
-   - Sempre verifique e reutilize os enums, cores e traduções existentes em `shared/enums/index.js` e `shared/i18n/translations.js` antes de criar novos.
+   - Sempre verifique e reutilize os enums, cores e traduções existentes em `shared/enums/index.js` e `shared/i18n/en.js` / `pt.js` antes de criar novos.
 
 ## Code Conventions
 - Use ES modules (import/export)

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { EventCardProvider } from './event-card/EventCardContext.jsx';
 import { hexToRgba } from './event-card/cardUtils.js';
 import { useCountAsRendered } from '../utils/renderedCards.js';
@@ -19,7 +19,6 @@ import {
 import { isLoanInstallment as checkIsLoanInstallment, isAmortizationEvent as checkIsAmortizationEvent } from '../utils/loanCalculations';
 import { format, parseISO, endOfMonth } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
-import { generateUUID } from '../utils/uuid';
 import {
   TimelineColor,
   EventType,
@@ -40,8 +39,7 @@ import {
   getFixedTimelineColor,
   InvestmentEventCategory,
   MovementKind,
-  AccountOperation,
-  EventUpdateMode
+  AccountOperation
 } from '../enums/index.js';
 import {
   INCOME_CATEGORY_META,
@@ -61,7 +59,6 @@ import { isStatusLockedInTimeline, isViewOnlyInTimeline } from '../utils/viewOnl
 import { useTimeboard, usePocketName } from '../context/TimeboardContext.jsx';
 import { useEventActions } from '../context/EventActionsContext.jsx';
 import { makeDiaryT } from '../utils/diaryLabels.js';
-import { canChangeFollowing } from '../../shared/finance/seriesEdits.js';
 import { classifyMovement, getMovementStatusKey } from '../../shared/finance/movements.js';
 import GenericEventBody from './event-card/GenericEventBody.jsx';
 import FollowupEventBody from './event-card/FollowupEventBody.jsx';
@@ -74,6 +71,9 @@ import ExpenseEventBody from './event-card/ExpenseEventBody.jsx';
 import IncomeEventBody from './event-card/IncomeEventBody.jsx';
 import BreakdownEditor from './event-card/BreakdownEditor.jsx';
 import EventCardNotes from './event-card/EventCardNotes.jsx';
+import { useCloseOnOutside } from './event-card/useCloseOnOutside.js';
+import { amortizedInstallmentBreakdown, reducedInstallmentBreakdown } from './event-card/loanBreakdowns.js';
+import { useCardInlineEdits } from './event-card/useCardInlineEdits.js';
 
 
 
@@ -683,76 +683,13 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const canEditPaymentDate = Boolean(saveReceiptDate) && canEditReceipt && (!closedLocks.money || allowed.canOverride);
 
   // Close the floating payment-date popover on outside click, Escape or scroll (it is anchored to the date)
-  useEffect(() => {
-    if (!isReceiptDateOpen) return undefined;
-    const handleMouseDown = (e) => {
-      if (receiptDatePopoverRef.current?.contains(e.target) || receiptDateAnchorRef.current?.contains(e.target)) return;
-      setIsReceiptDateOpen(false);
-    };
-    const handleKey = (e) => {
-      if (e.key === 'Escape') setIsReceiptDateOpen(false);
-    };
-    const handleScroll = (e) => {
-      if (receiptDatePopoverRef.current?.contains(e.target)) return;
-      setIsReceiptDateOpen(false);
-    };
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKey);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKey);
-      window.removeEventListener('scroll', handleScroll, true);
-    };
-  }, [isReceiptDateOpen]);
+  useCloseOnOutside(isReceiptDateOpen, setIsReceiptDateOpen, receiptDatePopoverRef, receiptDateAnchorRef);
 
   // Close the floating category picker on outside click, Escape or scroll
-  useEffect(() => {
-    if (!isCategoryPickerOpen) return undefined;
-    const handleMouseDown = (e) => {
-      if (categoryPickerPopoverRef.current?.contains(e.target) || categoryAnchorRef.current?.contains(e.target)) return;
-      setIsCategoryPickerOpen(false);
-    };
-    const handleKey = (e) => {
-      if (e.key === 'Escape') setIsCategoryPickerOpen(false);
-    };
-    const handleScroll = (e) => {
-      if (categoryPickerPopoverRef.current?.contains(e.target)) return;
-      setIsCategoryPickerOpen(false);
-    };
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKey);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKey);
-      window.removeEventListener('scroll', handleScroll, true);
-    };
-  }, [isCategoryPickerOpen]);
+  useCloseOnOutside(isCategoryPickerOpen, setIsCategoryPickerOpen, categoryPickerPopoverRef, categoryAnchorRef);
 
   // Close the floating receipt-number popover on outside click, Escape or scroll
-  useEffect(() => {
-    if (!isReceiptNumberOpen) return undefined;
-    const handleMouseDown = (e) => {
-      if (receiptNumberPopoverRef.current?.contains(e.target) || receiptNumberAnchorRef.current?.contains(e.target)) return;
-      setIsReceiptNumberOpen(false);
-    };
-    const handleKey = (e) => {
-      if (e.key === 'Escape') setIsReceiptNumberOpen(false);
-    };
-    const handleScroll = (e) => {
-      if (receiptNumberPopoverRef.current?.contains(e.target)) return;
-      setIsReceiptNumberOpen(false);
-    };
-    document.addEventListener('mousedown', handleMouseDown);
-    document.addEventListener('keydown', handleKey);
-    window.addEventListener('scroll', handleScroll, true);
-    return () => {
-      document.removeEventListener('mousedown', handleMouseDown);
-      document.removeEventListener('keydown', handleKey);
-      window.removeEventListener('scroll', handleScroll, true);
-    };
-  }, [isReceiptNumberOpen]);
+  useCloseOnOutside(isReceiptNumberOpen, setIsReceiptNumberOpen, receiptNumberPopoverRef, receiptNumberAnchorRef);
 
   const saveReceiptNumberDraft = async () => {
     if (isSavingReceiptNumber || !saveReceiptNumber) return;
@@ -787,280 +724,47 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   });
 
 
-  const abatedBreakdown = React.useMemo(() => {
-    if (!isAmortized) return null;
+  const abatedBreakdown = React.useMemo(() => (isAmortized ? amortizedInstallmentBreakdown(event) : null), [isAmortized, event]);
 
-    let origCapital = Number(
-      event.originalInstallmentCapital ??
-      event.originalCapital ??
-      event.principalAmount ??
-      0
-    );
-    let origInterest = Number(
-      event.originalInstallmentInterest ??
-      event.originalInterest ??
-      event.savedInterest ??
-      event.interestPortion ??
-      event.interestAmount ??
-      0
-    );
-    let origFee = Number(
-      event.originalInstallmentFee ??
-      event.installmentFee ??
-      event.taxAmount ??
-      0
-    );
-    let origTotal = Number(
-      event.originalInstallmentAmount ??
-      event.originalAmount ??
-      0
-    );
+  const reducedBreakdown = React.useMemo(() => (isAmortized ? null : reducedInstallmentBreakdown(event)), [isAmortized, event]);
 
-    // If values were not stored directly, extract them from description
-    if ((!origCapital || !origInterest) && event.description) {
-      const match = event.description.match(/([\d\s.,]+)\s*€?\s*capital\s*\+\s*([\d\s.,]+)\s*€?\s*(?:interest|juros)/i);
-      if (match && match[1] && match[2]) {
-        const parsedCap = parseFloat(match[1].replace(/\s/g, '').replace(',', '.'));
-        const parsedInt = parseFloat(match[2].replace(/\s/g, '').replace(',', '.'));
-        if (!isNaN(parsedCap) && parsedCap > 0) origCapital = parsedCap;
-        if (!isNaN(parsedInt) && parsedInt > 0) origInterest = parsedInt;
-      }
-    }
-
-    if (!origTotal) {
-      origTotal = origCapital + origInterest + origFee;
-    }
-
-    return { origTotal, origCapital, origInterest, origFee };
-  }, [
-    isAmortized,
-    event.originalInstallmentCapital,
-    event.originalCapital,
-    event.principalAmount,
-    event.originalInstallmentInterest,
-    event.originalInterest,
-    event.savedInterest,
-    event.interestPortion,
-    event.interestAmount,
-    event.originalInstallmentFee,
-    event.installmentFee,
-    event.taxAmount,
-    event.originalInstallmentAmount,
-    event.originalAmount,
-    event.description
-  ]);
-
-  const reducedBreakdown = React.useMemo(() => {
-    if (isAmortized) return null;
-    const currentTotal = Number(event.installmentAmount ?? event.amount ?? 0);
-    const origTotal = Number(event.originalInstallmentAmount ?? event.originalAmount ?? 0);
-    const origCap = Number(event.originalInstallmentCapital ?? event.originalCapital ?? 0);
-    const currentCap = Number(event.installmentCapital ?? event.principalAmount ?? event.principal_amount ?? 0);
-
-    const isReduced =
-      origTotal > 0 &&
-      currentTotal > 0 &&
-      origTotal > currentTotal + 0.01;
-
-    if (!isReduced) return null;
-
-    const amortizedAmount = Math.max(0, Math.round((origTotal - currentTotal) * 100) / 100);
-    const amortizedCapital = origCap > currentCap ? Math.max(0, Math.round((origCap - currentCap) * 100) / 100) : amortizedAmount;
-
-    return {
-      isReduced: true,
-      origTotal,
-      currentTotal,
-      amortizedAmount,
-      amortizedCapital
-    };
-  }, [
-    isAmortized,
-    event.installmentAmount,
-    event.amount,
-    event.originalInstallmentAmount,
-    event.originalAmount,
-    event.originalInstallmentCapital,
-    event.originalCapital,
-    event.installmentCapital,
-    event.principalAmount,
-    event.principal_amount
-  ]);
-
-  const [isEditingAmount, setIsEditingAmount] = useState(false);
-  // Pocket outflows are stored as negative amounts but edited as positive values
-  const editableAmount = event.amount !== undefined ? (isPocketOutflowEvent ? Math.abs(Number(event.amount)) : event.amount) : '';
-  const [tempAmount, setTempAmount] = useState(editableAmount);
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [tempTitle, setTempTitle] = useState(event.title || '');
-  // A past month only changes itself; from the current month on, the change reaches the following ones by default
-  const canPropagate = canChangeFollowing(event.date, format(new Date(), 'yyyy-MM-dd'));
-  const [propagateSubsequent, setPropagateSubsequent] = useState(canPropagate);
-  const [isDesmembramentoExpanded, setIsDesmembramentoExpanded] = useState(false);
-  const [draftSubparts, setDraftSubparts] = useState([]);
-  const [newSubpartName, setNewSubpartName] = useState('');
-  const [newSubpartAmount, setNewSubpartAmount] = useState('');
-  const [editingSubpartIdx, setEditingSubpartIdx] = useState(null);
-
-
-
-
-  const hasBreakdown = Array.isArray(event.breakdownItems) && event.breakdownItems.length > 0;
-
-  React.useEffect(() => {
-    setTempAmount(editableAmount);
-  }, [event.amount]);
-
-  React.useEffect(() => {
-    setTempTitle(event.title || '');
-  }, [event.title]);
-
-  const canEditAmount = true;
-
-  const isRecurring = (
-    normRec === EventRecurrence.RECURRING ||
-    normRec === EventRecurrence.LIMITED ||
-    Boolean(event.seriesId)
-  ) && normRec !== EventRecurrence.ONCE;
-
-  const amountScope = isRecurring && canPropagate && propagateSubsequent ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE;
-
-  const handleSaveAmount = (e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    const num = Number(tempAmount);
-    if (!isNaN(num) && num >= 0 && onUpdateEventDirect) {
-      onUpdateEventDirect({
-        ...event,
-        amount: isPocketOutflowEvent ? -num : num,
-        updateScope: amountScope
-      });
-    }
-    setIsEditingAmount(false);
-  };
-
-  const handleCancelAmount = (e) => {
-    if (e) e.stopPropagation();
-    setTempAmount(editableAmount);
-    setIsEditingAmount(false);
-  };
-
-  // Handlers para edição inline do Título / Nome
-  const handleSaveTitle = (e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    const trimmed = tempTitle.trim();
-    if (trimmed && trimmed !== event.title && onUpdateEventDirect) {
-      onUpdateEventDirect({
-        ...event,
-        previousTitle: event.title,
-        name: trimmed,
-        title: trimmed,
-        updateScope: isRecurring ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE
-      });
-    }
-    setIsEditingTitle(false);
-  };
-
-  const handleCancelTitle = (e) => {
-    if (e) e.stopPropagation();
-    setTempTitle(event.title || '');
-    setIsEditingTitle(false);
-  };
-
-  // Abrir o painel de desmembramento carregando o estado de rascunho
-  const openDesmembramento = (e) => {
-    if (e) e.stopPropagation();
-    const existing = event.breakdownItems ? JSON.parse(JSON.stringify(event.breakdownItems)) : [];
-    setDraftSubparts(existing);
-    setNewSubpartName('');
-    setNewSubpartAmount(existing.length > 0 ? '' : (event.amount !== undefined ? event.amount.toString() : ''));
-    setIsEditingAmount(false);
-    setIsDesmembramentoExpanded(true);
-  };
-
-  // Salvar desmembramento definitivamente
-  const handleSaveDesmembramento = (e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    let finalItems = [...draftSubparts];
-    if (newSubpartName.trim()) {
-      const amt = Number(newSubpartAmount) || 0;
-      finalItems.push({
-        id: generateUUID(),
-        name: newSubpartName.trim(),
-        amount: amt
-      });
-      setNewSubpartName('');
-      setNewSubpartAmount('');
-    }
-
-    finalItems = finalItems.map((it) => ({
-      ...it,
-      amount: parseFloat(it.amount) || 0
-    }));
-
-    const calculatedSum = finalItems.reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
-
-    if (onUpdateEventDirect) {
-      onUpdateEventDirect({
-        ...event,
-        amount: finalItems.length > 0 ? calculatedSum : event.amount,
-        breakdownItems: finalItems.length > 0 ? finalItems : undefined,
-        updateScope: amountScope
-      });
-    }
-    setIsDesmembramentoExpanded(false);
-  };
-
-  // Cancelar e fechar desmembramento sem guardar
-  const handleCancelDesmembramento = (e) => {
-    if (e) e.stopPropagation();
-    setDraftSubparts(event.breakdownItems ? JSON.parse(JSON.stringify(event.breakdownItems)) : []);
-    setNewSubpartName('');
-    setNewSubpartAmount('');
-    setIsDesmembramentoExpanded(false);
-  };
-
-  // Handlers para manipular o rascunho (draft)
-  const handleDraftUpdateAmount = (idx, newAmountStr) => {
-    setDraftSubparts((prev) =>
-      prev.map((it, i) => (i === idx ? { ...it, amount: newAmountStr } : it))
-    );
-  };
-
-  const handleDraftUpdateName = (idx, newName) => {
-    setDraftSubparts((prev) =>
-      prev.map((it, i) => (i === idx ? { ...it, name: newName } : it))
-    );
-  };
-
-  const handleDraftDeleteSubpart = (idx, e) => {
-    if (e) e.stopPropagation();
-    setDraftSubparts((prev) => prev.filter((_, i) => i !== idx));
-  };
-
-  const handleDraftAddSubpart = (e) => {
-    if (e) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    if (newSubpartName.trim()) {
-      const amt = Number(newSubpartAmount) || 0;
-      setDraftSubparts((prev) => [
-        ...prev,
-        { id: generateUUID(), name: newSubpartName.trim(), amount: amt }
-      ]);
-      setNewSubpartName('');
-      setNewSubpartAmount('');
-    }
-  };
+  const {
+    amountScope,
+    canEditAmount,
+    canPropagate,
+    draftSubparts,
+    editingSubpartIdx,
+    handleCancelAmount,
+    handleCancelDesmembramento,
+    handleCancelTitle,
+    handleDraftAddSubpart,
+    handleDraftDeleteSubpart,
+    handleDraftUpdateAmount,
+    handleDraftUpdateName,
+    handleSaveAmount,
+    handleSaveDesmembramento,
+    handleSaveTitle,
+    hasBreakdown,
+    isDesmembramentoExpanded,
+    isEditingAmount,
+    isEditingTitle,
+    isRecurring,
+    newSubpartAmount,
+    newSubpartName,
+    openDesmembramento,
+    propagateSubsequent,
+    setEditingSubpartIdx,
+    setIsDesmembramentoExpanded,
+    setIsEditingAmount,
+    setIsEditingTitle,
+    setNewSubpartAmount,
+    setNewSubpartName,
+    setPropagateSubsequent,
+    setTempAmount,
+    setTempTitle,
+    tempAmount,
+    tempTitle
+  } = useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventDirect, normRec });
 
 
   const isMemoryCard = isRegisterEvent || event.category === 'memoria' || event.category === 'memory' || event.category === 'note';

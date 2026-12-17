@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { pt, enUS } from 'date-fns/locale';
-import { createT } from '../../shared/i18n/index.js';
+import { createTranslator } from '../../shared/i18n/translator.js';
+import { getLoadedDictionary, getStoredLanguage, loadDictionary, normalizeLanguage, storeLanguage } from './dictionaries.js';
 
 const LanguageContext = createContext({
   language: 'en',
@@ -9,29 +10,38 @@ const LanguageContext = createContext({
 });
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguageState] = useState(() => {
-    try {
-      // The UI is primarily in Portuguese
-      return localStorage.getItem('timeline_language') || 'pt';
-    } catch {
-      return 'pt';
-    }
+  // The UI is primarily in Portuguese
+  const [language, setLanguageState] = useState(getStoredLanguage);
+  // The dictionary on screen: while another language downloads, the current one stays
+  const [active, setActive] = useState(() => {
+    const dictionary = getLoadedDictionary(language);
+    return dictionary ? { language, dictionary } : null;
   });
 
+  useEffect(() => {
+    let isMounted = true;
+    loadDictionary(language)
+      .then((dictionary) => { if (isMounted) setActive({ language, dictionary }); })
+      .catch((err) => console.error('[LanguageProvider] Failed to load the language:', err));
+    return () => { isMounted = false; };
+  }, [language]);
+
   const setLanguage = (lang) => {
-    const validLang = lang === 'pt' ? 'pt' : 'en';
+    const validLang = normalizeLanguage(lang);
     setLanguageState(validLang);
-    try {
-      localStorage.setItem('timeline_language', validLang);
-    } catch {}
+    storeLanguage(validLang);
   };
 
-  const t = useMemo(() => createT(language), [language]);
+  const shownLanguage = active?.language || language;
+  const t = useMemo(() => createTranslator(active?.dictionary), [active]);
   // date-fns locale matching the UI language (used to format month / day names)
-  const dateLocale = language === 'pt' ? pt : enUS;
+  const dateLocale = shownLanguage === 'pt' ? pt : enUS;
+
+  // Nothing to show until the first language is downloaded (a few milliseconds)
+  if (!active) return null;
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t, dateLocale }}>
+    <LanguageContext.Provider value={{ language: shownLanguage, setLanguage, t, dateLocale }}>
       {children}
     </LanguageContext.Provider>
   );

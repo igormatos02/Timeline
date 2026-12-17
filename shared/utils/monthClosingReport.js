@@ -2,8 +2,8 @@ import { compareMonthCheck } from '../finance/monthCheck.js';
 import { endOfMonth, format, parseISO } from 'date-fns';
 import { enUS, pt } from 'date-fns/locale';
 import { PrintTheme } from '../config/printTheme.js';
-import { ExpenseEventCategory } from '../enums/index.js';
-import { ClosingGroup } from '../finance/monthClosing.js';
+import { ExpenseEventCategory, MovementKind } from '../enums/index.js';
+import { ClosingGroup, ClosingPlace } from '../finance/monthClosing.js';
 import { formatCurrency } from './formatCurrency.js';
 import { DOCUMENT_TABLE_STYLES, RECEIPT_STYLES, escapeHtml, resolveIssuer } from './receiptGenerator.js';
 
@@ -86,6 +86,28 @@ export function buildMonthClosingHtml({ timeboard, currentUser, month, periodTit
   const planTitle = periodTitle ? tk('planTitlePeriod', { planned, settled }) : tk('planTitle', { planned, settled, month: closingMonthLabel(month, language) });
 
   const lastDay = format(endOfMonth(parseISO(`${month}-01`)), 'dd/MM/yyyy');
+  // Every movement received or paid in the month, day by day, to audit it against the bank statements
+  const placeOf = (row) => ({
+    [MovementKind.DEPOSIT_INTERNAL]: `${wallet} → ${account}`,
+    [MovementKind.WITHDRAWAL]: `${account} → ${wallet}`
+  }[row.kind] || (row.place === ClosingPlace.WALLET ? wallet : account));
+  // The money moved between the wallet and the account goes both ways: no total
+  const doneTable = (name, { rows, total }, emptyKey, hasTotal = true) => `
+            <div class="open-title"><span>${escapeHtml(name)}</span><span>${hasTotal ? formatCurrency(total) : ''}</span></div>
+            <table class="charges-table done-table">
+              <colgroup><col class="c-date"><col class="c-date"><col class="c-receipt"><col><col class="c-place"><col class="c-num"></colgroup>
+              <thead><tr><th class="date">${tk('paidOn')}</th><th class="date">${tk('plannedOn')}</th><th>${tk('doneReceipt')}</th><th>${tk('description')}</th><th>${tk('donePlace')}</th><th class="num">${tk('amount')}</th></tr></thead>
+              <tbody>${rows.length > 0 ? rows.map((row) => {
+                const who = escapeHtml(personNames.get(String(row.personId)));
+                return `
+                <tr>
+                  <td class="date">${format(parseISO(row.paidOn), 'dd/MM/yyyy')}</td><td class="date">${format(parseISO(row.date), 'dd/MM/yyyy')}</td><td>${row.receiptNumber || '—'}</td>
+                  <td>${escapeHtml(row.name) || '—'}${who ? ` <span class="who">· ${who}</span>` : ''}</td><td>${escapeHtml(placeOf(row))}</td><td class="num">${formatCurrency(row.amount)}</td>
+                </tr>`;
+              }).join('') : `
+                <tr><td colspan="6" class="empty">${tk(emptyKey)}</td></tr>`}
+              </tbody>
+            </table>`;
   const openTable = (name, { rows, total }, emptyKey, wide = false) => `
           <div${wide ? ' class="wide"' : ''}>
             <div class="open-title"><span>${escapeHtml(name)}</span><span>${formatCurrency(total)}</span></div>
@@ -187,6 +209,10 @@ ${DOCUMENT_TABLE_STYLES}
         .who { color: ${PrintTheme.inkMuted}; }
         .plan { break-inside: avoid; }
         .open-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin: 6px 0 2px; break-after: avoid; }
+        .done-table { table-layout: fixed; width: 100%; }
+        .done-table .c-date { width: 78px; } .done-table .c-receipt { width: 62px; } .done-table .c-place { width: 110px; } .done-table .c-num { width: 80px; }
+        .done-table td { overflow-wrap: anywhere; }
+        .done-hint { font-size: 9.5px; color: ${PrintTheme.inkMuted}; margin: -4px 0 4px; }
         .notes { margin-top: 10px; padding-top: 6px; border-top: 1px solid ${PrintTheme.border}; font-size: 9px; color: ${PrintTheme.inkMuted}; }
         .notes p + p { margin-top: 2px; }
         @media print {
@@ -248,6 +274,14 @@ ${hasShifted ? `
             ${openTable(tk('receivable'), receivable, 'noReceivable')}
             ${openTable(tk('payable'), payable, 'noPayable')}
             ${moves.rows.length > 0 ? openTable(tk('moves', { wallet, account }), moves, 'noPayable', true) : ''}
+          </div>
+
+          <div class="block done">
+            <div class="block-title"><span>${periodTitle ? tk('doneTitlePeriod') : tk('doneTitle', { month: closingMonthLabel(month, language) })}</span></div>
+            <div class="done-hint">${tk('doneHint')}</div>
+            ${doneTable(tk('doneReceived'), closing.done.income, 'noIncome')}
+            ${doneTable(tk('donePaid'), closing.done.outflows, 'noOutflows')}
+            ${closing.done.moves.rows.length > 0 ? doneTable(tk('doneMoves', { wallet, account }), closing.done.moves, 'noPayable', false) : ''}
           </div>
 
           <div class="notes">${notes.map((note) => `<p>${note}</p>`).join('')}</div>

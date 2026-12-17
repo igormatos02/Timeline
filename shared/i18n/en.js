@@ -1819,6 +1819,14 @@ export const en = {
     back: "Back"
   },
   monthClosing: {
+    doneTitle: "Movements of {{month}}",
+    doneTitlePeriod: "Movements of the period",
+    doneHint: "Everything received and paid, day by day, by the date it was done: to check against the statements.",
+    doneReceived: "Received",
+    donePaid: "Paid",
+    doneMoves: "Between {{wallet}} and {{account}}",
+    doneReceipt: "Receipt",
+    donePlace: "Where",
     shiftedTitle: "Done outside the planned time",
     shiftedNone: "Nothing from another time was received or paid.",
     shiftedReceivedMonth: "From other months, received or paid in this one",

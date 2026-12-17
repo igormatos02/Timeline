@@ -228,10 +228,11 @@ timeboardsRouter.post('/:id/accept-invite', async (req, res) => {
   }
 });
 
-// GET /api/timeboards/:id/audit — admins: audit log of the changes to recorded money (newest first)
+// GET /api/timeboards/:id/audit?limit&from&to&before&group&search — admins: audit log of the changes to recorded money
+// (newest first; `before`: instant of the last entry already shown)
 timeboardsRouter.get('/:id/audit', requireCapability(Capability.MANAGE), async (req, res) => {
   try {
-    res.json(await auditService.list(req.params.id));
+    res.json(await auditService.list(req.params.id, req.query));
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message });
   }

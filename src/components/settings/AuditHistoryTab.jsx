@@ -1,10 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync, CalendarClock, Lock, LockOpen } from 'lucide-react';
+import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync, CalendarClock, Lock, LockOpen, Search } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
-import { AuditAction, EventPeriodicity, TimelineColor } from '../../enums/index.js';
+import { AuditAction, AuditActionGroup, EventPeriodicity, TimelineColor } from '../../enums/index.js';
+import { useToast } from '../../context/ToastContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { AuditPeriod, auditInstants, auditPeriodDays } from '../../utils/auditFilters.js';
 import * as api from '../../services/api.js';
+
+const PAGE_SIZE = 100;
+const SEARCH_DELAY_MS = 350;
+const NO_FILTERS = { from: '', to: '', group: '', search: '' };
+const FIELD = { padding: '6px 10px', borderRadius: '8px', border: '1px solid var(--border-glass)', background: 'var(--bg-card)', color: 'var(--text-main)', fontSize: '0.8rem', fontFamily: 'inherit' };
+const FILTER_ROW = { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' };
 
 // Icon and color of each audited action
 const ACTION_STYLE = {
@@ -42,27 +50,120 @@ const VALUE_FIELDS = {
 
 /**
  * Change history of the timeboard (admins): deletions, reverts to pending, cancellations and corrections of
- * money already recorded, with who did it and when (GET /api/timeboards/:id/audit).
+ * money already recorded, with who did it and when (GET /api/timeboards/:id/audit). The last ones are read first, and
+ * the older ones when asked; the filters search the whole history.
  */
 export default function AuditHistoryTab({ timeboardId }) {
   const { t, dateLocale } = useTranslation();
+  const { showToast } = useToast();
   const [entries, setEntries] = useState(null);
   const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  // The search waits for a pause in the typing
+  const [searchText, setSearchText] = useState('');
+  // Only the answer to the last request is shown
+  const requestRef = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setFilters((prev) => (prev.search === searchText.trim() ? prev : { ...prev, search: searchText.trim() })), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  // One more than the page is asked for: when it comes, there are older ones
+  const readPage = (before = '') => api.fetchAuditLog(timeboardId, {
+    ...auditInstants(filters), group: filters.group, search: filters.search, before, limit: PAGE_SIZE + 1
+  });
 
   useEffect(() => {
     if (!timeboardId) return undefined;
-    let active = true;
-    api.fetchAuditLog(timeboardId)
-      .then((rows) => { if (active) { setEntries(rows); setError(''); } })
-      .catch(() => { if (active) { setEntries([]); setError(t('auditLog.loadError')); } });
-    return () => { active = false; };
-  }, [timeboardId, t]);
+    requestRef.current += 1;
+    const request = requestRef.current;
+    const isCurrent = () => request === requestRef.current;
+    setEntries(null);
+    setIsLoadingMore(false);
+    readPage()
+      .then((rows) => { if (isCurrent()) { setEntries(rows.slice(0, PAGE_SIZE)); setHasMore(rows.length > PAGE_SIZE); setError(''); } })
+      .catch(() => { if (isCurrent()) { setEntries([]); setHasMore(false); setError(t('auditLog.loadError')); } });
+    return () => { requestRef.current += 1; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeboardId, filters, t]);
+
+  const handleLoadMore = async () => {
+    const request = requestRef.current;
+    setIsLoadingMore(true);
+    try {
+      const rows = await readPage(entries[entries.length - 1].createdAt);
+      if (request !== requestRef.current) return;
+      setEntries((prev) => [...prev, ...rows.slice(0, PAGE_SIZE)]);
+      setHasMore(rows.length > PAGE_SIZE);
+    } catch {
+      if (request === requestRef.current) showToast(t('auditLog.loadMoreError'), 'error');
+    } finally {
+      if (request === requestRef.current) setIsLoadingMore(false);
+    }
+  };
+
+  const hasFilters = Object.values(filters).some(Boolean) || Boolean(searchText);
+  const clearFilters = () => { setSearchText(''); setFilters(NO_FILTERS); };
+  const isPeriod = (period) => {
+    const days = auditPeriodDays(period);
+    return days.from === filters.from && days.to === filters.to;
+  };
 
   return (
     <div style={{ maxWidth: '720px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div>
         <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '700', color: 'var(--text-main)' }}>{t('auditLog.title')}</h3>
         <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t('auditLog.subtitle')}</p>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={FILTER_ROW}>
+          {Object.values(AuditPeriod).map((period) => (
+            <button
+              key={period}
+              type="button"
+              aria-pressed={isPeriod(period)}
+              className={`btn btn-sm ${isPeriod(period) ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setFilters((prev) => ({ ...prev, ...auditPeriodDays(period) }))}
+            >
+              {t(`auditLog.periods.${period}`)}
+            </button>
+          ))}
+          {['from', 'to'].map((side) => (
+            <label key={side} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {t(`auditLog.${side}`)}
+              <input
+                type="date"
+                value={filters[side]}
+                min={side === 'to' ? filters.from : undefined}
+                max={side === 'from' ? filters.to : undefined}
+                onChange={(e) => setFilters((prev) => ({ ...prev, [side]: e.target.value }))}
+                style={FIELD}
+              />
+            </label>
+          ))}
+        </div>
+        <div style={FILTER_ROW}>
+          <select aria-label={t('auditLog.group')} value={filters.group} onChange={(e) => setFilters((prev) => ({ ...prev, group: e.target.value }))} style={FIELD}>
+            <option value="">{t('auditLog.allGroups')}</option>
+            {Object.values(AuditActionGroup).map((group) => <option key={group} value={group}>{t(`auditLog.groups.${group}`)}</option>)}
+          </select>
+          <div style={{ position: 'relative', flex: '1 1 200px' }}>
+            <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+            <input
+              type="search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder={t('auditLog.search')}
+              aria-label={t('auditLog.search')}
+              style={{ ...FIELD, width: '100%', boxSizing: 'border-box', paddingLeft: '30px' }}
+            />
+          </div>
+          {hasFilters && <button type="button" className="btn btn-sm btn-secondary" onClick={clearFilters}>{t('auditLog.clear')}</button>}
+        </div>
       </div>
 
       {entries === null ? (
@@ -73,7 +174,7 @@ export default function AuditHistoryTab({ timeboardId }) {
         <div style={{ fontSize: '0.85rem', color: TimelineColor.DANGER }}>{error}</div>
       ) : entries.length === 0 ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-          <History size={16} /> {t('auditLog.empty')}
+          <History size={16} /> {t(hasFilters ? 'auditLog.noMatch' : 'auditLog.empty')}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -143,6 +244,14 @@ export default function AuditHistoryTab({ timeboardId }) {
               </div>
             );
           })}
+          {hasMore ? (
+            <button type="button" className="btn btn-secondary" disabled={isLoadingMore} onClick={handleLoadMore} style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              {isLoadingMore && <Loader2 size={14} className="animate-spin" />}
+              {t('auditLog.loadMore', { count: PAGE_SIZE })}
+            </button>
+          ) : (
+            <span style={{ alignSelf: 'center', fontSize: '0.74rem', color: 'var(--text-dim)' }}>{t('auditLog.allShown')}</span>
+          )}
         </div>
       )}
     </div>

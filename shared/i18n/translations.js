@@ -1961,6 +1961,25 @@ export const translations = {
 
     // Change history (audit log) of a timeboard
     auditLog: {
+      from: "From",
+      to: "To",
+      group: "Kind of change",
+      allGroups: "All changes",
+      search: "Search by the name of the entry",
+      clear: "Clear filters",
+      noMatch: "No changes found with these filters.",
+      loadMore: "Load {{count}} more",
+      loadMoreError: "Could not load more changes. Try again.",
+      allShown: "There are no older changes.",
+      periods: { all: "All", thisMonth: "This month", lastMonth: "Last month", thisYear: "This year" },
+      groups: {
+        deleted: "Deletions and ended series",
+        cancelled: "Cancellations and reactivations",
+        corrected: "Corrections",
+        reverted: "Back to pending",
+        payment_date: "Payment dates",
+        months: "Months closed and reopened"
+      },
       tab: "Change history",
       title: "Change history",
       subtitle: "Deletions, reverts to pending, cancellations and corrections of money already recorded.",
@@ -5029,6 +5048,25 @@ export const translations = {
 
     // Histórico de alterações (auditoria) do timeboard
     auditLog: {
+      from: "De",
+      to: "Até",
+      group: "Tipo de alteração",
+      allGroups: "Todas as alterações",
+      search: "Pesquisar pelo nome do lançamento",
+      clear: "Limpar filtros",
+      noMatch: "Nenhuma alteração com estes filtros.",
+      loadMore: "Carregar mais {{count}}",
+      loadMoreError: "Não foi possível carregar mais alterações. Tenta de novo.",
+      allShown: "Não há alterações mais antigas.",
+      periods: { all: "Tudo", thisMonth: "Este mês", lastMonth: "Mês passado", thisYear: "Este ano" },
+      groups: {
+        deleted: "Exclusões e séries terminadas",
+        cancelled: "Cancelamentos e reativações",
+        corrected: "Correções",
+        reverted: "Voltou a pendente",
+        payment_date: "Datas de pagamento",
+        months: "Meses fechados e reabertos"
+      },
       tab: "Histórico de alterações",
       title: "Histórico de alterações",
       subtitle: "Eliminações, reversões a pendente, cancelamentos e correções de dinheiro já lançado.",

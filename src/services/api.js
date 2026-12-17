@@ -317,8 +317,9 @@ export const closeMonth = (timeboardId, month) => closedMonthRequest(timeboardId
 export const reopenMonth = (timeboardId, month, reason) => closedMonthRequest(timeboardId, month, { method: 'DELETE', body: JSON.stringify({ reason }) });
 
 // Audit log of a timeboard (admins): changes to money already recorded, newest first
-export async function fetchAuditLog(timeboardId) {
-  const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/audit`, { headers: getHeaders() });
+export async function fetchAuditLog(timeboardId, filters = {}) {
+  const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+  const res = await apiFetch(`${API_BASE}/timeboards/${timeboardId}/audit?${query}`, { headers: getHeaders() });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error(body.error || res.statusText);

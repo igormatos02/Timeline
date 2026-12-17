@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.29.7](https://github.com/igormatos02/Timeline/compare/v0.29.6...v0.29.7) (2026-12-17)
+
+
+### Refactors
+
+* split the loan calculations by task ([77141b4](https://github.com/igormatos02/Timeline/commit/77141b48bbd09e8645eba40071996b43a9dca866))
+
 ### [0.29.6](https://github.com/igormatos02/Timeline/compare/v0.29.5...v0.29.6) (2026-12-17)
 
 

@@ -20,7 +20,13 @@ export function useTimelinePosition({ timelineId, eventsCount, activeFinancialTa
       const headerGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-gap')) || 0;
       const totalStickyOffset = navHeight + headerGap + dockHeight + 14;
 
-      const elementDocTop = targetNode.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+      // The first month loaded: keep the button that loads later months, just above it, in sight too
+      const container = targetNode.closest('.vertical-timeline-container');
+      const futureRow = container?.querySelector('.future-horizon-row');
+      const isFirstMonth = container?.querySelector('[data-month-key]') === targetNode;
+      const anchorNode = futureRow && isFirstMonth ? futureRow : targetNode;
+
+      const elementDocTop = anchorNode.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
       const targetY = elementDocTop - totalStickyOffset;
 
       window.scrollTo({ top: Math.max(0, targetY), behavior });

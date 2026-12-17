@@ -1,38 +1,18 @@
 import React from 'react';
-import { TimelineColor } from '../../enums/index.js';
-import { ArrowDown } from 'lucide-react';
+import { ChevronsDown } from 'lucide-react';
 
-// Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
+// Round button on the line of the timeline (below the last month): loads 12 more months; what it does is in the tooltip
 export default function PastHorizonButton({
   onLoadMorePast,
   t
 }) {
   if (!onLoadMorePast) return null;
+  const label = t('timeline.loadMorePast');
   return (
-    <div className="past-horizon-row">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        onClick={onLoadMorePast}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '9px 22px',
-          borderRadius: '24px',
-          background: `linear-gradient(135deg, ${TimelineColor.PRIMARY}2e, ${TimelineColor.PURPLE}2e)`,
-          border: `1px solid ${TimelineColor.PRIMARY}73`,
-          color: 'var(--primary-light)',
-          fontWeight: '700',
-          fontSize: '0.84rem',
-          cursor: 'pointer',
-          boxShadow: 'var(--shadow-lg)',
-          transition: 'all var(--transition-fast)'
-        }}
-      >
-        <ArrowDown size={15} />
-        <span>{t('timeline.loadMorePast')}</span>
+    <div className="past-horizon-row horizon-row">
+      <button type="button" className="horizon-btn" onClick={onLoadMorePast} title={label} aria-label={label}>
+        <ChevronsDown size={16} />
       </button>
     </div>
   );
-  }
+}

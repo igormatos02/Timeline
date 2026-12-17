@@ -1,38 +1,18 @@
 import React from 'react';
-import { TimelineColor } from '../../enums/index.js';
-import { ArrowUp } from 'lucide-react';
+import { ChevronsUp } from 'lucide-react';
 
-// Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
+// Round button on the line of the timeline (above the first month): loads 12 more months; what it does is in the tooltip
 export default function FutureHorizonButton({
   onLoadMoreFuture,
   t
 }) {
   if (!onLoadMoreFuture) return null;
+  const label = t('timeline.projectMoreFuture');
   return (
-    <div className="future-horizon-row">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
-        onClick={onLoadMoreFuture}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '9px 22px',
-          borderRadius: '24px',
-          background: `linear-gradient(135deg, ${TimelineColor.PRIMARY}2e, ${TimelineColor.PURPLE}2e)`,
-          border: `1px solid ${TimelineColor.PRIMARY}73`,
-          color: 'var(--primary-light)',
-          fontWeight: '700',
-          fontSize: '0.84rem',
-          cursor: 'pointer',
-          boxShadow: 'var(--shadow-lg)',
-          transition: 'all var(--transition-fast)'
-        }}
-      >
-        <ArrowUp size={15} />
-        <span>{t('timeline.projectMoreFuture')}</span>
+    <div className="future-horizon-row horizon-row">
+      <button type="button" className="horizon-btn" onClick={onLoadMoreFuture} title={label} aria-label={label}>
+        <ChevronsUp size={16} />
       </button>
     </div>
   );
-  }
+}

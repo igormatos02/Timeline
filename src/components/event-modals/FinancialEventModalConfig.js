@@ -247,7 +247,7 @@ const investmentConfig = {
     investimento_outros: InvestmentEventCategory.OTHER
   },
   defaultStatus: EventStatus.PLANNED,
-  useBreakdown: false,
+  useBreakdown: true, // split the amount into subparts, as in the wallet
   showAmount: true,
   showAutomatic: true,
   showInitialTarget: false,

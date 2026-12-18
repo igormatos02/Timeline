@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.34.2](https://github.com/igormatos02/Timeline/compare/v0.34.1...v0.34.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* the balance keeps its bar in income mode, and the menu shows the chosen color ([cac0cc6](https://github.com/igormatos02/Timeline/commit/cac0cc67b96d7261aefe460f2bc4d08bd08c7e9b))
+
 ### [0.34.1](https://github.com/igormatos02/Timeline/compare/v0.34.0...v0.34.1) (2026-12-17)
 
 

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, Download, X, Calendar, ChevronDown, Check, Mail, Send, Loader2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import DueDatePicker from '../ui/DueDatePicker.jsx';
@@ -78,7 +79,9 @@ export default function ReceiptModal({
     }
   };
 
-  return (
+  // On the page itself: opened from inside a panel with a glass effect (the balance header), the window would be
+  // held inside that panel instead of covering the screen
+  return createPortal(
     <div
       className="modal-overlay"
       onClick={onClose}
@@ -389,6 +392,7 @@ export default function ReceiptModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

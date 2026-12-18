@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.36.0](https://github.com/igormatos02/Timeline/compare/v0.35.1...v0.36.0) (2026-12-18)
+
+
+### Features
+
+* lighter cards for moves that only change where the money is ([3ec99a3](https://github.com/igormatos02/Timeline/commit/3ec99a33265919bae8c29358abedd07d055ec15c))
+
 ### [0.35.1](https://github.com/igormatos02/Timeline/compare/v0.35.0...v0.35.1) (2026-12-18)
 
 

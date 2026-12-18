@@ -48,7 +48,6 @@ import {
   INVESTMENT_CATEGORY_META,
   CONDO_INCOME_CATEGORY_META,
   CONDO_EXPENSE_CATEGORY_META,
-  CONDO_INVESTMENT_CATEGORY_META
 } from './event-modals/FinancialEventModalConfig.js';
 import { getPaletteTheme } from '../../shared/config/colorPalettes.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
@@ -685,7 +684,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
           // Pocket expenses use the expense categories
           ? (isCondoflow ? [[CONDO_EXPENSE_CATEGORY_META, 'condoExpenseCategories']] : [[EXPENSE_CATEGORY_META, 'expenseCategories']])
           : isInvestmentEvent && !isPocketOutflowEvent && !isTransferEvent
-            ? [[isCondoflow ? CONDO_INVESTMENT_CATEGORY_META : null, 'investmentCategories'], [INVESTMENT_CATEGORY_META, 'investmentCategories']]
+            ? [[isCondoflow ? CONDO_INCOME_CATEGORY_META : null, 'incomeCategories'], [INVESTMENT_CATEGORY_META, 'investmentCategories']]
             : []
   ).filter(([metaMap]) => metaMap);
 

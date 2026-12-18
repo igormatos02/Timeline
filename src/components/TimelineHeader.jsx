@@ -73,19 +73,24 @@ function TimelineHeaderContent(rawProps) {
 
   const typeLower = (timeline.type || '').toLowerCase();
 
+  // Wallet and account: the all / income / outflow switch narrows the list only (not in the person view)
+  const flowSwitch = props.onChangeBalanceMode
+    ? <BalanceModeSwitch value={props.selectedBalanceMode || BalanceViewMode.ALL} onChange={props.onChangeBalanceMode} />
+    : null;
+
   switch (typeLower) {
     case TimelineType.BALANCE:
       return <BalanceHeaderByMode {...props} />;
 
     case TimelineType.INCOME:
     case TimelineType.WALLET:
-      return <IncomeTimelineHeader {...props} />;
+      return <IncomeTimelineHeader {...props} headerSwitch={flowSwitch} />;
 
     case TimelineType.EXPENSE:
       return <ExpenseTimelineHeader {...props} />;
 
     case TimelineType.INVESTMENT:
-      return <InvestmentTimelineHeader {...props} />;
+      return <InvestmentTimelineHeader {...props} headerSwitch={flowSwitch} />;
 
     case TimelineType.REMINDER:
       return <ReminderTimelineHeader {...props} />;

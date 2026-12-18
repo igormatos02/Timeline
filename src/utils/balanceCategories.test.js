@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BalanceViewMode, EventStatus, EventType, ExpenseEventCategory, IncomeEventCategory, MovementKind, TimelineType } from '../enums/index.js';
-import { balanceCategoryOf, matchesBalanceCategories, presentBalanceCategories } from './balanceCategories.js';
+import { balanceCategoryOf, isInFlowMode, matchesBalanceCategories, presentBalanceCategories } from './balanceCategories.js';
 
 const timelineTypeMap = new Map([['cash', TimelineType.WALLET], ['bank', TimelineType.INVESTMENT], ['out', TimelineType.EXPENSE]]);
 const move = (id, eventType, timelineId, category, extra = {}) => ({ id, eventId: id, date: '2026-12-05', amount: 10, status: EventStatus.PENDING, eventType, timelineId, category, ...extra });
@@ -40,5 +40,14 @@ describe('category filter of the balance', () => {
   it('offers only the categories the movements have', () => {
     expect([...presentBalanceCategories(events, { timelineTypeMap, mode: BalanceViewMode.INCOME })].sort()).toEqual([IncomeEventCategory.CONDO_PAYMENT, IncomeEventCategory.RESERVE_FUND].sort());
     expect(presentBalanceCategories(events, { timelineTypeMap, mode: BalanceViewMode.ALL }).size).toBe(0);
+  });
+
+  it('lists in the wallet and account modes only what comes in or goes out, never the moves between them', () => {
+    const outside = move('outside', EventType.WITHDRAWAL, 'bank', ExpenseEventCategory.BANK_FEES, { isExternal: true });
+    const toCash = move('to-cash', EventType.WITHDRAWAL, 'bank', null);
+    const listed = (mode) => [fee, light, outside, toCash, toBank].filter((ev) => isInFlowMode(ev, { timelineTypeMap, mode })).map((ev) => ev.id);
+    expect(listed(BalanceViewMode.INCOME)).toEqual(['fee']);
+    expect(listed(BalanceViewMode.OUTFLOW)).toEqual(['light', 'outside']);
+    expect(listed(BalanceViewMode.ALL)).toHaveLength(5);
   });
 });

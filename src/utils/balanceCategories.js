@@ -9,23 +9,32 @@ const knownOr = (category, known, other) => {
 };
 
 /**
- * Category a movement is filtered by in the balance, for its mode: in "income" what comes in by income category, in
- * "outflow" what goes out by expense category, the loan payments together under MovementKind.LOAN_INSTALLMENT.
+ * Category a movement is filtered by in the balance, wallet and account, for their mode: in "income" what comes in
+ * from outside by income category, in "outflow" what goes out (expenses, loan payments, withdrawals to the outside)
+ * by expense category, the loan payments together under MovementKind.LOAN_INSTALLMENT.
  * Categories outside `known` ({ income, expense } lists: the board's own, e.g. a condominium's) fall under "other".
  * null when the movement is not of that mode (or the mode is "all").
  */
 export function balanceCategoryOf(ev, timelineTypeMap, mode, known = {}) {
-  const { kind } = classifyMovement(ev, timelineTypeMap);
+  const { kind, isExternal } = classifyMovement(ev, timelineTypeMap);
   if (mode === BalanceViewMode.INCOME && (kind === MovementKind.INCOME || kind === MovementKind.DEPOSIT_EXTERNAL)) {
     return knownOr(ev.category, known.income || INCOME_CATEGORIES, IncomeEventCategory.OTHER);
   }
   if (mode === BalanceViewMode.OUTFLOW) {
     if (kind === MovementKind.LOAN_INSTALLMENT || kind === MovementKind.AMORTIZATION) return MovementKind.LOAN_INSTALLMENT;
-    if (kind === MovementKind.EXPENSE || kind === MovementKind.SAVINGS_EXPENSE) {
+    if (kind === MovementKind.EXPENSE || kind === MovementKind.SAVINGS_EXPENSE || (kind === MovementKind.WITHDRAWAL && isExternal)) {
       return knownOr(ev.category, known.expense || EXPENSE_CATEGORIES, ExpenseEventCategory.OTHER);
     }
   }
   return null;
+}
+
+/**
+ * Whether a movement is listed in the wallet or account mode: "all" lists everything; "income" and "outflow" only
+ * what comes in or goes out (moves between the wallet, the bank and the reserves only change where the money is).
+ */
+export function isInFlowMode(ev, { timelineTypeMap, mode }) {
+  return mode === BalanceViewMode.ALL || balanceCategoryOf(ev, timelineTypeMap, mode) !== null;
 }
 
 /** Whether a movement passes the balance category filter: everything passes in "all" or with nothing selected. */

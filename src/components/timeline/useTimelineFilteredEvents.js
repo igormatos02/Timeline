@@ -1,10 +1,10 @@
 import { matchesWalletCategories } from '../../utils/walletCategories.js';
 import { useMemo } from 'react';
-import { isPocketTransferEvent, AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
+import { isPocketTransferEvent, AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { format } from 'date-fns';
 import { CONDO_EXPENSE_CATEGORY_IDS, balanceKnownCategories } from './timelineFilterItems.js';
-import { matchesBalanceCategories } from '../../utils/balanceCategories.js';
+import { isInFlowMode, matchesBalanceCategories } from '../../utils/balanceCategories.js';
 import { GENERAL_SPACE_KEY, isMovementInSpace } from '../../../shared/finance/savingsSpaces.js';
 import { balanceRowView, isInBalanceSelection } from './balanceTransfers.js';
 
@@ -31,7 +31,6 @@ export function useTimelineFilteredEvents({
   selectedWalletCategories,
   selectedBalanceCategories = [],
   selectedLabelFilter,
-  selectedMovementTypes,
   selectedOutflowTypes,
   selectedStatusFilters,
   selectedTimelineIds,
@@ -150,9 +149,6 @@ export function useTimelineFilteredEvents({
           matchesCategory = ev.category === selectedCategoryFilter || ev.eventType === selectedCategoryFilter;
         }
       }
-      if (timeline.type === TimelineType.INVESTMENT && selectedMovementTypes.length > 0 && !selectedMovementTypes.includes(getAccountMovementType(ev))) {
-        matchesCategory = false;
-      }
       if (timeline.type === TimelineType.EXPENSE && selectedOutflowTypes.length > 0
         && !selectedOutflowTypes.includes(getOutflowType(ev.isReference ? ev.referenceKind : MovementKind.EXPENSE))) {
         matchesCategory = false;
@@ -214,6 +210,11 @@ export function useTimelineFilteredEvents({
       } else {
         const isThisTimeline = ev.timelineId === timeline.id || ev.timelineOriginId === timeline.id || ev.timeline_id === timeline.id;
         if (!isThisTimeline) return false;
+        // Wallet and account modes: only what comes in or goes out, and the categories of that side
+        if (balanceMode !== BalanceViewMode.ALL) {
+          const flowOptions = { timelineTypeMap: balanceTimelineTypeMap, mode: balanceMode, selected: selectedBalanceCategories, known: balanceKnownCategories(isCondoflow) };
+          if (!isInFlowMode(ev, flowOptions) || !matchesBalanceCategories(ev, flowOptions)) return false;
+        }
       }
 
       // Respeitar os limites do horizonte de tempo. Eventos anteriores ao início de cálculo continuam visíveis
@@ -260,7 +261,6 @@ export function useTimelineFilteredEvents({
     periodMonthIndex,
     isPeriodActive,
     isCondoflow,
-    selectedMovementTypes,
     selectedOutflowTypes,
     balanceMode,
     balanceTimelineTypeMap,

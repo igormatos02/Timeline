@@ -755,6 +755,7 @@ export const en = {
     gas: "Gas",
     cleaning: "Cleaning",
     services: "Services",
+    building_improvements: "Building improvements",
     bank_fees: "Bank fees / Commissions",
     transfers_donations: "Transfers & donations",
     other: "Other"
@@ -767,6 +768,7 @@ export const en = {
     gas: "Gas supply",
     cleaning: "Cleaning of the common areas",
     services: "Maintenance and other contracted services",
+    building_improvements: "Works and equipment that improve the building",
     bank_fees: "Account maintenance, transfer fees and other bank charges",
     transfers_donations: "Money sent to someone else that is not a purchase (a donation, a refund)",
     other: "Other condominium expenses"
@@ -776,26 +778,11 @@ export const en = {
   condoIncomeCategoryDesc: {
     condo_payment: "Monthly fees paid by the owners",
     reserve_fund: "Contributions to the common reserve fund",
+    refund: "Refunds received by the condominium",
     other: "Other condominium income"
   },
 
   // Investment Categories
-
-  // Names of the condominium account deposit categories
-  condoInvestmentCategories: {
-    condo_payment: "Condominium Payment",
-    reserve_fund: "Reserve Fund",
-    refund: "Refund",
-    other: "Other"
-  },
-
-  // Descriptions of the condominium account deposit categories (selection boxes)
-  condoInvestmentCategoryDesc: {
-    condo_payment: "Monthly fees deposited in the account",
-    reserve_fund: "Contributions to the common reserve fund",
-    refund: "Refunds received by the condominium",
-    other: "Other deposits in the account"
-  },
 
   // Reminder Categories
 
@@ -1615,6 +1602,7 @@ export const en = {
     travel: "Travel",
     personal_care: "Personal Care",
     services: "Services",
+    building_improvements: "Building improvements",
     bank_fees: "Bank fees / Commissions",
     transfers_donations: "Transfers & donations",
     cleaning: "Cleaning",
@@ -1625,6 +1613,7 @@ export const en = {
   incomeCategories: {
     condo_payment: "Condominium Payment",
     reserve_fund: "Reserve Fund",
+    refund: "Refund",
     salary: "Salary",
     meal_allowance: "Meal Allowance",
     bonus: "Bonus",

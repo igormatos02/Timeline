@@ -753,6 +753,7 @@ export const pt = {
     gas: "Gás",
     cleaning: "Limpeza",
     services: "Serviços",
+    building_improvements: "Melhorias no prédio",
     bank_fees: "Custos bancários / Comissões",
     transfers_donations: "Transferências e doações",
     other: "Outros"
@@ -765,6 +766,7 @@ export const pt = {
     gas: "Fornecimento de gás",
     cleaning: "Limpeza das partes comuns",
     services: "Manutenção e outros serviços contratados",
+    building_improvements: "Obras e equipamentos que melhoram o prédio",
     bank_fees: "Manutenção de conta, transferências e outras comissões bancárias",
     transfers_donations: "Dinheiro enviado a outra pessoa que não é uma compra (uma doação, um reembolso)",
     other: "Outras despesas do condomínio"
@@ -774,26 +776,11 @@ export const pt = {
   condoIncomeCategoryDesc: {
     condo_payment: "Quotas mensais dos condóminos",
     reserve_fund: "Contribuições para o fundo comum de reserva",
+    refund: "Reembolsos recebidos pelo condomínio",
     other: "Outras entradas do condomínio"
   },
 
   // Investment Categories
-
-  // Names of the condominium account deposit categories
-  condoInvestmentCategories: {
-    condo_payment: "Pagamento de Condomínio",
-    reserve_fund: "Fundo de Reserva",
-    refund: "Reembolso",
-    other: "Outros"
-  },
-
-  // Descriptions of the condominium account deposit categories (selection boxes)
-  condoInvestmentCategoryDesc: {
-    condo_payment: "Quotas mensais depositadas na conta",
-    reserve_fund: "Contribuições para o fundo comum de reserva",
-    refund: "Reembolsos recebidos pelo condomínio",
-    other: "Outros depósitos na conta"
-  },
 
   // Reminder Categories
 
@@ -1540,6 +1527,7 @@ export const pt = {
     travel: "Viagens",
     personal_care: "Cuidados Pessoais",
     services: "Serviços / Assinaturas",
+    building_improvements: "Melhorias no prédio",
     bank_fees: "Custos bancários / Comissões",
     transfers_donations: "Transferências e doações",
     cleaning: "Limpeza",
@@ -1550,6 +1538,7 @@ export const pt = {
   incomeCategories: {
     condo_payment: "Pagamento de Condomínio",
     reserve_fund: "Fundo de Reserva",
+    refund: "Reembolso",
     salary: "Salário",
     meal_allowance: "Subsídio de Alimentação",
     bonus: "Bónus / Gratificação",

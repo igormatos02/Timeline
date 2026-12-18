@@ -36,6 +36,8 @@ export default function InvestmentTimelineHeader({
   // Transfer form between the current account and a pocket (contribution / withdrawal)
   onOpenWithdrawModal = null,
   onEdit,
+  // The all / income / outflow switch (narrows the list below)
+  headerSwitch = null,
   selectedEntityId,
   isIndividualView,
   onToggleIndividualView
@@ -214,7 +216,8 @@ export default function InvestmentTimelineHeader({
         />
       }
       right={
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          {headerSwitch}
           <EntityViewSwitch
             selectedEntityId={selectedEntityId}
             isIndividualView={isIndividualView}

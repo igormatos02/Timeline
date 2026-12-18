@@ -21,7 +21,6 @@ const baseProps = {
   selectedCategoryFilter: EventStatus.ALL,
   selectedExpenseCategories: [],
   selectedLabelFilter: EventStatus.ALL,
-  selectedMovementTypes: [],
   selectedOutflowTypes: [],
   selectedStatusFilters: [],
   selectedTimelineIds: [],

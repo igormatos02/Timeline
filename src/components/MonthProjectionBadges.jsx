@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, Check, Layers, Wallet } from 'lucide-react';
+import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, Layers, Wallet } from 'lucide-react';
 import { formatCurrency as defaultFormatCurrency } from '../utils/formatCurrency.js';
 import {
   MonthProjectionMode,
@@ -11,14 +11,9 @@ import {
 } from '../enums/index.js';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import SegmentedSwitch from './ui/SegmentedSwitch.jsx';
+import FilledCheck from './ui/FilledCheck.jsx';
 import { MonthFlowView } from '../../shared/finance/financialPosition.js';
 
-// Settled: a white check on a full circle in the button's color, so that it reads as done
-const FilledCheck = ({ size = 12 }) => (
-  <span style={{ width: size, height: size, borderRadius: '50%', background: 'currentColor', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-    <Check size={Math.round(size * 0.72)} strokeWidth={3.5} color={TimelineColor.WHITE} />
-  </span>
-);
 
 /**
  * MonthProjectionBadges

@@ -7,6 +7,8 @@ import { getTimelineTypeIconComponent, hasLightHeaderBar } from '../../utils/tim
 
 export default function HeaderShell({
   timeline,
+  // Space between the bar and the open body
+  bodyTopPadding = '14px',
   collapsed,
   onToggle,
   onToggleCollapse,
@@ -84,7 +86,7 @@ export default function HeaderShell({
       </div>
 
       {/* Closed: only a thin white strip of the body, under the bar */}
-      <div className="hero-body" style={{ padding: collapsed ? '7px 20px' : '14px 20px' }}>{!collapsed && children}</div>
+      <div className="hero-body" style={{ padding: collapsed ? '7px 20px' : `${bodyTopPadding} 20px 14px` }}>{!collapsed && children}</div>
     </div>
   );
 }

@@ -2169,6 +2169,15 @@ export const pt = {
 
   // Balance Timeline Header
   balanceHeader: {
+    accumulatedUntil: "Saldo acumulado até {month}",
+    chartsView: "Gráficos",
+    distributionView: "Distribuição",
+    realizedViewHint: "Efetivado: só o que já foi pago ou recebido, até hoje",
+    plannedViewHint: "Planejado: tudo o que está previsto até ao fim da Projeção, pago ou não",
+    lateIncome: "Entradas em atraso",
+    lateOutflows: "Saídas em atraso",
+    pendingIncomeUntil: "Entradas pendentes até {month}",
+    pendingOutflowsUntil: "Saídas pendentes até {month}",
     viewModeLabel: "Mostrar",
     viewModeAll: "Tudo",
     viewModeIncome: "Entradas",
@@ -2212,7 +2221,6 @@ export const pt = {
     realCapitalCostTitle: "Custo total real estimado (Capital Financiado + Juros + Impostos)",
     futureProjection: "Projeção Futura",
     pastProjection: "Projeção Passada",
-    projectionDirectionLabel: "Direção da projeção",
     pastHorizon: "Horizonte Passado:",
     minusMonths: "-{count} Meses",
     minusYear: "-{count} Ano",

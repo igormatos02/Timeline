@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import {
-  Layers,
-  Sparkles,
-  Compass,
   Clock,
   TrendingUp,
-  TrendingDown,
   Wallet
 } from 'lucide-react';
 import { format, parseISO, subMonths, addMonths, differenceInCalendarMonths } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { accumulatedBalances, computeBalanceTotals, computePocketsInitialTotal, periodBreakdown } from '../../utils/balanceMetrics.js';
+import { computeBalanceTotals, computePocketsInitialTotal, pendingByPlace, periodBreakdown, plannedBalances, settledBalances } from '../../utils/balanceMetrics.js';
+import { readableShade } from '../../utils/readableShade.js';
 import { computeMoneySummary } from '../../../shared/finance/moneySummary.js';
 import MoneySummaryPanel from '../summary/MoneySummaryPanel.jsx';
 
@@ -30,7 +27,6 @@ import {
   AmortizationStrategy,
   TimelineColor,
   TIMELINE_COLOR_PRESETS,
-  ProjectionDirection,
   ProjectionView,
   isCancelledStatus,
   isLoanTimelineType,
@@ -43,19 +39,20 @@ import * as api from '../../services/api.js';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import { PieDonut } from '../ui/DonutChart.jsx';
-import IncomeEvolutionChart from '../IncomeEvolutionChart.jsx';
 import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import Last6MonthsTimeSeriesChart from './Last6MonthsTimeSeriesChart.jsx';
 import { balanceHeaderFigures, pastStartMonthOf } from '../../utils/balanceHeaderFigures.js';
 
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
-import SegmentSwitch from '../ui/SegmentSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import HeaderEditButton from './HeaderEditButton.jsx';
 import HeaderViewToggle from './HeaderViewToggle.jsx';
+import BalancePendingCard from './BalancePendingCard.jsx';
+import SegmentedSwitch from '../ui/SegmentedSwitch.jsx';
+import FilledCheck from '../ui/FilledCheck.jsx';
 
 export default function BalanceTimelineHeader({
   // Extra control shown next to the header actions (the balance mode switch)
@@ -84,18 +81,19 @@ export default function BalanceTimelineHeader({
 }) {
   const { t, language } = useTranslation();
   const dateLocale = language === 'en' ? enUS : pt;
-  // View of the header (summary / where is my money / evolution): controlled by the parent when it passes a
-  // setter, otherwise kept here (the evolution view is only offered when the parent controls the view)
+  // View of the header (summary / charts / distribution): controlled by the parent when it passes a setter,
+  // otherwise kept here
   const [localViewMode, setLocalViewMode] = useState(activeViewModeProp);
   const activeViewMode = setActiveViewModeProp ? activeViewModeProp : localViewMode;
   const setActiveViewMode = setActiveViewModeProp || setLocalViewMode;
   const currentMonthStr = format(new Date(), 'yyyy-MM');
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
   const [chosenMonthsAhead, setProjectionMonthsAhead] = useState(0);
-  // Future: the slider moves forward from today; past: it moves back from today to the calculation start
-  const [projectionDirection, setProjectionDirection] = useState(ProjectionDirection.FUTURE);
-  const isPastProjection = projectionDirection === ProjectionDirection.PAST;
-  const [projectionView, setProjectionView] = useState(ProjectionView.PLANNED);
+  // Settled or planned: chosen at the top of the header, it drives its figures (summary, projection); settled by default
+  const [projectionView, setProjectionView] = useState(ProjectionView.REALIZED);
+  // The projection looks ahead with the planned view (only what is planned is in the future) and back with the
+  // settled one (only the past has what was done)
+  const isPastProjection = projectionView === ProjectionView.REALIZED;
   // Further than what is loaded: the rest is loaded first, and until then the projection stays at the last month
   // that has all its movements (never an incomplete value)
   const { monthsAhead: loadedMonths, loadAllFuture } = useBoardHorizon();
@@ -112,7 +110,8 @@ export default function BalanceTimelineHeader({
   const investmentTimeline = React.useMemo(() => (allTimelines || []).find((t) => normalizeTimelineType(t?.type) === TimelineType.INVESTMENT), [allTimelines]);
   const primaryLoanTimeline = React.useMemo(() => (allTimelines || []).find((t) => isLoanTimelineType(t?.type)), [allTimelines]);
 
-  const paletteTheme = React.useMemo(() => getPaletteTheme(timeline?.color, getFixedTimelineColor(TimelineType.BALANCE)), [timeline?.color]);
+  // The color chosen for the balance (its bar); the cards keep the fixed one
+  const paletteTheme = React.useMemo(() => getPaletteTheme(timeline?.barColor || timeline?.color, getFixedTimelineColor(TimelineType.BALANCE)), [timeline?.barColor, timeline?.color]);
   const incomePalette = React.useMemo(() => getPaletteTheme(incomeTimeline?.color, TimelineColor.INCOME), [incomeTimeline?.color]);
   const expensePalette = React.useMemo(() => getPaletteTheme(expenseTimeline?.color, TimelineColor.EXPENSE), [expenseTimeline?.color]);
   const investmentPalette = React.useMemo(() => getPaletteTheme(investmentTimeline?.color, TimelineColor.INVESTMENT), [investmentTimeline?.color]);
@@ -303,6 +302,7 @@ export default function BalanceTimelineHeader({
   const renderShell = (body) => (
       <HeaderShell
         timeline={timeline}
+        bodyTopPadding="10px"
         collapsed={collapsed}
         onToggle={() => setIsCollapsed(!collapsed)}
         headerColor={headerColor}
@@ -362,16 +362,7 @@ export default function BalanceTimelineHeader({
     targetHorizonMonthStr,
     ledgerRows
   });
-  const {
-    realizedIncome,
-    realizedExpenses,
-    realizedInvestmentsDeductions,
-    realizedInvestmentsTotal,
-    realizedLoanPaid,
-    pendingReceived,
-    pendingSpent,
-    plannedAmortized
-  } = balanceTotals;
+  const { pendingReceived, pendingSpent, plannedAmortized } = balanceTotals;
 
   // "Where is my money" (shared engine): effective movements up to the current month, loans from their metrics
   const moneySummary = activeViewMode === HeaderViewMode.WHERE
@@ -406,25 +397,48 @@ export default function BalanceTimelineHeader({
     isFutureProjection,
     projectionView
   });
+  // The money there is (initial values included): today, or at the horizon with everything entered up to it
+  const balanceInitials = { walletInitial: incomeInitialValue, accountInitial: totalPocketsInitial };
+  const summaryBalances = isPlannedView ? plannedBalances(balanceTotals, balanceInitials) : settledBalances(balanceTotals, balanceInitials);
+  const horizonMonthLabel = format(parseISO(`${targetHorizonMonthStr}-01`), 'MMM/yyyy', { locale: dateLocale });
+  // Movements still to be done: the late ones (settled view) or every one up to the horizon (planned view)
+  const pending = activeViewMode === HeaderViewMode.SUMMARY
+    ? pendingByPlace(isPlannedView
+      ? { events: eventsList, timelineTypeMap, toMonth: targetHorizonMonthStr }
+      : { events: eventsList, timelineTypeMap, beforeDay: format(todayDate, 'yyyy-MM-dd') })
+    : null;
 
   return renderShell(
     <>
         {/* Conteúdo Expandido com Métricas e Gráficos */}
         {!collapsed && (
-          <div style={{ paddingTop: '14px' }}>
+          <div>
             {/* Barra de Controles: Switcher Resumo / Onde está o dinheiro / Gráfico */}
             {(
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
                 <HeaderViewToggle
+                  plain
                   value={activeViewMode}
                   onChange={setActiveViewMode}
                   color={paletteTheme.primary}
                   options={[
-                    { id: HeaderViewMode.SUMMARY, labelKey: 'balanceHeader.summaryView', icon: Layers },
-                    ...(setActiveViewModeProp ? [{ id: HeaderViewMode.GRAPH, labelKey: 'balanceHeader.evolutionView', icon: Sparkles }] : []),
-                    { id: HeaderViewMode.WHERE, labelKey: 'moneySummary.tab', icon: Compass }
+                    { id: HeaderViewMode.SUMMARY, labelKey: 'balanceHeader.summaryView' },
+                    { id: HeaderViewMode.GRAPH, labelKey: 'balanceHeader.chartsView' },
+                    { id: HeaderViewMode.WHERE, labelKey: 'balanceHeader.distributionView' }
                   ]}
                 />
+                {activeViewMode === HeaderViewMode.SUMMARY && (
+                <SegmentedSwitch
+                  iconOnly
+                  ariaLabel={t('balanceHeader.projectionViewLabel')}
+                  value={projectionView}
+                  onChange={(view) => { setProjectionView(view); setProjectionMonthsAhead(0); }}
+                  options={[
+                    { id: ProjectionView.PLANNED, labelKey: 'balanceHeader.planned', hintKey: 'balanceHeader.plannedViewHint', icon: Clock, color: paletteTheme.primary },
+                    { id: ProjectionView.REALIZED, labelKey: 'balanceHeader.realized', hintKey: 'balanceHeader.realizedViewHint', icon: FilledCheck, color: paletteTheme.primary }
+                  ]}
+                />
+                )}
               </div>
             )}
   
@@ -437,140 +451,7 @@ export default function BalanceTimelineHeader({
                 t={t}
               />
             ) : activeViewMode === HeaderViewMode.GRAPH ? (
-              <IncomeEvolutionChart
-                timeline={timeline}
-                allTimelines={allTimelines}
-                events={eventsList}
-                computeStartDate={computeStartDate}
-                initialBalance={incomeInitialValue + totalPocketsInitial}
-              />
-            ) : (
-              <>
-                {/* Grid Principal 2x2 padronizado com Donut SVGs */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-                  {/* Quadrante 1: BALANÇO ATÉ O HORIZONTE */}
-                  <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {(() => {
-                      const totalReceivedVal = finMetrics.totalReceived ?? 0;
-                      const totalSpentVal = finMetrics.totalSpent ?? 0;
-                      const totalInvestedVal = (finMetrics.totalInvested ?? 0) + totalPocketsInitial;
-                      const initialVal = incomeInitialValue + totalPocketsInitial;
-                      const totalRemainingDebtVal = finMetrics.totalRemainingDebt ?? 0;
-                      const netVal = finMetrics.netRealized;
-                      // The highlighted figure is everything there is: the wallet and the account, as in the closings
-                      const totalVal = accumulatedBalances(
-                        { realizedIncome, realizedExpenses, realizedLoanPaid, realizedInvestmentsDeductions, realizedInvestmentsTotal },
-                        { walletInitial: incomeInitialValue, accountInitial: totalPocketsInitial }
-                      ).total;
-  
-                      const isPositive = totalVal >= 0;
-                      const netColor = isPositive ? TimelineColor.SUCCESS : TimelineColor.EXPENSE;
-  
-                      return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
-                          {/* Bloco Destaque Principal do Saldo Líquido */}
-                          <div
-                            style={{
-                              background: `linear-gradient(135deg, ${netColor}1c, ${netColor}08)`,
-                              border: `1.5px solid ${netColor}44`,
-                              boxShadow: `0 4px 18px ${netColor}1a, inset 0 0 12px ${netColor}0d`,
-                              borderRadius: '12px',
-                              padding: '12px 14px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '6px'
-                            }}
-                          >
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <Wallet size={14} style={{ color: netColor, opacity: 0.9 }} />
-                                <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                                  {t('balanceHeader.netRealizedAccumulated')}
-                                </span>
-                              </div>
-                              <span
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px',
-                                  fontSize: '0.64rem',
-                                  fontWeight: '800',
-                                  padding: '2px 7px',
-                                  borderRadius: '999px',
-                                  background: `${netColor}22`,
-                                  color: netColor
-                                }}
-                              >
-                                {isPositive ? <TrendingUp size={11} strokeWidth={2.5} /> : <TrendingDown size={11} strokeWidth={2.5} />}
-                              </span>
-                            </div>
-                            <div
-                              style={{
-                                fontSize: '1.85rem',
-                                fontWeight: '900',
-                                color: netColor,
-                                lineHeight: 1.1,
-                                letterSpacing: '-0.025em',
-                                textShadow: `0 0 20px ${netColor}4d`
-                              }}
-                            >
-                              {isPositive ? '+' : ''}{formatCurrency(totalVal)}
-                            </div>
-                          </div>
-  
-                          {/* Indicador do Período (Abaixo da Caixa do Saldo) */}
-                          <div style={{ fontSize: '0.70rem', fontWeight: '700', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '0 2px' }}>
-                            {t('balanceHeader.currentBalanceTitle', { month: currentMonthLabel })}
-                          </div>
-  
-                          {/* How the total is reached: initial values + received - spent, of the wallet and the account (what
-                              only passes from one to the other is in neither) */}
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px' }}>
-                            {initialVal !== 0 && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.initialValues')}</span>
-                                <strong style={{ color: 'var(--text-main)', fontSize: '0.74rem' }}>{formatCurrency(initialVal).replace(',00', '')}</strong>
-                              </div>
-                            )}
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                              <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.inflows')}</span>
-                              <strong style={{ color: incomePalette.primary, fontSize: '0.74rem' }}>
-                                +{formatCurrency(totalReceivedVal).replace(',00', '')}
-                              </strong>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                              <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.outflows')}</span>
-                              <strong style={{ color: expensePalette.primary, fontSize: '0.74rem' }}>-{formatCurrency(totalSpentVal).replace(',00', '')}</strong>
-                            </div>
-                            {(hasLoanTimeline && totalRemainingDebtVal > 0) && (
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.due')}</span>
-                                <strong style={{ color: loanPalette.primary, fontSize: '0.74rem' }}>{formatCurrency(totalRemainingDebtVal).replace(',00', '')}</strong>
-                              </div>
-                            )}
-                          </div>
-  
-                          {/* What the highlighted total is made of: the wallet (money in hand) and the bank account (current
-                              account and pockets) */}
-                          {(hasInvestmentTimeline || totalInvestedVal > 0) && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '6px', borderTop: '1px dashed var(--border-glass)' }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>
-                                  {t(timeboard?.type === TimeboardType.CONDOFLOW ? 'balanceHeader.walletBalanceCondo' : 'balanceHeader.walletBalance')}
-                                </span>
-                                <strong style={{ color: netVal < 0 ? TimelineColor.EXPENSE : incomePalette.primary, fontSize: '0.74rem' }}>{formatCurrency(netVal)}</strong>
-                              </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.70rem', alignItems: 'center' }}>
-                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.bankBalance')}</span>
-                                <strong style={{ color: investmentPalette.primary, fontSize: '0.74rem' }}>{formatCurrency(totalInvestedVal)}</strong>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })()}
-                  </div>
-  
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   {/* Quadrante 2: DISTRIBUIÇÃO DE RENDIMENTOS NO PERÍODO / ANUAL */}
                   <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
@@ -719,7 +600,82 @@ export default function BalanceTimelineHeader({
                       );
                     })()}
                   </div>
-  
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {/* Net balance and what is still pending */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+                  {/* Net balance: the money there is, in the wallet and in the account */}
+                  <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {(() => {
+                      // In cents, so the color follows the amount shown: red whenever it is below zero
+                      const totalVal = Math.round(summaryBalances.total * 100) / 100 || 0;
+                      const isPositive = totalVal >= 0;
+                      // Solid, dark enough for the white text
+                      const netColor = readableShade(isPositive ? TimelineColor.SUCCESS : TimelineColor.EXPENSE);
+                      return (
+                        <>
+                          <div
+                            style={{
+                              background: netColor,
+                              color: 'var(--text-white)',
+                              boxShadow: `0 4px 14px color-mix(in srgb, ${netColor} 30%, transparent)`,
+                              borderRadius: '12px',
+                              padding: '12px 14px',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '6px'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <Wallet size={14} style={{ opacity: 0.9, flexShrink: 0 }} />
+                              <span style={{ fontSize: '0.72rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.5px', opacity: 0.92 }}>
+                                {t('balanceHeader.accumulatedUntil', { month: horizonMonthLabel })}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '1.85rem', fontWeight: '900', lineHeight: 1.1, letterSpacing: '-0.025em' }}>
+                              {isPositive ? '+' : ''}{formatCurrency(totalVal)}
+                            </div>
+                          </div>
+
+                          {(hasInvestmentTimeline || summaryBalances.account !== 0) && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '0 2px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', alignItems: 'center' }}>
+                                <span style={{ color: 'var(--text-dim)' }}>
+                                  {t(timeboard?.type === TimeboardType.CONDOFLOW ? 'balanceHeader.walletBalanceCondo' : 'balanceHeader.walletBalance')}
+                                </span>
+                                <strong style={{ color: summaryBalances.wallet < 0 ? TimelineColor.EXPENSE : incomePalette.primary, fontSize: '0.84rem' }}>{formatCurrency(summaryBalances.wallet)}</strong>
+                              </div>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', alignItems: 'center' }}>
+                                <span style={{ color: 'var(--text-dim)' }}>{t('balanceHeader.bankBalance')}</span>
+                                <strong style={{ color: investmentPalette.primary, fontSize: '0.84rem' }}>{formatCurrency(summaryBalances.account)}</strong>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
+
+                  {/* What is still to be done, in the wallet and in the account */}
+                  <BalancePendingCard
+                    title={isPlannedView ? t('balanceHeader.pendingIncomeUntil', { month: projectedHorizonLabel }) : t('balanceHeader.lateIncome')}
+                    side={pending.income}
+                    walletName={incomeTimeline?.name}
+                    walletColor={incomePalette.primary}
+                    accountName={investmentTimeline?.name}
+                    accountColor={investmentPalette.primary}
+                  />
+                  <BalancePendingCard
+                    title={isPlannedView ? t('balanceHeader.pendingOutflowsUntil', { month: projectedHorizonLabel }) : t('balanceHeader.lateOutflows')}
+                    side={pending.outflows}
+                    walletName={incomeTimeline?.name}
+                    walletColor={incomePalette.primary}
+                    accountName={investmentTimeline?.name}
+                    accountColor={investmentPalette.primary}
+                  />
+                </div>
+
                   {/* Quadrante 3: EMPRÉSTIMOS E FINANCIAMENTOS */}
                   {hasLoanTimeline && (
                     <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -888,8 +844,7 @@ export default function BalanceTimelineHeader({
                       })()}
                     </div>
                   )}
-                </div>
-  
+
                 {/* 🔵 LINHA 2: PREVISTOS & PROJEÇÃO */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
@@ -897,28 +852,6 @@ export default function BalanceTimelineHeader({
                       <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: `linear-gradient(135deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`, display: 'inline-block' }} />
                       {t(isPastProjection ? 'balanceHeader.pastProjection' : 'balanceHeader.futureProjection')}
                     </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <SegmentSwitch
-                        label={t('balanceHeader.projectionViewLabel')}
-                        color={paletteTheme.primary}
-                        value={projectionView}
-                        onChange={setProjectionView}
-                        options={[
-                          { id: ProjectionView.PLANNED, label: t('balanceHeader.planned') },
-                          { id: ProjectionView.REALIZED, label: t('balanceHeader.realized') }
-                        ]}
-                      />
-                      <SegmentSwitch
-                        label={t('balanceHeader.projectionDirectionLabel')}
-                        color={paletteTheme.primary}
-                        value={projectionDirection}
-                        onChange={(direction) => { setProjectionDirection(direction); setProjectionMonthsAhead(0); }}
-                        options={[
-                          { id: ProjectionDirection.FUTURE, label: t('balanceHeader.futureProjection') },
-                          { id: ProjectionDirection.PAST, label: t('balanceHeader.pastProjection') }
-                        ]}
-                      />
-                    </div>
                   </div>
   
                   {/* Slider de Horizonte */}
@@ -1122,7 +1055,7 @@ export default function BalanceTimelineHeader({
                     );
                   })()}
                 </div>
-              </>
+              </div>
             )}
           </div>
         )}

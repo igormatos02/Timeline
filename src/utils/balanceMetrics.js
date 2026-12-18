@@ -1,5 +1,5 @@
-import { EventType, TimelineType, normalizeTimelineType } from '../enums/index.js';
-import { classifyMovement } from '../../shared/finance/movements.js';
+import { EventType, MovementKind, TimelineType, normalizeTimelineType } from '../enums/index.js';
+import { classifyMovement, isActiveMovement, moneyDateOf } from '../../shared/finance/movements.js';
 import { accountInitialTotal } from '../../shared/finance/savingsSpaces.js';
 import { ledgerPosition } from '../../shared/finance/ledgerTotals.js';
 import { computeFinancialPosition, computeMonthlyFlows, getMonthRowFlows, MonthFlowView, sumMonthlyFlows } from '../../shared/finance/financialPosition.js';
@@ -92,7 +92,18 @@ export function computeBalanceTotals({ events = [], timelineTypeMap = new Map(),
     pendingReceived: cents(receivedOf(planned) - receivedOf(settledByHorizon)),
     pendingSpent: cents(spentOf(planned) - spentOf(settledByHorizon)),
     plannedLoanPaidAndDue: planned.loanPaid,
-    plannedAmortized: planned.amortized
+    plannedAmortized: planned.amortized,
+    // Everything up to the horizon (done and pending), per place: for the balances at the horizon (plannedBalances)
+    plannedIncome: planned.income,
+    plannedExpenses: planned.expensesFromAvailable,
+    plannedInvestmentsDeductions: planned.savingsFromAvailable,
+    plannedInvestmentsTotal: planned.savingsNet,
+    // Done up to the horizon, per place: for the balances at a past month (settledBalances)
+    settledIncome: settled.income,
+    settledExpenses: settled.expensesFromAvailable,
+    settledLoanPaid: settled.loanPaid,
+    settledInvestmentsDeductions: settled.savingsFromAvailable,
+    settledInvestmentsTotal: settled.savingsNet
   };
 }
 
@@ -105,6 +116,71 @@ export function accumulatedBalances(totals, { walletInitial = 0, accountInitial 
   const wallet = walletInitial + totals.realizedIncome - totals.realizedExpenses - totals.realizedLoanPaid - totals.realizedInvestmentsDeductions;
   const account = accountInitial + totals.realizedInvestmentsTotal;
   return { wallet, account, total: wallet + account };
+}
+
+/**
+ * Money there will be at the horizon with everything entered up to it, done or pending (same parts as
+ * accumulatedBalances): in the wallet, in the account and both together.
+ */
+export function plannedBalances(totals, initials) {
+  return accumulatedBalances({
+    realizedIncome: totals.plannedIncome,
+    realizedExpenses: totals.plannedExpenses,
+    realizedLoanPaid: totals.plannedLoanPaidAndDue,
+    realizedInvestmentsDeductions: totals.plannedInvestmentsDeductions,
+    realizedInvestmentsTotal: totals.plannedInvestmentsTotal
+  }, initials);
+}
+
+/**
+ * Money there was at the end of the horizon month with only what was done up to it (the same as accumulatedBalances
+ * when the horizon is the current month): in the wallet, in the account and both together.
+ */
+export function settledBalances(totals, initials) {
+  return accumulatedBalances({
+    realizedIncome: totals.settledIncome,
+    realizedExpenses: totals.settledExpenses,
+    realizedLoanPaid: totals.settledLoanPaid,
+    realizedInvestmentsDeductions: totals.settledInvestmentsDeductions,
+    realizedInvestmentsTotal: totals.settledInvestmentsTotal
+  }, initials);
+}
+
+// Side (income / outflows) and place (wallet / account) of what comes from or goes to the outside; money that only
+// moves between the wallet and the account, or between pockets, is in neither
+const PENDING_SIDE_PLACE = Object.freeze({
+  [MovementKind.INCOME]: ['income', TimelineType.WALLET],
+  [MovementKind.DEPOSIT_EXTERNAL]: ['income', TimelineType.INVESTMENT],
+  [MovementKind.EXPENSE]: ['outflows', TimelineType.WALLET],
+  [MovementKind.LOAN_INSTALLMENT]: ['outflows', TimelineType.WALLET],
+  [MovementKind.AMORTIZATION]: ['outflows', TimelineType.WALLET],
+  [MovementKind.SAVINGS_EXPENSE]: ['outflows', TimelineType.INVESTMENT]
+});
+
+/**
+ * Movements still to be done, counted per side and place: { income, outflows }, each { [TimelineType.WALLET],
+ * [TimelineType.INVESTMENT] } with { count, amount }. `beforeDay` ('yyyy-MM-dd'): only the late ones (due before
+ * that day); `toMonth` ('yyyy-MM'): every pending one up to that month, the late ones included.
+ */
+export function pendingByPlace({ events = [], timelineTypeMap = new Map(), beforeDay = null, toMonth = null }) {
+  const emptySide = () => ({ [TimelineType.WALLET]: { count: 0, amount: 0 }, [TimelineType.INVESTMENT]: { count: 0, amount: 0 } });
+  const result = { income: emptySide(), outflows: emptySide() };
+  (events || []).forEach((ev) => {
+    if (!ev || !ev.date || !isActiveMovement(ev)) return;
+    const day = moneyDateOf(ev);
+    if (beforeDay && day >= beforeDay) return;
+    if (toMonth && day.substring(0, 7) > toMonth) return;
+    const m = classifyMovement(ev, timelineTypeMap);
+    if (m.isReference || m.isEffective) return;
+    const sidePlace = m.kind === MovementKind.WITHDRAWAL
+      ? (m.isExternal ? ['outflows', TimelineType.INVESTMENT] : null)
+      : PENDING_SIDE_PLACE[m.kind];
+    if (!sidePlace) return;
+    const entry = result[sidePlace[0]][sidePlace[1]];
+    entry.count += 1;
+    entry.amount = cents(entry.amount + m.amount);
+  });
+  return result;
 }
 
 /**

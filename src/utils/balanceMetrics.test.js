@@ -4,7 +4,7 @@ import { computeMonthClosing } from '../../shared/finance/monthClosing.js';
 import { GENERAL_SPACE_KEY, accountInitialValue, computeSpaceBalances } from '../../shared/finance/savingsSpaces.js';
 import { ledgerEntriesFor } from '../../shared/finance/ledgerEntries.js';
 import { groupLedgerEntries } from '../../shared/finance/ledgerTotals.js';
-import { accumulatedBalances, balanceByMonth, computeBalanceTotals, computePocketsInitialTotal, periodBreakdown } from './balanceMetrics.js';
+import { accumulatedBalances, balanceByMonth, computeBalanceTotals, computePocketsInitialTotal, pendingByPlace, periodBreakdown, plannedBalances, settledBalances } from './balanceMetrics.js';
 
 const account = { id: 'account', type: TimelineType.INVESTMENT, initialValue: 1000 };
 const wallet = { id: 'wallet', type: TimelineType.WALLET, initialValue: 70 };
@@ -141,5 +141,50 @@ describe('charts of the balance header', () => {
     ]);
     expect(months.get('2026-12').balance).toBe(accumulatedBalances(totals, { walletInitial: 70, accountInitial: 1000 }).total);
     expect(balanceByMonth({ events: known, timelineTypeMap, months: ['2026-12'], initial: 1070 }).get('2026-12').balance).toBe(1495);
+  });
+});
+
+describe('summary of the balance header', () => {
+  const event = (id, date, amount, eventType, status, extra = {}) => ({ id, eventId: id, date, amount, eventType, status, timelineId: 'wallet', ...extra });
+  const inAccount = { timelineId: 'account' };
+  const timelineTypeMap = new Map([wallet, account].map((tl) => [tl.id, tl.type]));
+  const events = [
+    event('fee-paid', '2026-11-05', 900, EventType.INCOME, EventStatus.RECEIVED),
+    event('fee-late', '2026-11-20', 300, EventType.INCOME, EventStatus.PENDING),
+    event('bank-late', '2026-12-01', 50, EventType.INVESTMENT, EventStatus.PENDING, { ...inAccount, isExternal: true }),
+    event('light-late', '2026-12-02', 40, EventType.EXPENSE, EventStatus.PENDING),
+    event('works-late', '2026-12-03', 200, EventType.POCKET_EXPENSE, EventStatus.PENDING, inAccount),
+    event('save-late', '2026-12-04', 100, EventType.INVESTMENT, EventStatus.PENDING, inAccount),
+    event('fee-next', '2027-01-10', 300, EventType.INCOME, EventStatus.PENDING),
+    event('light-next', '2027-02-02', 45, EventType.EXPENSE, EventStatus.PENDING)
+  ];
+
+  it('counts the late ones per place, without the money that only changes place', () => {
+    const late = pendingByPlace({ events, timelineTypeMap, beforeDay: '2026-12-18' });
+    expect(late.income).toEqual({ [TimelineType.WALLET]: { count: 1, amount: 300 }, [TimelineType.INVESTMENT]: { count: 1, amount: 50 } });
+    expect(late.outflows).toEqual({ [TimelineType.WALLET]: { count: 1, amount: 40 }, [TimelineType.INVESTMENT]: { count: 1, amount: 200 } });
+  });
+
+  it('counts every pending one up to the horizon, the late ones included', () => {
+    const planned = pendingByPlace({ events, timelineTypeMap, toMonth: '2027-01' });
+    expect(planned.income[TimelineType.WALLET]).toEqual({ count: 2, amount: 600 });
+    expect(planned.outflows[TimelineType.WALLET]).toEqual({ count: 1, amount: 40 });
+  });
+
+  it('gives the balances at the horizon with the pending ones, and today with only what was done', () => {
+    const totals = computeBalanceTotals({ events, timelineTypeMap, computeFromMonth: '2026-01', currentMonthStr: '2026-12', targetHorizonMonthStr: '2027-01' });
+    const initials = { walletInitial: 70, accountInitial: 1000 };
+    expect(accumulatedBalances(totals, initials)).toEqual({ wallet: 970, account: 1000, total: 1970 });
+    // Wallet: 70 + 900 + 300 + 300 - 40 - 100 (to the account); account: 1000 + 50 + 100 - 200
+    expect(plannedBalances(totals, initials)).toEqual({ wallet: 1430, account: 950, total: 2380 });
+  });
+
+  it('gives the settled balances at a past month, and the ones of today at the current month', () => {
+    const initials = { walletInitial: 70, accountInitial: 1000 };
+    const withLater = [...events, event('fee-dec', '2026-12-01', 400, EventType.INCOME, EventStatus.RECEIVED)];
+    const at = (month) => computeBalanceTotals({ events: withLater, timelineTypeMap, computeFromMonth: '2026-01', currentMonthStr: '2026-12', targetHorizonMonthStr: month });
+    expect(settledBalances(at('2026-11'), initials)).toEqual({ wallet: 970, account: 1000, total: 1970 });
+    expect(settledBalances(at('2026-12'), initials)).toEqual(accumulatedBalances(at('2026-12'), initials));
+    expect(settledBalances(at('2026-12'), initials).total).toBe(2370);
   });
 });

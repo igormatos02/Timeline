@@ -31,7 +31,6 @@ export { HistoryPeriod, HISTORY_PERIOD_MONTHS } from './HistoryPeriod.js';
 export { DiaryPublishStatus } from './DiaryPublishStatus.js';
 export { ReportType, ReportGroupBy, ClosingPeriod, ReceiptPart } from './ReportType.js';
 export { HeaderDefaultState } from './HeaderDefaultState.js';
-export { ProjectionDirection } from './ProjectionDirection.js';
 export { ProjectionView } from './ProjectionView.js';
 export { MonthProjectionMode } from './MonthProjectionMode.js';
 export { AccountMovementType, getAccountMovementType } from './AccountMovementType.js';

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.38.0](https://github.com/igormatos02/Timeline/compare/v0.37.0...v0.38.0) (2026-12-18)
+
+
+### Features
+
+* account header like the balance one ([c0f173e](https://github.com/igormatos02/Timeline/commit/c0f173e527bade2786dfa6e2ab8c2529cfec37bb))
+
 ## [0.37.0](https://github.com/igormatos02/Timeline/compare/v0.36.0...v0.37.0) (2026-12-18)
 
 

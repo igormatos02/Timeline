@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.37.0](https://github.com/igormatos02/Timeline/compare/v0.36.0...v0.37.0) (2026-12-18)
+
+
+### Features
+
+* manage the account reserves in a popup ([6b27863](https://github.com/igormatos02/Timeline/commit/6b27863f8803572d51db33a913a59b794c88b321))
+
 ## [0.36.0](https://github.com/igormatos02/Timeline/compare/v0.35.1...v0.36.0) (2026-12-18)
 
 

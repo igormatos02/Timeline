@@ -1,6 +1,7 @@
 import React from 'react';
 import { useEventCard } from './EventCardContext.jsx';
-import { CATEGORY_PICKER_POPOVER_WIDTH } from './cardUtils.js';
+import { CATEGORY_PICKER_MAX_HEIGHT, CATEGORY_PICKER_POPOVER_WIDTH } from './cardUtils.js';
+import { popoverPlacement } from '../../utils/popoverPlacement.js';
 import { TimelineColor } from '../../enums/index.js';
 import { ChevronDown } from 'lucide-react';
 
@@ -26,7 +27,11 @@ export default function EventCategoryBadge({ onPositiveCard }) {
   const openCategoryPicker = (e) => {
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();
-    setCategoryPickerPos({ top: rect.bottom + 4, left: Math.max(8, Math.min(rect.left, window.innerWidth - CATEGORY_PICKER_POPOVER_WIDTH - 8)) });
+    // Below the badge, or above it near the bottom of the screen, always fully visible (it scrolls inside)
+    setCategoryPickerPos({
+      ...popoverPlacement(rect, window.innerHeight, CATEGORY_PICKER_MAX_HEIGHT),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - CATEGORY_PICKER_POPOVER_WIDTH - 8))
+    });
     setIsCategoryPickerOpen((open) => !open);
   };
   return (

@@ -29,10 +29,11 @@ export default function EventCategoryPicker() {
       style={{
         position: 'fixed',
         top: categoryPickerPos.top,
+        bottom: categoryPickerPos.bottom,
         left: categoryPickerPos.left,
         zIndex: 1000,
         width: `${CATEGORY_PICKER_POPOVER_WIDTH}px`,
-        maxHeight: '320px',
+        maxHeight: `${categoryPickerPos.maxHeight}px`,
         overflowY: 'auto',
         padding: '6px',
         borderRadius: '10px',

@@ -14,7 +14,7 @@ import { changesOccurrence, seriesUpdateScope } from '../../../shared/finance/se
 import { EventType, TimelineType, EventStatus, EventPeriodicity, EventRecurrence, EventUpdateMode, LoanEventCategory, isPositiveStatus, isCancelledStatus, normalizeRecurrence, isPocketTransferEvent, PersonRole, AuditAction, normalizeTimelineType } from '../../../shared/enums/index.js';
 import { timeboardRepository } from '../../infrastructure/database/supabase/SupabaseTimeboardRepository.js';
 import { needsAccountingStart } from '../../../shared/finance/accountingStart.js';
-import { isLockableMovement, changedLockedFields } from '../../../shared/finance/corrections.js';
+import { isLockableMovement, changedCategory, changedLockedFields } from '../../../shared/finance/corrections.js';
 import { t, wholeSeriesUpdates } from './financial-events/eventServiceHelpers.js';
 import { EventQueries } from './financial-events/EventQueries.js';
 import { EventStatusChanges } from './financial-events/EventStatusChanges.js';
@@ -160,8 +160,8 @@ export class FinancialEventService {
       this._validateAccountTransfer({ ...existing, ...directUpdates });
     }
 
-    // Effective movements are locked (shared/finance/corrections.js): only cancelling, or cosmetic changes
-    // (title, notes, labels, receipt data) are allowed; mistakes are fixed with "Correct"
+    // Effective movements are locked (shared/finance/corrections.js): only cancelling, or changes that move no money
+    // (title, notes, labels, receipt data, category) are allowed; mistakes are fixed with "Correct"
     if (existing && isLockableMovement(existing)) {
       const { status: occurrenceStatus, date: occurrenceDate } = await this._getOccurrenceState(id, existing);
       if (isPositiveStatus(occurrenceStatus)) {
@@ -183,6 +183,9 @@ export class FinancialEventService {
             error.code = 'EVENT_LOCKED';
             throw error;
           }
+          // Another category is allowed, recorded first: without the record nothing changes
+          const category = changedCategory(inForce, directUpdates);
+          if (category) await this._recordCategoryAudit(existing, occurrenceDate || existing.date, { ...category, actor: context.actor });
         }
       }
     }

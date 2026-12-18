@@ -123,6 +123,7 @@ export const pt = {
 
   // Toast Notifications
   toast: {
+    categoryChanged: "Categoria alterada para {{category}}",
     loanInstallmentDeleteBlocked: "As parcelas de empréstimo não podem ser eliminadas individualmente. Edite ou elimine o contrato.",
     eventSavedSuccess: "Evento guardado com sucesso na base de dados!",
     eventCreatedSuccess: "Evento adicionado com sucesso na base de dados!",
@@ -2075,6 +2076,7 @@ export const pt = {
       cancel: "Cancelado",
       correct: "Corrigido",
       change_payment_date: "Data de pagamento alterada",
+      change_category: "Categoria alterada",
       close_month: "Mês fechado",
       reopen_month: "Mês reaberto"
     }

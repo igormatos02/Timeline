@@ -3,7 +3,7 @@ import { classifyMovement, isEffectiveMovement } from './movements.js';
 
 /**
  * Effective movements are locked: they never go back to pending and their financial data (amount, date, type,
- * category, space, timeline) never changes. A mistake is fixed with "Correct": the original occurrence is
+ * space, timeline) never changes. The category may change (it moves no money): the change is recorded in the history. A mistake is fixed with "Correct": the original occurrence is
  * cancelled (zero impact, kept in the history) and a new movement is created with the right data.
  * Loan installments and amortizations follow the loan rules (phase 5) and are not covered here.
  */
@@ -40,12 +40,17 @@ const LOCKED_FIELDS = [
   ['amount', (ev) => ev.amount, sameAmount],
   ['date', (ev) => ev.date, sameDate],
   ['eventType', (ev) => ev.eventType ?? ev.event_type, sameText],
-  ['category', (ev) => ev.category, sameText],
   ['pocketId', (ev) => ev.pocketId ?? ev.pocket_id, sameId],
   ['targetPocketId', (ev) => ev.targetPocketId ?? ev.target_pocket_id, sameId],
   ['isExternal', (ev) => ev.isExternal ?? ev.is_external, sameFlag],
   ['timelineId', (ev) => ev.timelineId ?? ev.timeline_id, sameId]
 ];
+
+/** Category an update gives a movement, when it is another one than it has (null when it keeps its category). */
+export function changedCategory(original, updates) {
+  if (!original || !updates || updates.category === undefined) return null;
+  return sameText(original.category, updates.category) ? null : { from: original.category ?? null, to: updates.category ?? null };
+}
 
 /**
  * Financial fields that an update would change on a movement (only the fields present in the update count).

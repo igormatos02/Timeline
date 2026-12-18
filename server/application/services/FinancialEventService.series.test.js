@@ -134,6 +134,17 @@ describe('updateEvent on a recurring series', () => {
     await save('2027-01', { status: EventStatus.RECEIVED, title: 'Quota', name: 'Quota' });
     expect(month('2027-01')).toMatchObject({ title: 'Quota', amount: 60 });
   });
+
+  it('a paid month can change its category (it moves no money), recorded in the history', async () => {
+    pay(2027, 1);
+
+    await save('2027-01', { status: EventStatus.RECEIVED, category: 'reserve' });
+
+    expect(month('2027-01')).toMatchObject({ category: 'reserve', amount: 50 });
+    expect(audit.at(-1)).toMatchObject({ action: AuditAction.CHANGE_CATEGORY, occurrenceDate: '2027-01-08' });
+    expect(audit.at(-1).details.changes).toEqual([{ field: 'category', from: 'fees', to: 'reserve' }]);
+    await expect(save('2027-01', { status: EventStatus.RECEIVED, amount: 70 })).rejects.toThrow();
+  });
 });
 
 const remove = (key, deletionMode, options = {}) => {

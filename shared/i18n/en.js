@@ -125,6 +125,7 @@ export const en = {
 
   // Toast Notifications
   toast: {
+    categoryChanged: "Category changed to {{category}}",
     loanInstallmentDeleteBlocked: "Loan installments cannot be deleted one by one. Edit or delete the loan contract.",
     eventSavedSuccess: "Event saved successfully to database!",
     eventCreatedSuccess: "Event created successfully in database!",
@@ -2077,6 +2078,7 @@ export const en = {
       cancel: "Cancelled",
       correct: "Corrected",
       change_payment_date: "Payment date changed",
+      change_category: "Category changed",
       close_month: "Month closed",
       reopen_month: "Month reopened"
     }

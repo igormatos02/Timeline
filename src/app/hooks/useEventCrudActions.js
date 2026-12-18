@@ -243,7 +243,8 @@ export function useEventCrudActions({
     saveAsync();
   };
 
-  const handleUpdateEventDirect = useCallback(async (rawUpdatedEvent) => {
+  // `successMessage`: shown once the server has saved the change (the screen already shows it before)
+  const handleUpdateEventDirect = useCallback(async (rawUpdatedEvent, { successMessage = '' } = {}) => {
     if (!rawUpdatedEvent || !rawUpdatedEvent.id) return;
 
     // Shared notices are shown inside another timeline: restore their own timeline before saving
@@ -327,6 +328,7 @@ export function useEventCrudActions({
         updateScope: updatedEvent.updateScope || scope
       });
       await refreshTimelines();
+      if (successMessage) showToast(successMessage, 'success');
     } catch (err) {
       // The optimistic change was not saved: reload the real state from the server and tell the user
       console.error('Error updating event directly:', err);

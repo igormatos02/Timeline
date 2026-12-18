@@ -29,7 +29,8 @@ import {
   isLoanTimelineType,
   normalizeTimelineType,
   TimeboardType,
-  getFixedTimelineColor
+  getFixedTimelineColor,
+  HeaderViewMode
 } from '../../enums/index.js';
 import * as api from '../../services/api.js';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
@@ -44,6 +45,7 @@ import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useBoardHorizon } from '../../context/BoardHorizonContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import HeaderEditButton from './HeaderEditButton.jsx';
+import HeaderViewToggle from './HeaderViewToggle.jsx';
 import BalancePendingCard from './BalancePendingCard.jsx';
 import ProjectionHorizonPicker from './ProjectionHorizonPicker.jsx';
 import SegmentedSwitch from '../ui/SegmentedSwitch.jsx';
@@ -71,7 +73,9 @@ export default function BalanceTimelineHeader({
   // Person chosen in the list (the header stays the board's): their history and clearance documents
   personDocuments = null,
   onOpenHistory,
-  onOpenClearance
+  onOpenClearance,
+  // The board's reports (only for who may print): a "Reports" tab next to the summary, built only when open
+  reports = null
 }) {
   const { t, language } = useTranslation();
   const dateLocale = language === 'en' ? enUS : pt;
@@ -80,6 +84,8 @@ export default function BalanceTimelineHeader({
   const [chosenMonthsAhead, setProjectionMonthsAhead] = useState(0);
   // Settled or planned: chosen at the top of the header, it drives its figures (summary, projection); settled by default
   const [projectionView, setProjectionView] = useState(ProjectionView.REALIZED);
+  const [viewMode, setViewMode] = useState(HeaderViewMode.SUMMARY);
+  const showReports = Boolean(reports) && viewMode === HeaderViewMode.REPORTS;
   // The projection looks ahead with the planned view (only what is planned is in the future) and back with the
   // settled one (only the past has what was done)
   const isPastProjection = projectionView === ProjectionView.REALIZED;
@@ -331,7 +337,20 @@ export default function BalanceTimelineHeader({
           <div>
             {/* Barra de Controles: Switcher Resumo / Onde está o dinheiro / Gráfico */}
             {(
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', marginBottom: '2px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: reports ? 'space-between' : 'flex-end', gap: '8px', flexWrap: 'wrap', marginBottom: '2px' }}>
+                {reports && (
+                  <HeaderViewToggle
+                    plain
+                    value={viewMode}
+                    onChange={setViewMode}
+                    color={paletteTheme.primary}
+                    options={[
+                      { id: HeaderViewMode.SUMMARY, labelKey: 'balanceHeader.summaryView' },
+                      { id: HeaderViewMode.REPORTS, labelKey: 'balanceHeader.reportsView' }
+                    ]}
+                  />
+                )}
+                {!showReports && (
                 <SegmentedSwitch
                   iconOnly
                   ariaLabel={t('balanceHeader.projectionViewLabel')}
@@ -342,10 +361,11 @@ export default function BalanceTimelineHeader({
                     { id: ProjectionView.REALIZED, labelKey: 'balanceHeader.realized', hintKey: 'balanceHeader.realizedViewHint', icon: FilledCheck, color: paletteTheme.primary }
                   ]}
                 />
+                )}
               </div>
             )}
   
-            {(
+            {showReports ? (typeof reports === 'function' ? reports() : reports) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {/* Net balance and what is still pending */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>

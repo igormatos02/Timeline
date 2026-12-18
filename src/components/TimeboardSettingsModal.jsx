@@ -9,7 +9,6 @@ import {
   Settings,
   Sliders,
   Users,
-  FileText,
   CheckCircle2,
   UserCheck,
   Home,
@@ -22,7 +21,6 @@ import { buildPath, ProductPage } from '../app/routes.js';
 import { productOfTimeboardType } from '../../shared/config/products.js';
 
 import * as api from '../services/api.js';
-import TimeboardReportsTab from './reports/TimeboardReportsTab.jsx';
 import GeneralTab from './settings/GeneralTab.jsx';
 import { startMonthOf } from './settings/timeboardStartMonth.js';
 import CalculationTab from './settings/CalculationTab.jsx';
@@ -38,7 +36,6 @@ export default function TimeboardSettingsModal({
   onEntitySaved,
   onInitialValuesSaved,
   timelines = [],
-  events = [],
   pockets = [],
   initialTab = TimeboardSettingsTab.GENERAL
 }) {
@@ -100,7 +97,7 @@ export default function TimeboardSettingsModal({
   }
 
   const currentTab = userSelectedTab ?? initialTab ?? TimeboardSettingsTab.GENERAL;
-  const activeTab = canManage ? currentTab : TimeboardSettingsTab.REPORTS;
+  const activeTab = currentTab;
   const setActiveTab = setUserSelectedTab;
 
   // General tab form state
@@ -235,7 +232,8 @@ export default function TimeboardSettingsModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isCustomMonthPickerOpen, onClose]);
 
-  if (!isOpen || !timeboard) return null;
+  // Only who manages the timeboard opens its settings (the reports are in the balance)
+  if (!isOpen || !timeboard || !canManage) return null;
 
   // Handler: Save General Info
   const handleSaveGeneral = async (e) => {
@@ -308,7 +306,6 @@ export default function TimeboardSettingsModal({
 
   // Condominiums split people into units, entities and members (each in its own tab)
   const isCondominium = timeboard.type === TimeboardType.CONDOFLOW;
-  const currentUser = api.getCurrentUser();
   const peopleCount = (category) => persons.filter((p) => personCategoryOf(p) === category).length;
   // Plans page of the timeboard's product (/condoflow/planos)
   const plansPath = buildPath({ product: productOfTimeboardType(timeboard.type), page: ProductPage.PLANS });
@@ -588,12 +585,6 @@ export default function TimeboardSettingsModal({
               badge={peopleCount(PersonCategory.MEMBER) || null}
             />
             )}
-            <TabButton
-              active={activeTab === TimeboardSettingsTab.REPORTS}
-              onClick={() => setActiveTab(TimeboardSettingsTab.REPORTS)}
-              icon={<FileText size={18} />}
-              label={t('timeboardSettings.tabs.reports')}
-            />
             {canManage && (
             <TabButton
               active={activeTab === TimeboardSettingsTab.HISTORY}
@@ -664,28 +655,6 @@ export default function TimeboardSettingsModal({
             )}
             {activeTab === TimeboardSettingsTab.MEMBERS && isCondominium && (
               <PeopleTab {...peopleTabProps} category={PersonCategory.MEMBER} />
-            )}
-
-            {/* TAB: RELATÓRIOS / REPORTS */}
-            {activeTab === TimeboardSettingsTab.REPORTS && (
-              <div style={{ maxWidth: '720px', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '700', color: 'var(--text-main)' }}>
-                    {t('timeboardSettings.reports.title')}
-                  </h3>
-                  <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                    {t('timeboardSettings.reports.subtitle')}
-                  </p>
-                </div>
-                <TimeboardReportsTab
-                  timeboard={timeboard}
-                  timelines={timelines}
-                  events={events}
-                  pockets={pockets}
-                  persons={persons}
-                  currentUser={currentUser}
-                />
-              </div>
             )}
 
             {/* TAB: HISTÓRICO DE ALTERAÇÕES (admins) */}

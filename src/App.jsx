@@ -645,17 +645,6 @@ export default function App() {
     setIsTimeboardSettingsModalOpen(true);
   }, [activeTimeboard]);
 
-  const handleOpenTimeboardReports = useCallback(async () => {
-    if (!activeTimeboard) return;
-    try {
-      const fresh = await api.fetchTimeboard(activeTimeboard.id);
-      setEditingTimeboard(fresh || activeTimeboard);
-    } catch {
-      setEditingTimeboard(activeTimeboard);
-    }
-    setTimeboardSettingsInitialTab(TimeboardSettingsTab.REPORTS);
-    setIsTimeboardSettingsModalOpen(true);
-  }, [activeTimeboard]);
 
   const handleOpenTimeboardSettings = useCallback(async () => {
     if (!activeTimeboard) return;
@@ -778,9 +767,8 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         onNavigateToHub={handleNavigateToHub}
         onLogout={handleLogout}
-        onOpenEntities={can(timeboardRole, Capability.PRINT) ? handleOpenTimeboardEntities : undefined}
-        onOpenReports={can(timeboardRole, Capability.PRINT) ? handleOpenTimeboardReports : undefined}
-        onOpenSettings={can(timeboardRole, Capability.PRINT) ? handleOpenTimeboardSettings : undefined}
+        onOpenEntities={can(timeboardRole, Capability.MANAGE) ? handleOpenTimeboardEntities : undefined}
+        onOpenSettings={can(timeboardRole, Capability.MANAGE) ? handleOpenTimeboardSettings : undefined}
         product={activeProduct}
       />
 
@@ -821,7 +809,7 @@ export default function App() {
           setActiveTimelineId(null);
           setActiveFinancialTab(null);
         }}
-        onOpenEditTimeboard={!can(timeboardRole, Capability.PRINT) ? undefined : async (tb) => {
+        onOpenEditTimeboard={!can(timeboardRole, Capability.MANAGE) ? undefined : async (tb) => {
           try {
             const fresh = await api.fetchTimeboard(tb.id);
             setEditingTimeboard(fresh || tb);
@@ -839,6 +827,7 @@ export default function App() {
         activeTimeline={activeTimeline}
         currentUser={currentUser}
         displayEvents={displayEvents}
+        reportEvents={computedEvents}
         futureHorizonYears={futureHorizonYears}
         handleAddChecklistItem={handleAddChecklistItem}
         handleAddEventForDate={handleAddEventForDate}

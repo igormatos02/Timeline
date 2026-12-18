@@ -4,6 +4,7 @@ import { TimelineColor } from '../../enums/index.js';
 export const RECEIPT_DATE_POPOVER_WIDTH = 270;
 export const RECEIPT_NUMBER_POPOVER_WIDTH = 220;
 export const CATEGORY_PICKER_POPOVER_WIDTH = 220;
+export const CATEGORY_PICKER_MAX_HEIGHT = 320;
 
 // Color with transparency: hex (#rgb / #rrggbb) or rgb() to rgba()
 export function hexToRgba(hex, alpha = 1) {

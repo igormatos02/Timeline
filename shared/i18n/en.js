@@ -45,7 +45,6 @@ export const en = {
     viewHubTooltip: "Return to Timeboards Hub",
     entitiesTooltip: "Manage timeboard entities and members",
     unitsTooltip: "Manage units",
-    reportsTooltip: "Open timeboard reports and exports",
     settingsTooltip: "Configure timeboard members and settings",
     activeTimeboardTooltip: "Active Timeboard: {{name}}"
   },
@@ -125,6 +124,7 @@ export const en = {
 
   // Toast Notifications
   toast: {
+    categoryChanged: "Category changed to {{category}}",
     loanInstallmentDeleteBlocked: "Loan installments cannot be deleted one by one. Edit or delete the loan contract.",
     eventSavedSuccess: "Event saved successfully to database!",
     eventCreatedSuccess: "Event created successfully in database!",
@@ -1205,7 +1205,6 @@ export const en = {
     tabs: {
       general: "General",
       entities: "Entities & Persons",
-      reports: "Reports",
       settings: "Settings"
     },
     general: {
@@ -1319,8 +1318,6 @@ export const en = {
       }
     },
     reports: {
-      title: "Reports",
-      subtitle: "View and generate reports for this timeboard",
       listLabel: "Available reports",
       filtersLabel: "Filters",
       periodLabel: "Period",
@@ -2077,6 +2074,7 @@ export const en = {
       cancel: "Cancelled",
       correct: "Corrected",
       change_payment_date: "Payment date changed",
+      change_category: "Category changed",
       close_month: "Month closed",
       reopen_month: "Month reopened"
     }
@@ -2206,6 +2204,7 @@ export const en = {
   balanceHeader: {
     accumulatedUntil: "Balance up to {month}",
     chartsView: "Charts",
+    reportsView: "Reports",
     netWorthHint: "Money in the wallet and at the bank minus the capital owed on the loans",
     realizedViewHint: "Settled: only what was paid or received, up to today",
     plannedViewHint: "Planned: everything entered up to the end of the projection, paid or not",

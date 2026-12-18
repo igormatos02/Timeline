@@ -180,6 +180,20 @@ export class EventStatusChanges {
     });
   }
 
+  // Another category for what is already done: no money moves, but reports by category change
+  async _recordCategoryAudit(targetEvent, targetDate, { from, to, actor = null }) {
+    const { occurrence, seriesId } = await recordedMovementService.load(targetEvent.id, targetDate);
+    await auditService.record({
+      actor,
+      required: true,
+      timeboardId: targetEvent.timeboardId || targetEvent.timeboard_id,
+      action: AuditAction.CHANGE_CATEGORY,
+      event: { ...occurrence, eventId: seriesId },
+      occurrenceDate: targetDate,
+      details: { changes: [{ field: 'category', from, to }] }
+    });
+  }
+
   async _recordStatusAudit(audit, { actor, targetEvent, targetDate, newStatus }) {
     if (!audit) return;
     // The value in force on that month: a series keeps one row for each value it had

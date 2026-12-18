@@ -694,7 +694,10 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
   const saveCategory = (nextCategory) => {
     setIsCategoryPickerOpen(false);
     if (!onUpdateEventDirect || nextCategory === String(event.category || '').toLowerCase().trim()) return;
-    onUpdateEventDirect({ ...event, category: nextCategory });
+    // Once saved, the new category is confirmed by name
+    const [[, labelNamespace] = []] = getCategorySources();
+    const categoryName = labelNamespace ? t(`${labelNamespace}.${nextCategory}`) : nextCategory;
+    onUpdateEventDirect({ ...event, category: nextCategory }, { successMessage: t('toast.categoryChanged', { category: categoryName }) });
   };
 
 

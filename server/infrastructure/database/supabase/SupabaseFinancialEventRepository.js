@@ -755,7 +755,9 @@ export class SupabaseFinancialEventRepository extends IRepository {
 
     if (data.category !== undefined) {
       row.category = data.category;
-    } else if (data.strategy !== undefined || data.amortizationStrategy !== undefined) {
+    } else if (data.strategy || data.amortizationStrategy) {
+      // Only a real strategy: every card carries an empty one, and an empty one must never turn a movement
+      // into an amortization (it would leave the wallet and the account)
       const strat = data.strategy || data.amortizationStrategy;
       row.category =
         strat === AmortizationEventCategory.REDUCE_INSTALLMENT

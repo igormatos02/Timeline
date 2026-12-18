@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
-import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync, CalendarClock, Lock, LockOpen, Search } from 'lucide-react';
+import { Trash2, Undo2, Ban, Wrench, History, Loader2, RotateCcw, CalendarOff, CalendarSync, CalendarClock, Lock, LockOpen, Search, Tag } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
-import { AuditAction, AuditActionGroup, EventPeriodicity, TimelineColor } from '../../enums/index.js';
+import { AuditAction, AuditActionGroup, EventPeriodicity, ExpenseEventCategory, IncomeEventCategory, TimelineColor } from '../../enums/index.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { AuditPeriod, auditInstants, auditPeriodDays } from '../../utils/auditFilters.js';
@@ -25,6 +25,7 @@ const ACTION_STYLE = {
   [AuditAction.CANCEL]: { icon: Ban, color: TimelineColor.SLATE },
   [AuditAction.CORRECT]: { icon: Wrench, color: TimelineColor.PRIMARY },
   [AuditAction.CHANGE_PAYMENT_DATE]: { icon: CalendarClock, color: TimelineColor.PRIMARY },
+  [AuditAction.CHANGE_CATEGORY]: { icon: Tag, color: TimelineColor.PRIMARY },
   [AuditAction.CLOSE_MONTH]: { icon: Lock, color: TimelineColor.PRIMARY },
   [AuditAction.REOPEN_MONTH]: { icon: LockOpen, color: TimelineColor.WARNING }
 };
@@ -38,7 +39,16 @@ const PERIODICITY_LABEL = {
 };
 
 // Fields shown with their old and new values; the others (ids, internal codes) only say that they changed
+// Name of a category in the history: an outflow or an income category (shared ids, such as "other", read as outflows)
+const categoryName = (value, t) => {
+  if (!value) return '';
+  if (Object.values(ExpenseEventCategory).includes(value)) return t(`expenseCategories.${value}`);
+  if (Object.values(IncomeEventCategory).includes(value)) return t(`incomeCategories.${value}`);
+  return String(value);
+};
+
 const VALUE_FIELDS = {
+  category: categoryName,
   amount: (value) => formatCurrency(Math.abs(Number(value || 0))),
   date: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),
   paymentDate: (value) => (value ? format(parseISO(value), 'dd/MM/yyyy') : ''),

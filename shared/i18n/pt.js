@@ -43,7 +43,6 @@ export const pt = {
     viewHubTooltip: "Voltar para o Hub de Timeboards",
     entitiesTooltip: "Gerir entidades e membros do timeboard",
     unitsTooltip: "Gerir frações",
-    reportsTooltip: "Abrir relatórios e exportações do timeboard",
     settingsTooltip: "Configurar membros e definições do timeboard",
     activeTimeboardTooltip: "Timeboard Ativo: {{name}}"
   },
@@ -123,6 +122,7 @@ export const pt = {
 
   // Toast Notifications
   toast: {
+    categoryChanged: "Categoria alterada para {{category}}",
     loanInstallmentDeleteBlocked: "As parcelas de empréstimo não podem ser eliminadas individualmente. Edite ou elimine o contrato.",
     eventSavedSuccess: "Evento guardado com sucesso na base de dados!",
     eventCreatedSuccess: "Evento adicionado com sucesso na base de dados!",
@@ -1130,7 +1130,6 @@ export const pt = {
     tabs: {
       general: "Geral",
       entities: "Entidades & Pessoas",
-      reports: "Relatórios",
       settings: "Configurações"
     },
     general: {
@@ -1244,8 +1243,6 @@ export const pt = {
       }
     },
     reports: {
-      title: "Relatórios",
-      subtitle: "Visualizar e gerar relatórios deste timeboard",
       listLabel: "Relatórios disponíveis",
       filtersLabel: "Filtros",
       periodLabel: "Período",
@@ -2075,6 +2072,7 @@ export const pt = {
       cancel: "Cancelado",
       correct: "Corrigido",
       change_payment_date: "Data de pagamento alterada",
+      change_category: "Categoria alterada",
       close_month: "Mês fechado",
       reopen_month: "Mês reaberto"
     }
@@ -2204,6 +2202,7 @@ export const pt = {
   balanceHeader: {
     accumulatedUntil: "Saldo acumulado até {month}",
     chartsView: "Gráficos",
+    reportsView: "Relatórios",
     netWorthHint: "Dinheiro em caixa e no banco menos o capital em dívida dos empréstimos",
     realizedViewHint: "Efetivado: só o que já foi pago ou recebido, até hoje",
     plannedViewHint: "Planejado: tudo o que está previsto até ao fim da Projeção, pago ou não",

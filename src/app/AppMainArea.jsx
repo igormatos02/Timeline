@@ -2,6 +2,7 @@ import React, { startTransition } from 'react';
 import { usePermissions } from '../context/PermissionsContext.jsx';
 import VerticalTimeline from '../components/VerticalTimeline';
 import TimelineHeader from '../components/TimelineHeader';
+import TimeboardReportsTab from '../components/reports/TimeboardReportsTab.jsx';
 import { format } from 'date-fns';
 import { Plus } from 'lucide-react';
 
@@ -19,6 +20,8 @@ export default function AppMainArea({
   activeTimeline,
   currentUser,
   displayEvents,
+  // Movements as the reports read them (without the extra ones added only for display)
+  reportEvents,
   futureHorizonYears,
   handleAddChecklistItem,
   handleAddEventForDate,
@@ -67,7 +70,7 @@ export default function AppMainArea({
   visibleTimelines
 }) {
   // Buttons follow the role on the timeboard (shared/permissions.js): missing handlers hide them
-  const { canEdit, canManage } = usePermissions();
+  const { canEdit, canManage, canPrint } = usePermissions();
   const manage = (handler) => (canManage ? handler : undefined);
   const edit = (handler) => (canEdit ? handler : undefined);
 
@@ -129,6 +132,16 @@ export default function AppMainArea({
               timeboard={activeTimeboard}
               timeline={activeTimeline}
               allTimelines={activeTimeboardTimelines}
+              reports={canPrint ? () => (
+                <TimeboardReportsTab
+                  timeboard={activeTimeboard}
+                  timelines={activeTimeboardTimelines}
+                  events={reportEvents}
+                  pockets={pockets}
+                  persons={timeboardPersons}
+                  currentUser={currentUser}
+                />
+              ) : null}
               events={activeTimeline?.events || displayEvents}
               allEvents={displayEvents}
               activeFinancialTab={activeFinancialTab}

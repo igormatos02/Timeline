@@ -6,7 +6,8 @@ import { Check, Layers, X } from 'lucide-react';
 import SeriesNextChangeHint from '../ui/SeriesNextChangeHint.jsx';
 
 // Section of the event card (TimelineEventCard.jsx): reads the card values from EventCardContext.
-export default function EditableAmount({ prefix = '', defaultColor = 'var(--text-main)' }) {
+// `fontSize`: of the amount (smaller in the compact cards)
+export default function EditableAmount({ prefix = '', defaultColor = 'var(--text-main)', fontSize = '1.05rem' }) {
   const {
     canEdit,
     event,
@@ -34,7 +35,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
     return (
       <span
         style={{
-          fontSize: '1.05rem',
+          fontSize,
           fontWeight: '800',
           color: defaultColor,
           display: 'inline-flex',
@@ -66,7 +67,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
             : t('timeline.breakdownValueTooltip')
         }
         style={{
-          fontSize: '1.05rem',
+          fontSize,
           fontWeight: '800',
           color: defaultColor,
           cursor: (isLockedPositive || isCancelled) ? 'default' : 'pointer',
@@ -127,7 +128,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
         style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', margin: 0, padding: 0 }}
       >
         {prefix && (
-          <span style={{ fontSize: '1.05rem', fontWeight: '800', color: defaultColor, marginRight: '-2px' }}>
+          <span style={{ fontSize, fontWeight: '800', color: defaultColor, marginRight: '-2px' }}>
             {prefix}
           </span>
         )}
@@ -292,7 +293,7 @@ export default function EditableAmount({ prefix = '', defaultColor = 'var(--text
             : t('timeline.clickToEditAmount')
       }
       style={{
-        fontSize: '1.05rem',
+        fontSize,
         fontWeight: '800',
         color: defaultColor,
         cursor: (isLockedPositive || isCancelled) ? 'default' : 'pointer',

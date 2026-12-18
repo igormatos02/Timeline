@@ -1589,3 +1589,17 @@
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
+/* Compact movement cards (wallet <-> bank, account <-> pocket): their action icons show on hover */
+.compact-move .compact-move-actions {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.compact-move:hover .compact-move-actions,
+.compact-move:focus-within .compact-move-actions {
+  opacity: 1;
+}
+@media (hover: none) {
+  .compact-move .compact-move-actions {
+    opacity: 1;
+  }
+}

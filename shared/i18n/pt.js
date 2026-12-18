@@ -562,6 +562,8 @@ export const pt = {
 
   // Statuses
   status: {
+    actionSettle: "Efetivar",
+    actionDeposit: "Depositar",
     all: "Todos",
     pending: "Pendente",
     paid: "Pago",
@@ -2052,6 +2054,9 @@ export const pt = {
 
   // Espaços da Conta (timeline bancária): a Conta Corrente e os cofrinhos
   account: {
+    reserveContribution: "Aporte",
+    reserveWithdrawal: "Retirada",
+    reserveTransfer: "Transferência",
     general: "Conta Corrente",
     operationLabel: "Movimento",
     opReceive: "Receber",

@@ -70,6 +70,7 @@ import AmortizationEventBody from './event-card/AmortizationEventBody.jsx';
 import InvestmentEventBody from './event-card/InvestmentEventBody.jsx';
 import ExpenseEventBody from './event-card/ExpenseEventBody.jsx';
 import IncomeEventBody from './event-card/IncomeEventBody.jsx';
+import CompactMoveBody from './event-card/CompactMoveBody.jsx';
 import BreakdownEditor from './event-card/BreakdownEditor.jsx';
 import EventCardNotes from './event-card/EventCardNotes.jsx';
 import { useCloseOnOutside } from './event-card/useCloseOnOutside.js';
@@ -294,6 +295,27 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
       ? { isDeposit, accountId: account?.id || accountId, accountName, fromName: walletName, toName: accountName }
       : { isDeposit, accountId: account?.id || accountId, accountName, fromName: accountName, toName: walletName };
   }, [isBalanceView, walletBankKind, event, timelines, t]);
+  // Both ends of a move between the wallet and the bank in any timeline (wallet → bank for a deposit), and whether
+  // the card is the wallet's copy of it (deposits and withdrawals of the bank are shown in the wallet as references)
+  const walletBankRoute = useMemo(() => {
+    if (!isWalletBankMovement) return null;
+    const isDeposit = isDepositReference || walletBankKind === MovementKind.DEPOSIT_INTERNAL;
+    const byId = (id) => (id ? (timelines || []).find((tl) => String(tl.id) === String(id)) : null);
+    const isWalletLine = (tl) => isWalletTimelineType(normalizeTimelineType(tl?.type));
+    const owner = byId(event.referenceOriginTimelineId) || byId(event.timelineOriginId) || byId(event.timelineId || event.timeline_id);
+    const account = owner && !isWalletLine(owner)
+      ? owner
+      : (timelines || []).find((tl) => normalizeTimelineType(tl?.type) === TimelineType.INVESTMENT);
+    const wallet = (timelines || []).find(isWalletLine);
+    const walletName = wallet?.title || wallet?.name || t('flow.wallet');
+    const accountName = account?.title || account?.name || t('flow.account');
+    return {
+      isDeposit,
+      inWallet: Boolean(event.isReference || isVirtualWithdrawal),
+      fromName: isDeposit ? walletName : accountName,
+      toName: isDeposit ? accountName : walletName
+    };
+  }, [isWalletBankMovement, isDepositReference, isVirtualWithdrawal, walletBankKind, event, timelines, t]);
 
   // Balance: the timeline that owns the movement (wallet, account, loan…), so an income / outflow tells where it
   // happens; moves between the wallet and the bank already show both ends
@@ -952,6 +974,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
 
   // Values shared with the card sections (event-card/*) through EventCardContext
   const eventCardContext = {
+    walletBankRoute,
     abatedBreakdown,
     activeFinancialTab,
     addCardNote,
@@ -1143,49 +1166,56 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
         ...(event.notComputedReason === NotComputedReason.PAID_BEFORE_START ? { opacity: 0.78 } : {})
       }}
     >
-      {/* 💰 Income (Entrada) Financial Highlight Strip (boc in) */}
-      {isIncomeEvent && (
-        <IncomeEventBody />
-      )}
+      {/* Moves that only change where the money is: a lighter card (medium wallet <-> bank, thin account <-> pocket) */}
+      {(isTransferEvent || isWalletBankMovement) ? (
+        <CompactMoveBody thin={isTransferEvent} />
+      ) : (
+        <>
+        {/* 💰 Income (Entrada) Financial Highlight Strip (boc in) */}
+        {isIncomeEvent && (
+          <IncomeEventBody />
+        )}
 
-      {/* 🛒 Expense (Gasto/Saída) Financial Highlight Strip (boc in) */}
-      {isExpenseEvent && (
-        <ExpenseEventBody />
-      )}
+        {/* 🛒 Expense (Gasto/Saída) Financial Highlight Strip (boc in) */}
+        {isExpenseEvent && (
+          <ExpenseEventBody />
+        )}
 
-      {/* 📈 Investment (Investimento/Poupança/Património) Financial Highlight Strip (boc in) */}
-      {isInvestmentEvent && (
-        <InvestmentEventBody />
-      )}
+        {/* 📈 Investment (Investimento/Poupança/Património) Financial Highlight Strip (boc in) */}
+        {isInvestmentEvent && (
+          <InvestmentEventBody />
+        )}
 
-      {/* ⚡ Amortização Extraordinária Strip (flat green with white text) */}
-      {isAmortization && (
-        <AmortizationEventBody />
-      )}
+        {/* ⚡ Amortização Extraordinária Strip (flat green with white text) */}
+        {isAmortization && (
+          <AmortizationEventBody />
+        )}
 
-      {/* 🏦 Loan Installment Principal / Interest Breakdown Strip (boc in) */}
-      {isLoanInstallment && (
-        <LoanInstallmentBody />
-      )}
+        {/* 🏦 Loan Installment Principal / Interest Breakdown Strip (boc in) */}
+        {isLoanInstallment && (
+          <LoanInstallmentBody />
+        )}
 
-      {/* 📖 Diary Register Event Strip (Direct Click-to-Edit, Mood Badge) */}
-      {isRegisterEvent && (
-        <DiaryEventBody />
-      )}
+        {/* 📖 Diary Register Event Strip (Direct Click-to-Edit, Mood Badge) */}
+        {isRegisterEvent && (
+          <DiaryEventBody />
+        )}
 
-      {/* 📝 To Do Item Event Strip */}
-      {isTodoEvent && (
-        <TodoEventBody />
-      )}
+        {/* 📝 To Do Item Event Strip */}
+        {isTodoEvent && (
+          <TodoEventBody />
+        )}
 
-      {/* 🚀 Follow-up Event Strip */}
-      {isFollowupEvent && (
-        <FollowupEventBody />
-      )}
+        {/* 🚀 Follow-up Event Strip */}
+        {isFollowupEvent && (
+          <FollowupEventBody />
+        )}
 
-      {/* 📋 Default / Generic / Reminder Event Strip */}
-      {!isIncomeEvent && !isExpenseEvent && !isInvestmentEvent && !isAmortization && !isLoanInstallment && !isRegisterEvent && !isTodoEvent && !isFollowupEvent && (
-        <GenericEventBody />
+        {/* 📋 Default / Generic / Reminder Event Strip */}
+        {!isIncomeEvent && !isExpenseEvent && !isInvestmentEvent && !isAmortization && !isLoanInstallment && !isRegisterEvent && !isTodoEvent && !isFollowupEvent && (
+          <GenericEventBody />
+        )}
+        </>
       )}
 
       {/* Expandable Notes Section (Glassmorphism) */}

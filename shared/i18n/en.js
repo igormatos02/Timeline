@@ -564,6 +564,8 @@ export const en = {
 
   // Statuses
   status: {
+    actionSettle: "Settle",
+    actionDeposit: "Deposit",
     all: "All",
     pending: "Pending",
     paid: "Paid",
@@ -2054,6 +2056,9 @@ export const en = {
 
   // Account (bank timeline) spaces: the current account and the pockets
   account: {
+    reserveContribution: "Contribution",
+    reserveWithdrawal: "Withdrawal",
+    reserveTransfer: "Transfer",
     general: "Current Account",
     operationLabel: "Movement",
     opReceive: "Receive",

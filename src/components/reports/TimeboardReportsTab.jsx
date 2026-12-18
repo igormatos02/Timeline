@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileWarning, Printer, Check, CalendarCheck, ReceiptText } from 'lucide-react';
+import { FileWarning, Printer, Check, CalendarCheck, ReceiptText, HandCoins, Hammer, ScrollText } from 'lucide-react';
 import { format, parseISO, subMonths, endOfMonth, setMonth } from 'date-fns';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import {
@@ -17,7 +17,13 @@ import {
   getDefaultTimelineColor,
   isCancelledStatus,
   isPositiveStatus,
-  isLoanTimelineType
+  isLoanTimelineType,
+  ExpenseEventCategory,
+  MovementKind,
+  ReportPeriod,
+  ReportPlace,
+  TimeboardType,
+  isWalletTimelineType
 } from '../../enums/index.js';
 import { buildDebtorsReportHtml, buildReceiptRegisterHtml } from '../../utils/receiptGenerator.js';
 import * as api from '../../services/api.js';
@@ -27,12 +33,25 @@ import { recalculateLoanState } from '../../utils/loanCalculations.js';
 import { accountingStartMonthOf, markNotComputed } from '../../../shared/finance/accountingStart.js';
 import { closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
+import { formatCurrency } from '../../utils/formatCurrency.js';
+import { groupSpending, reportRange, spendingRows } from '../../utils/spendingReport.js';
+import { buildMovementsReportHtml, buildSpendingReportHtml } from '../../../shared/utils/spendingReportHtml.js';
+import { movementsReport } from '../../utils/movementsReport.js';
+import { computePocketsInitialTotal } from '../../utils/balanceMetrics.js';
+import { balanceKnownCategories } from '../timeline/timelineFilterItems.js';
+import { CONDO_EXPENSE_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
 
 const REPORTS = [
   { id: ReportType.DEBTORS, icon: FileWarning },
   { id: ReportType.CLOSINGS, icon: CalendarCheck },
-  { id: ReportType.RECEIPTS, icon: ReceiptText }
+  { id: ReportType.RECEIPTS, icon: ReceiptText },
+  { id: ReportType.EXPENSES, icon: HandCoins },
+  { id: ReportType.IMPROVEMENTS, icon: Hammer },
+  { id: ReportType.MOVEMENTS, icon: ScrollText }
 ];
+// Filters of the spending reports
+const SPENDING_PERIOD_OPTIONS = [ReportPeriod.LAST_MONTH, ReportPeriod.LAST_6_MONTHS, ReportPeriod.LAST_12_MONTHS, ReportPeriod.LAST_5_YEARS, ReportPeriod.YEAR];
+const PLACE_OPTIONS = [ReportPlace.ALL, ReportPlace.WALLET, ReportPlace.ACCOUNT];
 
 const CLOSING_PERIOD_OPTIONS = [ClosingPeriod.MONTH, ClosingPeriod.YEAR, ClosingPeriod.GENERAL];
 const MONTH_INDEXES = Array.from({ length: 12 }, (_, index) => index);
@@ -78,6 +97,9 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
   const [closingMonth, setClosingMonth] = useState(new Date().getMonth());
   const [closingYear, setClosingYear] = useState(new Date().getFullYear());
   const [closingUntilDate, setClosingUntilDate] = useState(todayStr);
+  const [spendPeriod, setSpendPeriod] = useState(ReportPeriod.LAST_12_MONTHS);
+  const [spendYear, setSpendYear] = useState(new Date().getFullYear());
+  const [spendPlace, setSpendPlace] = useState(ReportPlace.ALL);
 
   // Esc closes the print preview only (captured before the settings modal's own Esc handler)
   useEffect(() => {
@@ -268,7 +290,91 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     return buildReceiptRegisterHtml({ timeboard, currentUser, periodLabel, rows, language, t });
   };
 
+  // Spending reports: what was paid in the period (all of it by category, or the building improvements by entity)
+  const buildSpendingHtml = (reportType) => {
+    const isImprovements = reportType === ReportType.IMPROVEMENTS;
+    const isCondoflow = timeboard?.type === TimeboardType.CONDOFLOW;
+    const timelineTypeMap = new Map(boardTimelines.map((tl) => [String(tl.id), tl.type]));
+    const personById = new Map(persons.map((p) => [String(p.id), p]));
+    const { from, to } = reportRange({ period: spendPeriod, year: spendYear });
+    const { rows, income } = spendingRows(events, {
+      timelineTypeMap, from, to, place: spendPlace, known: balanceKnownCategories(isCondoflow), fromMonth: accountingStartMonthOf(timeboard),
+      category: isImprovements ? ExpenseEventCategory.BUILDING_IMPROVEMENTS : null
+    });
+    const entityName = (personId) => (personId ? getPersonName(personById.get(personId)) : '');
+    const categoryName = (category) => {
+      if (category === MovementKind.LOAN_INSTALLMENT) return t('incomeHeader.loansSlice');
+      return isCondoflow && CONDO_EXPENSE_CATEGORY_META[category] ? t(`condoExpenseCategories.${category}`) : t(`expenseCategories.${category}`);
+    };
+    const report = groupSpending(rows, (row) => (isImprovements ? row.entityId : row.category));
+    const K = 'timeboardSettings.reports.spending';
+    // Improvements: spent from the account, from the wallet and in all (with the number of payments)
+    const spentIn = (place) => rows.filter((row) => row.place === place).reduce((total, row) => total + row.amount, 0);
+    const summary = isImprovements
+      ? [
+        { label: t(`timeboardSettings.reports.places.${ReportPlace.ACCOUNT}`), value: formatCurrency(spentIn(ReportPlace.ACCOUNT)) },
+        { label: t(`timeboardSettings.reports.places.${ReportPlace.WALLET}`), value: formatCurrency(spentIn(ReportPlace.WALLET)) },
+        { label: t(`${K}.total`), value: formatCurrency(report.total), note: `${t(`${K}.works`)}: ${report.count}` }
+      ]
+      : [
+        { label: t(`${K}.income`), value: formatCurrency(income) },
+        { label: t(`${K}.spent`), value: formatCurrency(report.total) },
+        { label: t(`${K}.difference`), value: formatCurrency(income - report.total) }
+      ];
+    return buildSpendingReportHtml({
+      timeboard, currentUser, from, to, report, summary, language, t,
+      title: t(`timeboardSettings.reports.types.${reportType}`),
+      placeLabel: spendPlace === ReportPlace.ALL ? '' : t(`timeboardSettings.reports.places.${spendPlace}`),
+      showPlace: spendPlace === ReportPlace.ALL,
+      placeName: (row) => (row.place ? t(`timeboardSettings.reports.places.${row.place}`) : ''),
+      keyLabel: isImprovements ? (key) => entityName(key) || t(`${K}.noEntity`) : categoryName,
+      keyHeader: t(isImprovements ? `${K}.byEntity` : `${K}.byCategory`),
+      detailHeader: t(isImprovements ? `${K}.colNotes` : `${K}.colEntity`),
+      detailOf: isImprovements ? (row) => row.notes : (row) => entityName(row.entityId),
+      showServices: isImprovements,
+      yearTotals: !isImprovements
+    });
+  };
+
+  // Statement of the period: movements by month with the balance at the start and the end (as the headers count it)
+  const buildMovementsHtml = () => {
+    const isCondoflow = timeboard?.type === TimeboardType.CONDOFLOW;
+    const timelineTypeMap = new Map(boardTimelines.map((tl) => [String(tl.id), tl.type]));
+    const personById = new Map(persons.map((p) => [String(p.id), p]));
+    const wallet = boardTimelines.find((tl) => isWalletTimelineType(tl.type));
+    const initials = {
+      wallet: Number(wallet?.initialValue ?? wallet?.initial_value ?? 0),
+      account: computePocketsInitialTotal({ pockets, timelines: boardTimelines, events })
+    };
+    const { from, to } = reportRange({ period: spendPeriod, year: spendYear });
+    const report = movementsReport(events, {
+      timelineTypeMap, from, to, place: spendPlace, initials, fromMonth: accountingStartMonthOf(timeboard),
+      known: balanceKnownCategories(isCondoflow)
+    });
+    const expenseName = (category) => {
+      if (category === MovementKind.LOAN_INSTALLMENT) return t('incomeHeader.loansSlice');
+      return isCondoflow && CONDO_EXPENSE_CATEGORY_META[category] ? t(`condoExpenseCategories.${category}`) : t(`expenseCategories.${category}`);
+    };
+    const categoryOf = (row) => {
+      if (row.incomeCategory) return t(`incomeCategories.${row.incomeCategory}`);
+      if (row.outflowCategory) return expenseName(row.outflowCategory);
+      if (row.kind === MovementKind.DEPOSIT_INTERNAL) return t('account.opDeposit');
+      if (row.kind === MovementKind.WITHDRAWAL) return t('account.opWithdraw');
+      return t('account.reserveTransfer');
+    };
+    return buildMovementsReportHtml({
+      timeboard, currentUser, from, to, report, language, t, categoryOf,
+      title: t(`timeboardSettings.reports.types.${ReportType.MOVEMENTS}`),
+      placeLabel: spendPlace === ReportPlace.ALL ? '' : t(`timeboardSettings.reports.places.${spendPlace}`),
+      showPlace: spendPlace === ReportPlace.ALL,
+      placeName: (row) => (row.place ? t(`timeboardSettings.reports.places.${row.place}`) : ''),
+      entityOf: (row) => (row.entityId ? getPersonName(personById.get(row.entityId)) : '')
+    });
+  };
+
   const handlePrint = async () => {
+    if (selectedReport === ReportType.MOVEMENTS) setPrintHtml(buildMovementsHtml());
+    if (selectedReport === ReportType.EXPENSES || selectedReport === ReportType.IMPROVEMENTS) setPrintHtml(buildSpendingHtml(selectedReport));
     if (selectedReport === ReportType.DEBTORS) setPrintHtml(buildDebtorsHtml());
     if (selectedReport === ReportType.CLOSINGS) setPrintHtml(buildClosingsHtml());
     if (selectedReport === ReportType.RECEIPTS) setPrintHtml(await buildReceiptRegisterHtmlForPeriod());
@@ -464,6 +570,13 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
                     </>
                   )}
                   {(id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && renderClosingFilters(id === ReportType.RECEIPTS)}
+                  {(id === ReportType.EXPENSES || id === ReportType.IMPROVEMENTS || id === ReportType.MOVEMENTS) && (
+                    <>
+                      {renderSegmented(t('timeboardSettings.reports.periodLabel'), SPENDING_PERIOD_OPTIONS, spendPeriod, setSpendPeriod, (opt) => t(`timeboardSettings.reports.periods.${opt}`))}
+                      {spendPeriod === ReportPeriod.YEAR && renderSegmented(t('timeboardSettings.reports.yearLabel'), closingYears.filter((year) => year <= new Date().getFullYear()), spendYear, setSpendYear, String)}
+                      {renderSegmented(t('timeboardSettings.reports.placeLabel'), PLACE_OPTIONS, spendPlace, setSpendPlace, (opt) => t(`timeboardSettings.reports.places.${opt}`))}
+                    </>
+                  )}
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"

@@ -1328,12 +1328,66 @@ export const en = {
       types: {
         debtors: "Debtors Report",
         closings: "Closings",
-        receipts: "Register of receipts"
+        receipts: "Register of receipts",
+        expenses: "Spending of the period",
+        improvements: "Building improvements",
+        movements: "All movements"
       },
       typesDesc: {
         debtors: "Overdue income and account deposits not yet settled, by timeline, debtor or date",
         closings: "Income, savings, expenses, balance and pending amounts of a month, a year or up to a date",
-        receipts: "Every receipt issued in a period, by number — to print for the condominium's book"
+        receipts: "Every receipt issued in a period, by number — to print for the condominium's book",
+        expenses: "Everything paid in a period, by year and category, with what came in and the difference",
+        improvements: "Works and improvements paid in a period, by year and entity, with the services done",
+        movements: "Statement of the period, month by month: income, outflows and the balance at the start and end of each month"
+      },
+      placeLabel: "Where",
+      yearLabel: "Year",
+      places: {
+        all: "All",
+        wallet: "Cash",
+        account: "Account"
+      },
+      periods: {
+        last_month: "Last month",
+        last_6_months: "Last 6 months",
+        last_12_months: "Last 12 months",
+        last_5_years: "Last 5 years",
+        year: "One year"
+      },
+      spending: {
+        place: "Where: {{place}}",
+        income: "Income",
+        spent: "Spending",
+        difference: "Difference",
+        works: "Payments",
+        total: "Total",
+        subtotal: "Subtotal",
+        yearTotal: "Total {{year}}",
+        byCategory: "Category",
+        byEntity: "Entity",
+        services: "Services done",
+        colDate: "Date",
+        colDescription: "Description",
+        colEntity: "Entity",
+        colNotes: "Notes",
+        colReceipt: "Receipt no.",
+        colPlace: "Where",
+        colAmount: "Amount",
+        noEntity: "No entity",
+        empty: "No payments in this period.",
+        openingBalance: "Balance at the start",
+        closingBalance: "Balance at the end",
+        monthOpening: "Balance at the start of the month",
+        monthClosing: "Balance at the end of the month",
+        monthTotals: "Income and outflows of the month",
+        totalIn: "Income",
+        totalOut: "Outflows",
+        colCategory: "Category",
+        colIn: "In",
+        colOut: "Out",
+        internal: "Internal",
+        emptyMovements: "No movements in this period."
       },
       groupBy: {
         timeline: "Timeline",

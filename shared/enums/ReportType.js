@@ -2,7 +2,10 @@
 export const ReportType = Object.freeze({
   DEBTORS: 'debtors',
   CLOSINGS: 'closings',
-  RECEIPTS: 'receipts' // register of the receipts issued in a period (printed for the condominium's book)
+  RECEIPTS: 'receipts', // register of the receipts issued in a period (printed for the condominium's book)
+  EXPENSES: 'expenses', // what was paid in a period, by year and category
+  IMPROVEMENTS: 'improvements', // building improvements paid in a period, by year and entity
+  MOVEMENTS: 'movements' // statement of a period: movements by month with the balance at the start and the end
 });
 
 // Parts of a printed receipt: the receipt (the payer's copy) and the stub (canhoto, kept by the administration)

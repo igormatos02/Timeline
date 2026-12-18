@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { isPocketTransferEvent, AmortizationEventCategory, AmortizationStrategy, EventStatus, EventType, ExpensesEventCategory, LoanEventCategory, MovementKind, TimelineType, getAccountMovementType, getOutflowType, isCancelledStatus, isPositiveStatus, isWalletTimelineType, BalanceViewMode, isKindInBalanceViewMode } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { format } from 'date-fns';
-import { CONDO_EXPENSE_CATEGORY_IDS } from './timelineFilterItems.js';
+import { CONDO_EXPENSE_CATEGORY_IDS, balanceKnownCategories } from './timelineFilterItems.js';
+import { matchesBalanceCategories } from '../../utils/balanceCategories.js';
 import { GENERAL_SPACE_KEY, isMovementInSpace } from '../../../shared/finance/savingsSpaces.js';
 import { balanceRowView, isInBalanceSelection } from './balanceTransfers.js';
 
@@ -28,6 +29,7 @@ export function useTimelineFilteredEvents({
   selectedEntityId,
   selectedExpenseCategories,
   selectedWalletCategories,
+  selectedBalanceCategories = [],
   selectedLabelFilter,
   selectedMovementTypes,
   selectedOutflowTypes,
@@ -205,6 +207,10 @@ export function useTimelineFilteredEvents({
         if (balanceMode !== BalanceViewMode.ALL && !isKindInBalanceViewMode(classifyMovement(ev, balanceTimelineTypeMap).kind, balanceMode)) {
           return false;
         }
+        // Categories of the side shown (income or outflow categories)
+        if (!matchesBalanceCategories(ev, { timelineTypeMap: balanceTimelineTypeMap, mode: balanceMode, selected: selectedBalanceCategories, known: balanceKnownCategories(isCondoflow) })) {
+          return false;
+        }
       } else {
         const isThisTimeline = ev.timelineId === timeline.id || ev.timelineOriginId === timeline.id || ev.timeline_id === timeline.id;
         if (!isThisTimeline) return false;
@@ -237,6 +243,7 @@ export function useTimelineFilteredEvents({
     selectedCategoryFilter,
     selectedExpenseCategories,
     selectedWalletCategories,
+    selectedBalanceCategories,
     selectedEntityId,
     selectedLabelFilter,
     selectedTimelineIds,

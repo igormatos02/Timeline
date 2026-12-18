@@ -1,13 +1,14 @@
 import React, { useState, useMemo } from 'react';
-import { PiggyBank } from 'lucide-react';
-import { format } from 'date-fns';
+import { Landmark, PiggyBank } from 'lucide-react';
+import { addMonths, format } from 'date-fns';
 import { EventStatus, EventType, TimelineColor, TimelineType, PocketTransferKind, getFixedTimelineColor } from '../../enums/index.js';
 import { TIMELINE_COLOR_PRESETS, getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import { pocketHasTarget } from '../../utils/pocketUtils.js';
-import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY } from '../../../shared/finance/savingsSpaces.js';
+import { accountInitialValue, computeSpaceBalances, GENERAL_SPACE_KEY, splitAccountSpaces } from '../../../shared/finance/savingsSpaces.js';
+import { accountConsumption, accountIncomeByCategory, accountOutflowsByCategory, pendingOfAccount } from '../../utils/balanceMetrics.js';
 
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
@@ -15,7 +16,8 @@ import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import { ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 import HeaderEditButton from './HeaderEditButton.jsx';
 import ReservesModal from '../account/ReservesModal.jsx';
-import AccountHeaderSummary from '../account/AccountHeaderSummary.jsx';
+import MoneyHeaderSummary from './MoneyHeaderSummary.jsx';
+import { CategoryDonutCard, ConsumptionDonutCard } from './HeaderChartCards.jsx';
 
 export default function InvestmentTimelineHeader({
   timeline,
@@ -136,6 +138,58 @@ export default function InvestmentTimelineHeader({
     }))
     .sort((a, b) => b.amount - a.amount);
 
+  // Balance of the account at the end of a month (current account + reserves): effective (from the ledger when there is
+  // one) or planned; a reserve counts from the month it was created
+  const accountBalanceAt = (month, planned) => {
+    const created = pockets.filter((pocket) => ((pocket.date_created || pocket.dateCreated || '').substring(0, 7) || '1900-01') <= month);
+    const balances = !planned && ledgerRows
+      ? ledgerSpaces(ledgerRows, { pockets: created, generalInitial, upToMonth: month })
+      : computeSpaceBalances({ events: eventsList, pockets: created, side: planned ? 'projected' : 'realized', upToMonth: month, generalInitial });
+    return splitAccountSpaces(balances);
+  };
+  // The whole board: the account's deposits come from the wallet
+  const boardEvents = allEvents && allEvents.length > 0 ? allEvents : eventsList;
+
+  // Charts tab, the same as the wallet's but with the account's money: what it receives from outside and what leaves
+  // it (this year), and how much of its income goes out again (next 12 months). Moves to the wallet or between its
+  // reserves only change where the money is: they are left out
+  const renderCharts = () => {
+    const year = format(new Date(), 'yyyy');
+    const options = { events: boardEvents, timelineTypeMap, year, fromMonth: computeFromMonth === '1900-01' ? null : computeFromMonth };
+    const consumption = accountConsumption({
+      events: boardEvents,
+      timelineTypeMap,
+      fromMonth: format(new Date(), 'yyyy-MM'),
+      toMonth: format(addMonths(new Date(), 11), 'yyyy-MM')
+    });
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+        <CategoryDonutCard
+          title={t('incomeHeader.sourcesTitleYear', { year })}
+          rows={accountIncomeByCategory(options)}
+          labelOf={(category) => t(`incomeCategories.${category}`)}
+          colors={pocketColors}
+          centerColor={paletteTheme.primary}
+          emptyLabel={t('incomeHeader.noIncome')}
+        />
+        <ConsumptionDonutCard
+          title={t('incomeHeader.incomeConsumptionTitle')}
+          percent={consumption.percent}
+          committedLabel={t('incomeHeader.committedLabel')}
+          freeLabel={t('incomeHeader.freeAvailableLabel')}
+        />
+        <CategoryDonutCard
+          title={t('incomeHeader.outflowsTitleYear', { year })}
+          rows={accountOutflowsByCategory(options)}
+          labelOf={(category) => t(`expenseCategories.${category}`)}
+          colors={pocketColors}
+          centerColor={paletteTheme.primary}
+          emptyLabel={t('incomeHeader.noOutflows')}
+        />
+      </div>
+    );
+  };
+
   // The whole board's types: the account's deposits come from the wallet
   const timelineTypeMap = new Map((allTimelines || []).map((tl) => [tl.id, tl.type]));
   const rawComputeStart = computeStartDate || timeboard?.computeFrom || timeboard?.compute_from;
@@ -224,15 +278,19 @@ export default function InvestmentTimelineHeader({
       }
     >
       {!collapsed && (
-        <AccountHeaderSummary
+        <MoneyHeaderSummary
           events={eventsList}
-          boardEvents={allEvents && allEvents.length > 0 ? allEvents : eventsList}
-          timelineTypeMap={timelineTypeMap}
-          pockets={pockets}
-          generalInitial={generalInitial}
-          ledgerRows={ledgerRows}
           computeFromMonth={computeFromMonth}
           palette={paletteTheme}
+          balanceTitleKey="accountHeader.balanceUntil"
+          BalanceIcon={Landmark}
+          balanceAt={accountBalanceAt}
+          lines={(summary) => [
+            { key: 'current', Icon: Landmark, labelKey: 'accountHeader.currentAccount', value: summary.current },
+            { key: 'reserves', Icon: PiggyBank, labelKey: 'accountHeader.inReserves', value: summary.reserves, light: true }
+          ]}
+          pendingAt={(range) => pendingOfAccount({ events: boardEvents, timelineTypeMap, ...range })}
+          charts={renderCharts}
         />
       )}
     </HeaderShell>

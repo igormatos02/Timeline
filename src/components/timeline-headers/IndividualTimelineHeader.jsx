@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AlertCircle, CheckCircle2, FileCheck, Printer, Wallet, Landmark } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Wallet, Landmark } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { BalanceViewMode, EventStatus, TimelineColor, TimelineType, getDefaultTimelineColor, isCancelledStatus, isKindInBalanceViewMode, isPositiveStatus, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
@@ -9,15 +9,9 @@ import { PieDonut, DonutLegend } from '../ui/DonutChart.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
+import { isOpenObligation } from '../../utils/personObligations.js';
+import PersonDocumentButtons from './PersonDocumentButtons.jsx';
 
-// An obligation is open (overdue or pending) when it is not completed, cancelled or deleted.
-const isOpenObligation = (ev) => {
-  if (!ev || ev.isDeleted) return false;
-  if (ev.status === EventStatus.DELETED) return false;
-  if (isCancelledStatus(ev.status)) return false;
-  if (isPositiveStatus(ev.status) || ev.isCompleted) return false;
-  return true;
-};
 
 export default function IndividualTimelineHeader({
   timeline,
@@ -153,38 +147,9 @@ export default function IndividualTimelineHeader({
       }
       right={
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {onOpenHistory && (
-            <button
-              type="button"
-              id="individual-print-history"
-              className="btn btn-secondary btn-sm"
-              onClick={onOpenHistory}
-              title={t('individualHeader.printHistory')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Printer size={14} />
-              <span>{t('individualHeader.printHistory')}</span>
-            </button>
-          )}
-          {onOpenClearance && (
-            <button
-              type="button"
-              id="individual-get-clearance"
-              className="btn btn-primary btn-sm"
-              onClick={onOpenClearance}
-              disabled={hasBoardDebt}
-              title={hasBoardDebt ? t('individualHeader.getClearanceDisabled') : t('individualHeader.getClearance')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                opacity: hasBoardDebt ? 0.5 : 1,
-                cursor: hasBoardDebt ? 'not-allowed' : 'pointer'
-              }}
-            >
-              <FileCheck size={14} />
-              <span>{t('individualHeader.getClearance')}</span>
-            </button>
+          {/* The person's documents cover the whole board: only in the balance */}
+          {isBalanceTimeline && (
+            <PersonDocumentButtons onOpenHistory={onOpenHistory} onOpenClearance={onOpenClearance} hasOpenDebt={hasBoardDebt} />
           )}
           {headerSwitch}
         </div>

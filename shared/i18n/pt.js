@@ -1653,6 +1653,9 @@ export const pt = {
 
   // Income Timeline Header
   incomeHeader: {
+    outflowsTitleYear: "SAÍDAS POR ORIGEM ({year})",
+    noOutflows: "Sem saídas registadas este ano",
+    loansSlice: "Empréstimos",
     badge: "Entradas e Rendimentos",
     addIncome: "Nova Entrada",
     resetTitle: "Limpar todos os movimentos desta timeline",
@@ -1876,13 +1879,18 @@ export const pt = {
     noPayable: "Nada a pagar."
   },
 
+  moneyHeader: {
+    movementsCount: "{count} movimento(s)",
+    nothingLate: "Nada em atraso",
+    nothingPending: "Nada pendente",
+  },
+  walletHeader: {
+    balanceUntil: "Saldo em caixa até {month}",
+  },
   accountHeader: {
     balanceUntil: "Saldo da conta até {month}",
     currentAccount: "Na conta corrente",
     inReserves: "Em reservas",
-    movementsCount: "{count} movimento(s)",
-    nothingLate: "Nada em atraso",
-    nothingPending: "Nada pendente",
   },
   reserves: {
     monthEndTotal: "Total nas reservas no fim do mês",
@@ -2212,6 +2220,8 @@ export const pt = {
     plannedViewHint: "Planejado: tudo o que está previsto até ao fim da Projeção, pago ou não",
     lateIncome: "Entradas em atraso",
     lateOutflows: "Saídas em atraso",
+    lateIncomeAt: "Entradas em atraso no fim de {month}",
+    lateOutflowsAt: "Saídas em atraso no fim de {month}",
     pendingIncomeUntil: "Entradas pendentes até {month}",
     pendingOutflowsUntil: "Saídas pendentes até {month}",
     viewModeLabel: "Mostrar",
@@ -3119,6 +3129,12 @@ export const pt = {
     colDate: "Data",
     colName: "Nome",
     colStatus: "Estado",
+    colAmount: "Valor",
+    paidTotal: "Total pago",
+    owedTotal: "Total em dívida",
+    owedGroup: "Em dívida",
+    paidGroup: "Pagos",
+    cancelledGroup: "Cancelados (não contam nos totais)",
     empty: "Sem movimentos no período selecionado.",
     periods: {
       last_6_months: "Últimos 6 meses",

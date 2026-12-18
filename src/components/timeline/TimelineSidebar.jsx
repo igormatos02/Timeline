@@ -46,6 +46,9 @@ export default function TimelineSidebar({
   selectedEntityId,
   selectedExpenseCategories,
   selectedWalletCategories,
+  balanceCategoryItems = [],
+  selectedBalanceCategories = [],
+  setSelectedBalanceCategories,
   toggleWalletCategory,
   selectedMovementTypes,
   selectedOutflowTypes,
@@ -640,6 +643,20 @@ export default function TimelineSidebar({
             )}
           </div>
         )
+      )}
+
+      {/* Balance: categories of the side chosen at the top (income or outflows); hidden when everything is shown */}
+      {timeline.type === TimelineType.BALANCE && balanceCategoryItems.length > 0 && (
+        <SidebarToggleFilter
+          title={t('sidebar.categoryType')}
+          allLabel={t('sidebar.allCategories')}
+          items={balanceCategoryItems}
+          selected={selectedBalanceCategories}
+          onChange={setSelectedBalanceCategories}
+          collapsed={Boolean(collapsedSections['categories'])}
+          onToggleCollapse={() => toggleSectionCollapse('categories')}
+          onBeforeChange={() => { if (!isListView) window.scrollTo({ top: 0, behavior: 'instant' }); }}
+        />
       )}
 
       {/* Account movement filter (savings timeline): inflows, withdrawals, expenses, transfers */}

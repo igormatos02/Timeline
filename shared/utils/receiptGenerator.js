@@ -5,7 +5,7 @@
 import { format, parseISO } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { formatCurrency } from './formatCurrency.js';
-import { EventType, ClearanceDocumentType, MovementKind, ReceiptPart } from '../enums/index.js';
+import { EventType, ClearanceDocumentType, MovementKind, ReceiptPart, isCancelledStatus, isPositiveStatus } from '../enums/index.js';
 import { classifyMovement } from '../finance/movements.js';
 import { PrintTheme } from '../config/printTheme.js';
 import qrcode from 'qrcode-generator';
@@ -704,9 +704,23 @@ ${DOCUMENT_TABLE_STYLES}
 }
 
 /**
- * Builds the printable movement history of an entity:
- * title, condominium name, print template, period (from - to) and the list of movements.
- * `rows`: [{ date, name, statusLabel }]
+ * Movements of a history in the order they are sent to the person: the ones owed first (late or due), then the paid
+ * ones, then the cancelled ones, each by date; with the totals paid and owed (the cancelled ones are not summed).
+ * `rows`: [{ date, status, amount }] -> { owed, paid, cancelled, owedTotal, paidTotal }
+ */
+export function summarizeHistoryRows(rows = []) {
+  const byDate = (list) => list.sort((a, b) => a.date.localeCompare(b.date));
+  const sum = (list) => Math.round(list.reduce((acc, r) => acc + Math.abs(Number(r.amount || 0)), 0) * 100) / 100;
+  const cancelled = byDate(rows.filter((r) => isCancelledStatus(r.status)));
+  const paid = byDate(rows.filter((r) => !isCancelledStatus(r.status) && isPositiveStatus(r.status)));
+  const owed = byDate(rows.filter((r) => !isCancelledStatus(r.status) && !isPositiveStatus(r.status)));
+  return { owed, paid, cancelled, owedTotal: sum(owed), paidTotal: sum(paid) };
+}
+
+/**
+ * Builds the printable movement history of an entity: title, condominium name, print template, period (from - to),
+ * the totals paid and owed, and the movements (owed first, then paid, then cancelled) with their amounts.
+ * `rows`: [{ date, name, status, statusLabel, amount }]
  */
 export function buildHistoryHtml({
   timeboard,
@@ -724,16 +738,23 @@ export function buildHistoryHtml({
 
   const { timeboardName, timeboardDesc } = resolveIssuer({ timeboard, currentUser, t });
   const titleLabel = t('history.title');
-
-  const rowsHtml = rows.length > 0
-    ? rows.map((r) => `
-          <tr>
+  const { owed, paid, cancelled, owedTotal, paidTotal } = summarizeHistoryRows(rows);
+  const rowHtml = (r, className = '') => `
+          <tr${className ? ` class="${className}"` : ''}>
             <td>${format(parseISO(r.date), 'dd/MM/yyyy')}</td>
             <td>${escapeHtml(r.name) || '—'}</td>
             <td>${r.statusLabel}</td>
-          </tr>`).join('')
+            <td class="num">${formatCurrency(Math.abs(Number(r.amount || 0)))}</td>
+          </tr>`;
+  const groupHtml = (labelKey, list, className) => (list.length > 0
+    ? `
+          <tr class="group-row"><td colspan="4">${t(labelKey)}</td></tr>${list.map((r) => rowHtml(r, className)).join('')}`
+    : '');
+
+  const rowsHtml = rows.length > 0
+    ? groupHtml('history.owedGroup', owed) + groupHtml('history.paidGroup', paid) + groupHtml('history.cancelledGroup', cancelled, 'cancelled')
     : `
-          <tr><td colspan="3" class="empty">${t('history.empty')}</td></tr>`;
+          <tr><td colspan="4" class="empty">${t('history.empty')}</td></tr>`;
 
   return `
     <!DOCTYPE html>
@@ -749,6 +770,11 @@ ${DOCUMENT_TABLE_STYLES}
         .history .condo-name { font-size: 14px; font-weight: 700; text-align: center; margin-bottom: 4px; }
         .history .print-layout { text-align: center; margin-bottom: 16px; }
         .history .period { margin-bottom: 12px; }
+        .history .totals { display: flex; gap: 12px; margin-bottom: 14px; }
+        .history .totals > div { flex: 1; display: flex; justify-content: space-between; align-items: baseline; border: 1px solid currentColor; border-radius: 6px; padding: 8px 12px; }
+        .history .totals strong { font-size: 15px; }
+        .history .group-row td { font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; padding-top: 12px; }
+        .history .cancelled .num { text-decoration: line-through; }
       </style>
     </head>
     <body>
@@ -766,12 +792,18 @@ ${DOCUMENT_TABLE_STYLES}
             })}</div>
           </div>
 
+          <div class="totals">
+            <div><span>${t('history.paidTotal')}</span><strong>${formatCurrency(paidTotal)}</strong></div>
+            <div><span>${t('history.owedTotal')}</span><strong>${formatCurrency(owedTotal)}</strong></div>
+          </div>
+
           <table class="charges-table">
             <thead>
               <tr>
                 <th>${t('history.colDate')}</th>
                 <th>${t('history.colName')}</th>
                 <th>${t('history.colStatus')}</th>
+                <th class="num">${t('history.colAmount')}</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}

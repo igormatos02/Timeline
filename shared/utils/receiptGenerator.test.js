@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EventType, ExpenseEventCategory, IncomeEventCategory, TimelineType } from '../enums/index.js';
+import { EventStatus, EventType, ExpenseEventCategory, IncomeEventCategory, TimelineType } from '../enums/index.js';
 import { createT } from '../i18n/index.js';
-import { buildCondoClearanceHtml, buildReceiptHtml, computeNextReceiptNumber, computeReceiptNumber, escapeHtml } from './receiptGenerator.js';
+import { formatCurrency } from './formatCurrency.js';
+import { buildCondoClearanceHtml, buildHistoryHtml, buildReceiptHtml, summarizeHistoryRows, computeNextReceiptNumber, computeReceiptNumber, escapeHtml } from './receiptGenerator.js';
 
 const t = createT('pt');
 const account = { id: 'a1', type: TimelineType.INVESTMENT };
@@ -92,5 +93,29 @@ describe('escapeHtml', () => {
       t
     });
     expect(html).not.toContain('<img');
+  });
+});
+
+describe('history sent to a person', () => {
+  const t = createT('pt');
+  const rows = [
+    { date: '2026-10-05', name: 'Quota out', status: EventStatus.RECEIVED, statusLabel: 'Recebido', amount: 100 },
+    { date: '2026-11-05', name: 'Quota nov', status: EventStatus.OVERDUE, statusLabel: 'Em atraso', amount: -50.5 },
+    { date: '2026-09-05', name: 'Quota set', status: EventStatus.OVERDUE, statusLabel: 'Em atraso', amount: 40 },
+    { date: '2026-08-05', name: 'Quota ago', status: EventStatus.CANCELLED, statusLabel: 'Cancelado', amount: 999 }
+  ];
+
+  it('puts the owed ones first, then the paid ones, then the cancelled ones, each by date, with the totals', () => {
+    const { owed, paid, cancelled, owedTotal, paidTotal } = summarizeHistoryRows(rows);
+    expect([...owed, ...paid, ...cancelled].map((r) => r.name)).toEqual(['Quota set', 'Quota nov', 'Quota out', 'Quota ago']);
+    expect({ owedTotal, paidTotal }).toEqual({ owedTotal: 90.5, paidTotal: 100 });
+  });
+
+  it('shows the totals paid and owed at the top and the owed rows before the paid ones', () => {
+    const html = buildHistoryHtml({ timeboard: { name: 'Condo' }, entityName: 'Fração A', fromDate: '2026-06-01', toDate: '2026-12-18', rows, t });
+    expect(html).toContain(`<strong>${formatCurrency(100)}</strong>`);
+    expect(html).toContain(`<strong>${formatCurrency(90.5)}</strong>`);
+    expect(html.indexOf('Quota nov')).toBeLessThan(html.indexOf('Quota out'));
+    expect(html.indexOf('Quota out')).toBeLessThan(html.indexOf('Quota ago'));
   });
 });

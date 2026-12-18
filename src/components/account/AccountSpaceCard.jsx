@@ -27,6 +27,8 @@ export default function AccountSpaceCard({
   isClosed = false,
   subtitle = null,
   balance = 0,
+  // Current account only: total in its reserves at the end of the month (undefined = not shown, null = not computed)
+  reservesBalance = undefined,
   target = 0,
   initialValue = 0,
   isFutureMonth = false,
@@ -79,6 +81,21 @@ export default function AccountSpaceCard({
           >
             {balance === null ? '—' : formatCurrency(balance)}
           </span>
+          {isGeneral && reservesBalance !== undefined && (
+            <>
+              <span style={{ color: 'var(--text-dim)', fontWeight: '300' }}>|</span>
+              <span
+                title={t(isFutureMonth ? 'reserves.monthEndTotalForecast' : 'reserves.monthEndTotal')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', fontWeight: '800', color: 'var(--text-muted)' }}
+              >
+                <PiggyBank size={15} style={{ color }} />
+                <span>{t('monthFlows.reserves')}</span>
+                <span style={{ fontSize: '0.74rem', padding: '2px 8px', borderRadius: '6px', background: `${color}1f`, color }}>
+                  {reservesBalance === null ? '—' : formatCurrency(reservesBalance)}
+                </span>
+              </span>
+            </>
+          )}
           {isClosed && (
             <span
               style={{

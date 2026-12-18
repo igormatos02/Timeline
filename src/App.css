@@ -1589,17 +1589,23 @@
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
-/* Compact movement cards (wallet <-> bank, account <-> pocket): their action icons show on hover */
-.compact-move .compact-move-actions {
+/* Event cards: the secondary actions (correct, duplicate, delete, receipt...) and the copy-id icon show on hover of
+   their event or with keyboard focus; the status button and "pay up to here" (.btn) stay visible. Always shown on
+   touch screens */
+.event-inner-item .event-card-actions > :not(.btn),
+.event-inner-item .copy-id-btn {
   opacity: 0;
   transition: opacity 0.15s ease;
 }
-.compact-move:hover .compact-move-actions,
-.compact-move:focus-within .compact-move-actions {
+.event-inner-item:hover .event-card-actions > :not(.btn),
+.event-inner-item:focus-within .event-card-actions > :not(.btn),
+.event-inner-item:hover .copy-id-btn,
+.event-inner-item:focus-within .copy-id-btn {
   opacity: 1;
 }
 @media (hover: none) {
-  .compact-move .compact-move-actions {
+  .event-inner-item .event-card-actions > :not(.btn),
+  .event-inner-item .copy-id-btn {
     opacity: 1;
   }
 }

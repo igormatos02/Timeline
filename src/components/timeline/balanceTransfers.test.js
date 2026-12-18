@@ -69,3 +69,25 @@ describe('Balance narrowed to some lines', () => {
     expect(mayResult([])).toBe(-60);
   });
 });
+
+describe('reserves of the account month', () => {
+  // Into the Roof pocket and back from it, plus one between two pockets that leaves the current account alone
+  const moves = [
+    paid('in', 'bank', EventType.POCKET_TRANSFER, 300, { targetPocketId: 'roof' }),
+    paid('out', 'bank', EventType.POCKET_TRANSFER, 100, { pocketId: 'roof' }),
+    paid('swap', 'bank', EventType.POCKET_TRANSFER, 50, { pocketId: 'roof', targetPocketId: 'lift' })
+  ];
+  const may = computeMonthlyFlows({ events: [...events, ...moves], timelineTypeMap: typeMap }).get('2025-05').realized;
+
+  it('shows the contributions and withdrawals apart in the account, in neither income nor outflows', () => {
+    const account = getMonthRowFlows(may, MonthFlowView.ACCOUNT);
+    expect(account.reserveParts).toEqual([['reserveContributions', -300], ['reserveWithdrawals', 100]]);
+    expect(account.reserves).toBe(-200);
+    expect([account.income, account.outflows]).toEqual([150, 400]);
+  });
+
+  it('leaves them out of the board and the wallet', () => {
+    expect(getMonthRowFlows(may, MonthFlowView.BOARD).reserveParts).toEqual([]);
+    expect(getMonthRowFlows(may, MonthFlowView.WALLET).reserves).toBe(0);
+  });
+});

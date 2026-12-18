@@ -1,5 +1,5 @@
 import React from 'react';
-import { EventType, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
+import { EventType, InvestmentEventCategory, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
 import { makeDiaryT } from '../../utils/diaryLabels.js';
 import { readableShade } from '../../utils/readableShade.js';
 import { hasLightHeaderBar } from '../../utils/timelineConfig.jsx';
@@ -56,28 +56,31 @@ export default function AddEventButton({
     color: TimelineColor.WHITE
   };
 
-  // The wallet is an account: money comes in (income) and goes out (expense) from the same timeline
+  // Wallet and account are accounts: money comes in and goes out of the same timeline, in one "Add movement"
+  const movementButton = (eventType, presetData) => (
+    <button
+      type="button"
+      className="btn btn-primary btn-sm"
+      style={buttonStyle}
+      onClick={(e) => {
+        e.stopPropagation();
+        onAddEventForDate?.(targetDayStr, eventType, presetData);
+      }}
+      title={title}
+    >
+      <Plus size={14} />
+      <span>{t('buttons.addMovement')}</span>
+    </button>
+  );
+
   const isWallet = isFinancialTimeline && !isInvestment && activeFinancialTab !== 'gastos' && isWalletTimelineType(timeline.type);
-  if (isWallet) {
-    return (
-      <button
-        type="button"
-        className="btn btn-primary btn-sm"
-        style={buttonStyle}
-        onClick={(e) => {
-          e.stopPropagation();
-          onAddEventForDate?.(targetDayStr, EventType.INCOME);
-        }}
-        title={title}
-      >
-        <Plus size={14} />
-        <span>{t('buttons.addMovement')}</span>
-      </button>
-    );
-  }
+  if (isWallet) return movementButton(EventType.INCOME);
 
   if (isInvestment) {
-    return null;
+    // The account's movements go to its current account (its reserves are managed in "Manage reserves")
+    return timeline.type === TimelineType.INVESTMENT
+      ? movementButton(EventType.INVESTMENT, { pocketId: null, pocketName: null, category: InvestmentEventCategory.SAVINGS })
+      : null;
   }
 
   return (

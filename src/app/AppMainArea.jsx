@@ -136,6 +136,7 @@ export default function AppMainArea({
               onOpenCreatePocket={manage(handleOpenCreatePocket)}
               onEditPocket={manage(handleOpenCreatePocket)}
               onDeletePocket={manage(handleRequestDeletePocket)}
+              onOpenWithdrawModal={edit(handleOpenWithdrawalModal)}
               onSelectFinancialTab={setActiveFinancialTab}
               onEdit={manage(handleOpenEditTimeline)}
               onToggleStatus={manage(handleToggleTimelineStatus)}

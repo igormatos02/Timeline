@@ -87,3 +87,27 @@ export function computeSpaceBalances({
   });
   return balances;
 }
+
+/**
+ * Movements of one pocket, newest first: what entered it (+) and what left it (-), transfers to / from it included.
+ * Each { event, day ('yyyy-MM-dd'), kind (MovementKind), amount (signed, as seen by the pocket), isEffective }.
+ */
+export function spaceHistory({ events = [], pocketId, timelineTypeMap = new Map() }) {
+  const key = String(pocketId);
+  const rows = [];
+  (events || []).forEach((ev) => {
+    if (!ev || !ev.date || !isActiveMovement(ev)) return;
+    const movement = classifyMovement(ev, timelineTypeMap);
+    if (movement.isReference) return;
+    let amount = 0;
+    if (movement.kind === MovementKind.SAVINGS_TRANSFER) {
+      if (movement.pocketId && String(movement.pocketId) === key) amount -= movement.amount;
+      if (movement.targetPocketId && String(movement.targetPocketId) === key) amount += movement.amount;
+    } else if (movement.pocketId && String(movement.pocketId) === key) {
+      amount = savingsEffect(movement);
+    }
+    if (!amount) return;
+    rows.push({ event: ev, day: moneyDateOf(ev), kind: movement.kind, amount, isEffective: movement.isEffective });
+  });
+  return rows.sort((a, b) => b.day.localeCompare(a.day));
+}

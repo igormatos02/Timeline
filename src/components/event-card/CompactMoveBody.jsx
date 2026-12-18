@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeftRight, ArrowRight, Ban, CheckCircle2 } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, Ban, CheckCircle2, Clock } from 'lucide-react';
 import { useEventCard } from './EventCardContext.jsx';
 import { TimelineColor, TimelineType, getFixedTimelineColor } from '../../enums/index.js';
 import { getPaletteGradient } from '../../../shared/config/colorPalettes.js';
@@ -7,6 +7,7 @@ import { settledCardBackground } from './settledCardStyles.js';
 import EditableAmount from './EditableAmount.jsx';
 import StatusDropdownButton from './StatusDropdownButton.jsx';
 import EventActionButtons from './EventActionButtons.jsx';
+import { formatCurrency } from '../../utils/formatCurrency';
 
 // Clicks on the controls of the card do not open the form
 const keepClick = (e) => e.stopPropagation();
@@ -14,7 +15,8 @@ const keepClick = (e) => e.stopPropagation();
 /**
  * Card of a move that only changes where the money is (TimelineEventCard.jsx): `thin` between the account and one of
  * its pockets (one neutral line), medium between the wallet and the bank (two lines, in the color of where the
- * money goes). No category, person or receipt; the actions show on hover and a click opens the form.
+ * money goes). No category, person or receipt. The medium one shows its actions on hover and a click opens the form;
+ * the thin one is read-only (contributions and withdrawals are made in "Manage reserves").
  */
 export default function CompactMoveBody({ thin = false }) {
   const {
@@ -46,10 +48,11 @@ export default function CompactMoveBody({ thin = false }) {
       : fromId && !toId
         ? `${t('account.reserveWithdrawal')} · ${pocketName(fromId)}`
         : `${t('account.reserveTransfer')} · ${pocketName(fromId) || t('account.general')} → ${pocketName(toId) || t('account.general')}`;
+    const statusTitle = t(`status.${effectiveStatusKey}`);
     return (
       <div
         className="compact-move"
-        onClick={openForm}
+        title={t('reserves.viewOnlyHint')}
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -60,33 +63,19 @@ export default function CompactMoveBody({ thin = false }) {
           background: 'var(--bg-glass)',
           color: 'var(--text-muted)',
           fontSize: '0.78rem',
-          cursor: canOpenForm ? 'pointer' : 'default',
+          cursor: 'default',
           opacity: isCancelled ? 0.6 : 1
         }}
       >
         <ArrowLeftRight size={13} style={{ flexShrink: 0 }} />
         <span style={{ fontWeight: '700', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
-        <div onClick={keepClick} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="compact-move-actions"><EventActionButtons /></span>
-          <EditableAmount fontSize="0.86rem" defaultColor={isCancelled ? TimelineColor.SLATE : 'var(--text-main)'} />
-          <StatusDropdownButton buttonProps={{
-            title: t('timeline.clickToChangeStatus'),
-            style: {
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: isCompleted || isCancelled ? '2px' : '2px 10px',
-              borderRadius: '9999px',
-              border: isCompleted || isCancelled ? 'none' : '1px solid var(--border-glass)',
-              background: 'transparent',
-              color: isCancelled ? TimelineColor.SLATE : (isCompleted ? TimelineColor.SUCCESS : 'var(--text-muted)'),
-              fontSize: '0.72rem',
-              fontWeight: '700',
-              cursor: 'pointer'
-            }
-          }}>
-            {isCancelled ? <Ban size={14} /> : isCompleted ? <CheckCircle2 size={15} /> : <span>{t('status.actionSettle')}</span>}
-          </StatusDropdownButton>
+        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <strong style={{ fontSize: '0.86rem', color: isCancelled ? TimelineColor.SLATE : 'var(--text-main)', textDecoration: isCancelled ? 'line-through' : 'none' }}>
+            {formatCurrency(Math.abs(Number(event.amount) || 0))}
+          </strong>
+          <span title={statusTitle} aria-label={statusTitle} style={{ display: 'inline-flex', color: isCancelled ? TimelineColor.SLATE : (isCompleted ? TimelineColor.SUCCESS : 'var(--text-dim)') }}>
+            {isCancelled ? <Ban size={14} /> : isCompleted ? <CheckCircle2 size={15} /> : <Clock size={14} />}
+          </span>
         </div>
       </div>
     );
@@ -138,7 +127,7 @@ export default function CompactMoveBody({ thin = false }) {
           </span>
         )}
         <div onClick={keepClick} style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="compact-move-actions"><EventActionButtons /></span>
+          <EventActionButtons />
           <StatusDropdownButton buttonProps={{
             className: `btn btn-sm ${settled || isCancelled ? '' : 'status-outline-btn'}`,
             title: t('timeline.clickToChangeStatus'),

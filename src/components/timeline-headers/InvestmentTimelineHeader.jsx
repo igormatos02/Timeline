@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { EventStatus, EventType, isCancelledStatus, isPositiveStatus, TimelineColor, TimelineType, MovementKind, HeaderViewMode, getFixedTimelineColor } from '../../enums/index.js';
+import { EventStatus, EventType, isCancelledStatus, isPositiveStatus, TimelineColor, TimelineType, MovementKind, HeaderViewMode, PocketTransferKind, getFixedTimelineColor } from '../../enums/index.js';
 import { TIMELINE_COLOR_PRESETS, getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
@@ -25,6 +25,7 @@ import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import { ledgerSpaces } from '../../../shared/finance/ledgerTotals.js';
 import HeaderEditButton from './HeaderEditButton.jsx';
 import HeaderViewToggle from './HeaderViewToggle.jsx';
+import ReservesModal from '../account/ReservesModal.jsx';
 
 export default function InvestmentTimelineHeader({
   timeline,
@@ -38,6 +39,10 @@ export default function InvestmentTimelineHeader({
   selectedPocketId,
   pockets: propPockets = [],
   onOpenCreatePocket = null,
+  onEditPocket = null,
+  onDeletePocket = null,
+  // Transfer form between the current account and a pocket (contribution / withdrawal)
+  onOpenWithdrawModal = null,
   onEdit,
   activeViewMode = HeaderViewMode.SUMMARY,
   setActiveViewMode,
@@ -48,6 +53,7 @@ export default function InvestmentTimelineHeader({
   const { t, dateLocale } = useTranslation();
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
   const [chartMode, setChartMode] = useState('realized');
+  const [isReservesOpen, setIsReservesOpen] = useState(false);
 
   const paletteTheme = useMemo(() => {
     return getPaletteTheme(timeline?.color, getFixedTimelineColor(TimelineType.INVESTMENT));
@@ -113,6 +119,17 @@ export default function InvestmentTimelineHeader({
       color: pocket.color || pocketColors[idx % pocketColors.length]
     }];
   });
+
+  // Closed reserves, listed apart in "Manage reserves" with their history
+  const closedReserves = isPocketFiltered ? [] : pockets.filter(isPocketClosed).map((pocket) => ({
+    id: pocket.id,
+    name: pocket.name,
+    amount: pocketBalances.get(String(pocket.id)) || 0,
+    hasTarget: pocketHasTarget(pocket),
+    targetValue: Number(pocket.target_value ?? pocket.targetValue ?? 0),
+    color: pocket.color || pocketColors[pockets.indexOf(pocket) % pocketColors.length],
+    closedOn: String(pocket.date_closed || pocket.dateClosed).substring(0, 10)
+  }));
 
   // The account's General space (movements without a pocket) is part of the total: Account = General + pockets
   const generalBalance = pocketBalances.get(GENERAL_SPACE_KEY) || 0;
@@ -295,11 +312,11 @@ export default function InvestmentTimelineHeader({
             isIndividualView={isIndividualView}
             onToggle={onToggleIndividualView}
           />
-          {onOpenCreatePocket && (
+          {(onOpenCreatePocket || onOpenWithdrawModal) && (
             <button
               type="button"
-              onClick={() => onOpenCreatePocket()}
-              title={t('pocket.addPocket')}
+              onClick={() => setIsReservesOpen(true)}
+              title={t('reserves.manage')}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -317,9 +334,35 @@ export default function InvestmentTimelineHeader({
               }}
             >
               <PiggyBank size={14} />
-              <span>{t('pocket.addPocket')}</span>
+              <span>{t('reserves.manage')}</span>
             </button>
           )}
+          {/* The account's reserves: list, contributions, withdrawals and history (opened in a popup) */}
+          <ReservesModal
+            isOpen={isReservesOpen}
+            onClose={() => setIsReservesOpen(false)}
+            accountName={timeline?.name}
+            available={generalBalance}
+            reserves={pocketList.filter((reserve) => reserve.id !== GENERAL_SPACE_KEY)}
+            closedReserves={closedReserves}
+            events={eventsList}
+            color={paletteTheme.primary}
+            onCreate={onOpenCreatePocket ? () => onOpenCreatePocket() : undefined}
+            onEdit={onEditPocket ? (id) => onEditPocket(allPockets.find((pocket) => String(pocket.id) === String(id))) : undefined}
+            onCloseReserve={onDeletePocket ? (id) => onDeletePocket(allPockets.find((pocket) => String(pocket.id) === String(id))) : undefined}
+            onContribute={onOpenWithdrawModal ? (id) => onOpenWithdrawModal(format(new Date(), 'yyyy-MM-dd'), null, {
+              eventType: EventType.POCKET_TRANSFER,
+              transferKind: PocketTransferKind.CONTRIBUTION,
+              pocketId: null,
+              targetPocketId: id
+            }) : undefined}
+            onWithdraw={onOpenWithdrawModal ? (id) => onOpenWithdrawModal(format(new Date(), 'yyyy-MM-dd'), id, {
+              eventType: EventType.POCKET_TRANSFER,
+              transferKind: PocketTransferKind.WITHDRAWAL,
+              pocketId: id,
+              targetPocketId: null
+            }) : undefined}
+          />
           {onEdit && (
             <HeaderEditButton onClick={onEdit} />
           )}

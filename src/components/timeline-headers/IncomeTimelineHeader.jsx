@@ -1,21 +1,12 @@
-import React, { useState, useMemo } from 'react';
-import {
-  Sparkles,
-  Layers
-} from 'lucide-react';
-import { format } from 'date-fns';
-import { enUS, pt } from 'date-fns/locale';
-import { formatCurrency } from '../../utils/formatCurrency';
+import React, { useMemo } from 'react';
+import { Wallet } from 'lucide-react';
 import {
   EventStatus,
   isCancelledStatus,
-  isPositiveStatus,
-  TimelineColor,
   TIMELINE_COLOR_PRESETS,
   TimelineType,
   IncomeEventCategory,
   MovementKind,
-  HeaderViewMode,
   getDefaultTimelineColor
 } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
@@ -24,16 +15,14 @@ import { collectBoardEvents, computeMonthlyFlows, sumMonthlyFlows } from '../../
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import { PieDonut, DonutLegend } from '../ui/DonutChart.jsx';
-import BarChart7Months from '../ui/BarChart7Months.jsx';
-import IncomeEvolutionChart from '../IncomeEvolutionChart.jsx';
-import { computeMonthDiff } from '../../utils/timelineCharts.js';
 import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import EntityViewSwitch from '../ui/EntityViewSwitch.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { useLedgerRows } from '../../context/LedgerContext.jsx';
-import { ledgerPosition } from '../../../shared/finance/ledgerTotals.js';
 import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
-import HeaderViewToggle from './HeaderViewToggle.jsx';
+import MoneyHeaderSummary from './MoneyHeaderSummary.jsx';
+import { CategoryDonutCard, ConsumptionDonutCard } from './HeaderChartCards.jsx';
+import { pendingOfWallet, walletBalanceAt, walletOutflowsByCategory } from '../../utils/balanceMetrics.js';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -57,21 +46,18 @@ export default function IncomeTimelineHeader({
   filteredEvents,
   selectedCategoryFilter,
   onEdit,
-  activeViewMode = HeaderViewMode.SUMMARY,
-  setActiveViewMode,
   computeStartDate = null,
   selectedEntityId,
   isIndividualView,
   onToggleIndividualView
 }) {
-  const { t, language } = useTranslation();
+  const { t } = useTranslation();
   // Balance up to today from the ledger (whole board, so not with an entity picked)
   const ledgerRows = useLedgerRows(!selectedEntityId);
   const [collapsed, setIsCollapsed] = useHeaderCollapsed();
-  const [chartMode, setChartMode] = useState('realized');
-  const dateLocale = language === 'en' ? enUS : pt;
 
-  const paletteTheme = useMemo(() => getPaletteTheme(timeline?.color, getDefaultTimelineColor(timeline?.type)), [timeline?.color]);
+  // The color chosen for the wallet's bar: the whole header follows it
+  const paletteTheme = useMemo(() => getPaletteTheme(timeline?.barColor || timeline?.color, getDefaultTimelineColor(timeline?.type)), [timeline?.barColor, timeline?.color, timeline?.type]);
 
   // Mapa rápido de id -> tipo de timeline para classificação precisa
   const timelineTypeMap = useMemo(() => {
@@ -167,16 +153,6 @@ export default function IncomeTimelineHeader({
   const commitmentPercent = annualTotalIncome > 0
     ? Math.round((annualCommitted / annualTotalIncome) * 100)
     : (annualCommitted > 0 ? 100 : 0);
-  const availableAmount = Math.max(0, annualTotalIncome - annualCommitted);
-  const availablePercent = Math.max(0, 100 - commitmentPercent);
-
-  const getConsumptionColor = (pct) => {
-    if (pct <= 30) return TimelineColor.EMERALD;
-    if (pct <= 50) return TimelineColor.CYAN;
-    if (pct <= 75) return TimelineColor.WARNING;
-    return TimelineColor.DANGER;
-  };
-  const consumptionColor = getConsumptionColor(commitmentPercent);
 
   // 3. ACUMULAÇÃO ATUAL & PROJETADA (Soma dos Balanços mensais desde computeFrom do Timeboard até o final do ano corrente + Valor Inicial da Timeline)
   const balanceTimeline = (allTimelines || []).find((tl) => tl && tl.type === TimelineType.BALANCE);
@@ -190,18 +166,7 @@ export default function IncomeTimelineHeader({
     : '1900-01';
 
   const currentCalendarYear = new Date().getFullYear().toString();
-  const endOfYearMonthStr = `${currentCalendarYear}-12`;
-
-  // Accumulation of the available money: realized up to the current month, projected up to the end of the year
-  const accumulationFrom = computeFromMonth === '1900-01' ? null : computeFromMonth;
-  const accumulatedRealizedBalance = ledgerRows
-    ? ledgerPosition(ledgerRows, { fromMonth: accumulationFrom, asOfMonth: currentMonthStr }).availableNet
-    : sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: currentMonthStr, side: 'realized' }).availableNet;
-  const accumulatedProjectedBalance = sumMonthlyFlows(boardFlows, { fromMonth: accumulationFrom, toMonth: endOfYearMonthStr, side: 'projected' }).availableNet;
-
   const initialValueAmount = Number(timeline.initialValue ?? timeline.initial_value ?? 0);
-  const currentAccumulation = initialValueAmount + accumulatedRealizedBalance;
-  const currentProjectedAccumulation = initialValueAmount + accumulatedProjectedBalance;
 
   // 1. RENDIMENTOS POR ORIGEM: income of the current year by category (from the calculation start),
   // so categories that only occur in some months (e.g. a yearly reserve fund) are also shown
@@ -230,267 +195,127 @@ export default function IncomeTimelineHeader({
     }))
     .sort((a, b) => b.amount - a.amount);
 
-  // Projeção do Ano Corrente (Jan - Dez) para o PieDonut do Quadrante 3
-  let calendarYearProjectedIncome = 0;
-  let calendarYearReceivedIncome = 0;
-
-  eventsList.forEach((ev) => {
-    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
-    const evMonthKey = ev.date.substring(0, 7);
-    if (computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== EventStatus.ALL && evMonthKey < computeFromMonth) return;
-    if (isOwnIncome(ev) && ev.date.startsWith(currentCalendarYear)) {
-      const isReceived = isPositiveStatus(ev.status) || Boolean(ev.isCompleted);
-      const amt = Math.abs(Number(ev.amount || 0));
-
-      calendarYearProjectedIncome += amt;
-      if (isReceived) {
-        calendarYearReceivedIncome += amt;
-      }
-    }
+  // 3. SAÍDAS POR ORIGEM: what goes out of the wallet this year, per expense category (loan payments together)
+  const chartColors = paletteTheme.colors && paletteTheme.colors.length > 1 ? paletteTheme.colors : TIMELINE_COLOR_PRESETS;
+  const outflowRows = walletOutflowsByCategory({
+    events: allBoardEvents,
+    timelineTypeMap,
+    year: currentCalendarYear,
+    fromMonth: computeFromMonth === '1900-01' ? null : computeFromMonth
   });
+  const outflowLabel = (category) => (category === MovementKind.LOAN_INSTALLMENT ? t('incomeHeader.loansSlice') : t(`expenseCategories.${category}`));
 
-  if (calendarYearProjectedIncome === 0 && calendarYearReceivedIncome > 0) {
-    calendarYearProjectedIncome = calendarYearReceivedIncome;
-  }
+  // Charts tab: where the income comes from, how much of it is committed and where the money goes
+  const chartsGrid = (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+      {/* Quadrante 1: RENDIMENTOS POR ORIGEM (PieChart SVG & Legenda) */}
+      <div style={{ background: 'var(--bg-app)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+          {t('incomeHeader.sourcesTitleYear', { year: currentCalendarYear })}
+        </div>
+        {(() => {
+          const categoryColors = paletteTheme.colors && paletteTheme.colors.length > 1 ? paletteTheme.colors : TIMELINE_COLOR_PRESETS;
+  
+          if (!categoryList || categoryList.length === 0) {
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '4px', padding: '6px 0' }}>
+                <div style={{ position: 'relative', width: '76px', height: '76px', flexShrink: 0 }}>
+                  <svg viewBox="-1 -1 2 2" style={{ transform: 'rotate(-90deg)', width: '100%', height: '100%' }}>
+                    <circle cx="0" cy="0" r="0.82" fill="none" stroke="var(--border-glass)" strokeWidth="0.25" strokeDasharray="3 3" />
+                  </svg>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '50%',
+                      left: '50%',
+                      transform: 'translate(-50%, -50%)',
+                      width: '42px',
+                      height: '42px',
+                      borderRadius: '50%',
+                      background: 'var(--bg-card)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '1px solid var(--border-glass)',
+                      fontSize: '0.7rem',
+                      fontWeight: '700',
+                      color: 'var(--text-dim)'
+                    }}
+                  >
+                    0%
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-muted)' }}>
+                    {t('incomeHeader.noIncome')}
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.3 }}>
+                    {t('incomeHeader.noIncomeHint')}
+                  </span>
+                </div>
+              </div>
+            );
+          }
+  
+          const items = categoryList.map((c, i) => ({
+            ...c,
+            color: categoryColors[i % categoryColors.length]
+          }));
+  
+          return (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '2px' }}>
+              <PieDonut items={items} centerColor={paletteTheme.primary} />
+              <DonutLegend items={items} />
+            </div>
+          );
+        })()}
+      </div>
+  
+      {/* Quadrante 2: CONSUMO DA ENTRADA */}
+      <ConsumptionDonutCard
+        title={t('incomeHeader.incomeConsumptionTitle')}
+        percent={commitmentPercent}
+        committedLabel={t('incomeHeader.committedLabel')}
+        freeLabel={t('incomeHeader.freeAvailableLabel')}
+      />
 
-  const calendarYearPercent = calendarYearProjectedIncome > 0
-    ? Math.min(100, Math.round((calendarYearReceivedIncome / calendarYearProjectedIncome) * 100))
-    : 0;
+      {/* Quadrante 3: SAÍDAS POR ORIGEM */}
+      <CategoryDonutCard
+        title={t('incomeHeader.outflowsTitleYear', { year: currentCalendarYear })}
+        rows={outflowRows}
+        labelOf={outflowLabel}
+        colors={chartColors}
+        centerColor={paletteTheme.primary}
+        emptyLabel={t('incomeHeader.noOutflows')}
+      />
+    </div>
+  );
 
   return renderShell(
     <>
-        {/* Conteúdo Expandido */}
-        {!collapsed && (
-          <div style={{ paddingTop: '14px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {/* Alternador de Modo de Visão */}
-            {setActiveViewMode && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
-                <HeaderViewToggle
-                  value={activeViewMode}
-                  onChange={setActiveViewMode}
-                  color={paletteTheme.primary}
-                  options={[
-                    { id: HeaderViewMode.SUMMARY, labelKey: 'incomeHeader.summaryView', icon: Layers },
-                    { id: HeaderViewMode.GRAPH, labelKey: 'incomeHeader.evolutionView', icon: Sparkles }
-                  ]}
-                />
-              </div>
-            )}
-  
-            {activeViewMode === HeaderViewMode.GRAPH ? (
-              <IncomeEvolutionChart
-                timeline={timeline}
-                allTimelines={allTimelines}
-                events={eventsList}
-                computeStartDate={computeStartDate}
-              />
-            ) : (
-              <>
-                {/* Grid Principal 2x2 */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
-                  {/* Quadrante 1: RENDIMENTOS POR ORIGEM (PieChart SVG & Legenda) */}
-                  <div style={{ background: 'var(--bg-app)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      {t('incomeHeader.sourcesTitleYear', { year: currentCalendarYear })}
-                    </div>
-                    {(() => {
-                      const categoryColors = paletteTheme.colors && paletteTheme.colors.length > 1 ? paletteTheme.colors : TIMELINE_COLOR_PRESETS;
-  
-                      if (!categoryList || categoryList.length === 0) {
-                        return (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '4px', padding: '6px 0' }}>
-                            <div style={{ position: 'relative', width: '76px', height: '76px', flexShrink: 0 }}>
-                              <svg viewBox="-1 -1 2 2" style={{ transform: 'rotate(-90deg)', width: '100%', height: '100%' }}>
-                                <circle cx="0" cy="0" r="0.82" fill="none" stroke="var(--border-glass)" strokeWidth="0.25" strokeDasharray="3 3" />
-                              </svg>
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  top: '50%',
-                                  left: '50%',
-                                  transform: 'translate(-50%, -50%)',
-                                  width: '42px',
-                                  height: '42px',
-                                  borderRadius: '50%',
-                                  background: 'var(--bg-card)',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  border: '1px solid var(--border-glass)',
-                                  fontSize: '0.7rem',
-                                  fontWeight: '700',
-                                  color: 'var(--text-dim)'
-                                }}
-                              >
-                                0%
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                              <span style={{ fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-muted)' }}>
-                                {t('incomeHeader.noIncome')}
-                              </span>
-                              <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', lineHeight: 1.3 }}>
-                                {t('incomeHeader.noIncomeHint')}
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      }
-  
-                      const items = categoryList.map((c, i) => ({
-                        ...c,
-                        color: categoryColors[i % categoryColors.length]
-                      }));
-  
-                      return (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '2px' }}>
-                          <PieDonut items={items} centerColor={paletteTheme.primary} />
-                          <DonutLegend items={items} />
-                        </div>
-                      );
-                    })()}
-                  </div>
-  
-                  {/* Quadrante 2: CONSUMO DA ENTRADA (Donut Chart de Comprometimento) */}
-                  <div style={{ background: 'var(--bg-app)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                      {t('incomeHeader.incomeConsumptionTitle')}
-                    </div>
-                    {(() => {
-                      const consumptionItems = [
-                        {
-                          name: t('incomeHeader.committedLabel'),
-                          percent: Math.min(100, commitmentPercent),
-                          color: consumptionColor
-                        },
-                        {
-                          name: t('incomeHeader.freeAvailableLabel'),
-                          percent: availablePercent,
-                          color: TimelineColor.SUCCESS
-                        }
-                      ];
-  
-                      return (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '2px' }}>
-                          <PieDonut items={consumptionItems} centerLabel={`${commitmentPercent}%`} centerColor={consumptionColor} />
-                          <DonutLegend items={consumptionItems} />
-                        </div>
-                      );
-                    })()}
-                  </div>
-  
-                  {/* Quadrante 3: ACUMULAÇÃO ATUAL & PROJETADA (Balanço + Initial Value & Donut Chart Jan - Dez) */}
-                  <div style={{ background: 'var(--bg-app)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border-glass)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                        <span style={{ fontSize: '0.74rem', fontWeight: '800', color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          {t('incomeHeader.currentAccumulationTitle')}
-                        </span>
-                        <span style={{ fontSize: '0.96rem', fontWeight: '800', color: currentAccumulation >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER }}>
-                          {formatCurrency(currentAccumulation)}
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '0.74rem' }}>
-                        <span style={{ color: 'var(--text-muted)', fontWeight: '600' }}>
-                          {t('incomeHeader.projectedAccumulationLabel', { year: currentCalendarYear })}
-                        </span>
-                        <strong style={{ color: currentProjectedAccumulation >= 0 ? TimelineColor.SUCCESS : TimelineColor.DANGER, fontSize: '0.86rem' }}>
-                          {formatCurrency(currentProjectedAccumulation)}
-                        </strong>
-                      </div>
-                    </div>
-                    {(() => {
-                      const receivedPct = calendarYearPercent;
-                      const toReceivePct = Math.max(0, 100 - receivedPct);
-  
-                      const accumulationItems = [
-                        {
-                          name: t('incomeHeader.receivedYearLabel', { year: currentCalendarYear }),
-                          percent: receivedPct,
-                          color: paletteTheme.primary
-                        },
-                        {
-                          name: t('incomeHeader.totalToReceiveYearLabel', { year: currentCalendarYear }),
-                          percent: toReceivePct,
-                          color: paletteTheme.light || paletteTheme.secondary
-                        }
-                      ];
-  
-                      return (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginTop: '2px' }}>
-                          <PieDonut items={accumulationItems} centerLabel={`${receivedPct}%`} centerColor={paletteTheme.primary} />
-                          <DonutLegend items={accumulationItems} />
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-  
-                {/* Rodapé com Comparações, Projeção Anual & Gráfico de Colunas dos últimos 6 meses + mês atual */}
-                {(() => {
-                  const currentDateObj = new Date();
-                  const last7Months = [];
-                  for (let i = 6; i >= 0; i--) {
-                    const year = new Date(currentDateObj.getFullYear(), currentDateObj.getMonth() - i, 1).getFullYear();
-                    const month = new Date(currentDateObj.getFullYear(), currentDateObj.getMonth() - i, 1).getMonth() + 1;
-                    const monthStr = String(month).padStart(2, '0');
-                    const key = `${year}-${monthStr}`;
-  
-                    const d = new Date(year, month - 1, 1);
-                    const label = format(d, 'MMM', { locale: dateLocale }).replace('.', '').toUpperCase();
-                    const isNotComputed = Boolean(computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== EventStatus.ALL && key < computeFromMonth);
-                    last7Months.push({ key, label, total: 0, isNotComputed });
-                  }
-  
-                  eventsList.forEach((ev) => {
-                    if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || isCancelledStatus(ev.status) || ev.status === EventStatus.DELETED) return;
-                    const evMonthKey = ev.date.substring(0, 7);
-                    if (computeFromMonth && computeFromMonth !== '1900-01' && computeFromMonth !== EventStatus.ALL && evMonthKey < computeFromMonth) return;
-  
-                    if (isOwnIncome(ev)) {
-                      const isReceived = isPositiveStatus(ev.status) || Boolean(ev.isCompleted);
-                      if (chartMode === 'realized' && !isReceived) return;
-  
-                      const foundMonth = last7Months.find((m) => m.key === evMonthKey);
-                      if (foundMonth) {
-                        foundMonth.total += Math.abs(Number(ev.amount || 0));
-                      }
-                    }
-                  });
-  
-                  const { diffPercentStr, isDiffPositive } = computeMonthDiff(last7Months);
-                  const annualProj = availableAmount;
-  
-                  return (
-                    <BarChart7Months
-                      months={last7Months}
-                      chartTitle={t('incomeHeader.chartTitle')}
-                      monthVsPrevLabel={t('incomeHeader.monthVsPrevMonth')}
-                      diffPercentStr={diffPercentStr}
-                      isGoodChange={isDiffPositive}
-                      goodColor={paletteTheme.primary}
-                      badColor={TimelineColor.DANGER}
-                      middleLabel={t('incomeHeader.annualIncomingLabel')}
-                      middleValue={annualTotalIncome}
-                      middleColor={paletteTheme.primary}
-                      sparklesLabel={t('incomeHeader.annualProjectionLabel')}
-                      projection={annualProj}
-                      sparklesColor={paletteTheme.primary}
-                      projectionColor={paletteTheme.primary}
-                      currentGradient={`linear-gradient(180deg, ${paletteTheme.primary} 0%, ${paletteTheme.secondary} 100%)`}
-                      mutedGradientTop={paletteTheme.primary}
-                      mutedGradientBottom={paletteTheme.secondary}
-                      currentTextColor={paletteTheme.primary}
-                      mode={chartMode}
-                      onToggleMode={setChartMode}
-                      accentColor={paletteTheme.primary}
-                    />
-                  );
-                })()}
-              </>
-            )}
-          </div>
-        )}
+      {!collapsed && (
+        <MoneyHeaderSummary
+          events={eventsList}
+          computeFromMonth={computeFromMonth}
+          palette={paletteTheme}
+          balanceTitleKey="walletHeader.balanceUntil"
+          BalanceIcon={Wallet}
+          balanceAt={(month, planned) => ({
+            total: walletBalanceAt({
+              events: allBoardEvents,
+              timelineTypeMap,
+              computeFromMonth,
+              currentMonthStr,
+              horizonMonth: month,
+              planned,
+              walletInitial: initialValueAmount,
+              ledgerRows
+            })
+          })}
+          pendingAt={(range) => pendingOfWallet({ events: allBoardEvents, timelineTypeMap, ...range })}
+          charts={chartsGrid}
+        />
+      )}
     </>
   );
 }

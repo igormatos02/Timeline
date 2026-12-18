@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Bus, CreditCard, Dog, Gift, Receipt, Droplets, Film, Flame, GraduationCap, Hammer, HeartPulse, Home, Landmark, PiggyBank, Plane, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, Sparkles, Utensils, Wifi, Wrench, Zap } from 'lucide-react';
 import { ExpensesEventCategory, TimelineColor, AccountMovementType, OutflowType } from '../../enums/index.js';
-import { CONDO_EXPENSE_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
+import { CONDO_EXPENSE_CATEGORY_META, CONDO_INCOME_CATEGORY_META, EXPENSE_CATEGORY_META, INCOME_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
 
 // Items of the timeline sidebar filters (expense categories, account movements, outflow types)
 export const EXPENSE_CATEGORY_ITEMS = [
@@ -45,3 +45,9 @@ export const OUTFLOW_TYPE_ITEMS = [
 // Condominium (condoflow) timeboards only use their own expense categories
 export const CONDO_EXPENSE_CATEGORY_ITEMS = Object.entries(CONDO_EXPENSE_CATEGORY_META).map(([id, { icon, color }]) => ({ id, icon, color }));
 export const CONDO_EXPENSE_CATEGORY_IDS = Object.keys(CONDO_EXPENSE_CATEGORY_META);
+
+// Categories the balance filter knows, per side (the board's own lists: a condominium has fewer); the rest are "other"
+export const balanceKnownCategories = (isCondoflow) => ({
+  income: Object.keys(isCondoflow ? CONDO_INCOME_CATEGORY_META : INCOME_CATEGORY_META),
+  expense: Object.keys(isCondoflow ? CONDO_EXPENSE_CATEGORY_META : EXPENSE_CATEGORY_META)
+});

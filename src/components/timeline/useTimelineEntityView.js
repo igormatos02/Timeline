@@ -38,6 +38,8 @@ export function useTimelineEntityView({
   currentUser,
   language,
   t,
+  // Balance only: the mode chosen at the top in the person view (all / income / outflow) sets the side
+  entityBalanceMode = BalanceViewMode.ALL,
   computeFromMonth,
   isEntityView,
   setGeneratingLabelKey,
@@ -83,7 +85,13 @@ export function useTimelineEntityView({
         else if (isPositiveStatus(ev.status)) statusKey = ev.status;
         else if (ev.isCompleted) statusKey = settledStatus;
         else if (ev.date < todayStr) statusKey = EventStatus.OVERDUE;
-        return { date: ev.date, name: ev.title || ev.name || '', statusLabel: t(`status.${statusKey}`) };
+        return {
+          date: ev.date,
+          name: ev.title || ev.name || '',
+          status: statusKey,
+          statusLabel: t(`status.${statusKey}`),
+          amount: ev.amount
+        };
       });
 
     return buildHistoryHtml({
@@ -172,11 +180,19 @@ export function useTimelineEntityView({
     if (owes.count === 0 && receives.count > 0) return EntityDirection.RECEIVES;
     return EntityDirection.OWES;
   })();
-  const entityDirection = chosenEntityDirection && entitySides[chosenEntityDirection]?.count > 0
-    ? chosenEntityDirection
-    : autoEntityDirection;
-  const hasBothEntityDirections = entitySides[EntityDirection.OWES].count > 0 && entitySides[EntityDirection.RECEIVES].count > 0;
-  const entityDirectionMode = isEntityView ? entityDirectionToBalanceMode(entityDirection) : BalanceViewMode.ALL;
+  // In the balance the side follows the mode chosen at the top ("all": the person's main side for the header,
+  // with every movement listed); the other timelines keep their own side switch
+  const isBalance = timeline?.type === TimelineType.BALANCE && !lockedEntityId;
+  const balanceSide = entityBalanceMode === BalanceViewMode.INCOME
+    ? EntityDirection.OWES
+    : entityBalanceMode === BalanceViewMode.OUTFLOW ? EntityDirection.RECEIVES : null;
+  const entityDirection = isBalance
+    ? (balanceSide || autoEntityDirection)
+    : (chosenEntityDirection && entitySides[chosenEntityDirection]?.count > 0 ? chosenEntityDirection : autoEntityDirection);
+  const hasBothEntityDirections = !isBalance && entitySides[EntityDirection.OWES].count > 0 && entitySides[EntityDirection.RECEIVES].count > 0;
+  const entityDirectionMode = !isEntityView
+    ? BalanceViewMode.ALL
+    : (isBalance ? entityBalanceMode : entityDirectionToBalanceMode(entityDirection));
 
   // Events of the selected entity for the whole current calendar year (Jan - Dec),
   // used by the individual header's year progress indicator.

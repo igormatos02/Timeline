@@ -8,7 +8,7 @@ import { format, parseISO, differenceInCalendarMonths } from 'date-fns';
 import { pt, enUS } from 'date-fns/locale';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { computeBalanceTotals, computePocketsInitialTotal, pendingByPlace, plannedBalances, settledBalances } from '../../utils/balanceMetrics.js';
+import { computeBalanceTotals, computePocketsInitialTotal, lateCutoffDay, pendingByPlace, plannedBalances, settledBalances } from '../../utils/balanceMetrics.js';
 import { readableShade } from '../../utils/readableShade.js';
 
 // Third view of the balance header: "Where is my money"
@@ -48,6 +48,7 @@ import BalancePendingCard from './BalancePendingCard.jsx';
 import ProjectionHorizonPicker from './ProjectionHorizonPicker.jsx';
 import SegmentedSwitch from '../ui/SegmentedSwitch.jsx';
 import FilledCheck from '../ui/FilledCheck.jsx';
+import PersonDocumentButtons from './PersonDocumentButtons.jsx';
 
 export default function BalanceTimelineHeader({
   // Extra control shown next to the header actions (the balance mode switch)
@@ -66,7 +67,11 @@ export default function BalanceTimelineHeader({
   hasInvestmentTimeline: propHasInvestmentTimeline,
   selectedEntityId,
   isIndividualView,
-  onToggleIndividualView
+  onToggleIndividualView,
+  // Person chosen in the list (the header stays the board's): their history and clearance documents
+  personDocuments = null,
+  onOpenHistory,
+  onOpenClearance
 }) {
   const { t, language } = useTranslation();
   const dateLocale = language === 'en' ? enUS : pt;
@@ -255,7 +260,10 @@ export default function BalanceTimelineHeader({
           />
         }
         right={
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            {personDocuments && (
+              <PersonDocumentButtons onOpenHistory={onOpenHistory} onOpenClearance={onOpenClearance} hasOpenDebt={personDocuments.hasOpenDebt} />
+            )}
             {headerSwitch}
             <EntityViewSwitch
               selectedEntityId={selectedEntityId}
@@ -312,7 +320,9 @@ export default function BalanceTimelineHeader({
   // Movements still to be done: the late ones (settled view) or every one up to the horizon (planned view)
   const pending = pendingByPlace(isPlannedView
     ? { events: eventsList, timelineTypeMap, toMonth: targetHorizonMonthStr }
-    : { events: eventsList, timelineTypeMap, beforeDay: format(todayDate, 'yyyy-MM-dd') });
+    : { events: eventsList, timelineTypeMap, beforeDay: lateCutoffDay(targetHorizonMonthStr, todayDate) });
+  // Back in time the late cards show what was late at the end of the chosen month
+  const isPastMonth = !isPlannedView && targetHorizonMonthStr < currentMonthStr;
 
   return renderShell(
     <>
@@ -393,7 +403,7 @@ export default function BalanceTimelineHeader({
 
                   {/* What is still to be done, in the wallet and in the account */}
                   <BalancePendingCard
-                    title={isPlannedView ? t('balanceHeader.pendingIncomeUntil', { month: projectedHorizonLabel }) : t('balanceHeader.lateIncome')}
+                    title={isPlannedView ? t('balanceHeader.pendingIncomeUntil', { month: projectedHorizonLabel }) : (isPastMonth ? t('balanceHeader.lateIncomeAt', { month: projectedHorizonLabel }) : t('balanceHeader.lateIncome'))}
                     side={pending.income}
                     walletName={incomeTimeline?.name}
                     walletColor={incomePalette.primary}
@@ -401,7 +411,7 @@ export default function BalanceTimelineHeader({
                     accountColor={investmentPalette.primary}
                   />
                   <BalancePendingCard
-                    title={isPlannedView ? t('balanceHeader.pendingOutflowsUntil', { month: projectedHorizonLabel }) : t('balanceHeader.lateOutflows')}
+                    title={isPlannedView ? t('balanceHeader.pendingOutflowsUntil', { month: projectedHorizonLabel }) : (isPastMonth ? t('balanceHeader.lateOutflowsAt', { month: projectedHorizonLabel }) : t('balanceHeader.lateOutflows'))}
                     side={pending.outflows}
                     walletName={incomeTimeline?.name}
                     walletColor={incomePalette.primary}

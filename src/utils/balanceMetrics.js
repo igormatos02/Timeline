@@ -1,4 +1,5 @@
-import { EventType, MovementKind, TimelineType, normalizeTimelineType } from '../enums/index.js';
+import { addMonths, format, parseISO } from 'date-fns';
+import { EventType, ExpenseEventCategory, IncomeEventCategory, MovementKind, TimelineType, normalizeTimelineType } from '../enums/index.js';
 import { classifyMovement, isActiveMovement, moneyDateOf } from '../../shared/finance/movements.js';
 import { accountInitialTotal } from '../../shared/finance/savingsSpaces.js';
 import { ledgerPosition } from '../../shared/finance/ledgerTotals.js';
@@ -158,20 +159,39 @@ const PENDING_SIDE_PLACE = Object.freeze({
 });
 
 /**
+ * Day the late movements are counted on in the effective view ('yyyy-MM-dd'): today, or, when the projection goes
+ * back to a past month, the day after that month ends (what was late at its end).
+ */
+export function lateCutoffDay(horizonMonth, today = new Date()) {
+  if (!horizonMonth || horizonMonth >= format(today, 'yyyy-MM')) return format(today, 'yyyy-MM-dd');
+  return format(addMonths(parseISO(`${horizonMonth}-01`), 1), 'yyyy-MM-dd');
+}
+
+/**
+ * Whether a movement was still to be done: late on `beforeDay` ('yyyy-MM-dd': due before it and not paid by then, so
+ * still open or paid on or after that day), or open and due up to `toMonth` ('yyyy-MM').
+ */
+function wasPending(ev, m, { beforeDay = null, toMonth = null }) {
+  if (beforeDay) {
+    if (String(ev.date).substring(0, 10) >= beforeDay) return false;
+    return !m.isEffective || moneyDateOf(ev) >= beforeDay;
+  }
+  if (m.isEffective) return false;
+  return !toMonth || moneyDateOf(ev).substring(0, 7) <= toMonth;
+}
+
+/**
  * Movements still to be done, counted per side and place: { income, outflows }, each { [TimelineType.WALLET],
- * [TimelineType.INVESTMENT] } with { count, amount }. `beforeDay` ('yyyy-MM-dd'): only the late ones (due before
- * that day); `toMonth` ('yyyy-MM'): every pending one up to that month, the late ones included.
+ * [TimelineType.INVESTMENT] } with { count, amount }. `beforeDay` ('yyyy-MM-dd'): the ones late on that day (a past
+ * day sees what was late then, even if paid later); `toMonth` ('yyyy-MM'): every open one up to that month.
  */
 export function pendingByPlace({ events = [], timelineTypeMap = new Map(), beforeDay = null, toMonth = null }) {
   const emptySide = () => ({ [TimelineType.WALLET]: { count: 0, amount: 0 }, [TimelineType.INVESTMENT]: { count: 0, amount: 0 } });
   const result = { income: emptySide(), outflows: emptySide() };
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    const day = moneyDateOf(ev);
-    if (beforeDay && day >= beforeDay) return;
-    if (toMonth && day.substring(0, 7) > toMonth) return;
     const m = classifyMovement(ev, timelineTypeMap);
-    if (m.isReference || m.isEffective) return;
+    if (m.isReference || !wasPending(ev, m, { beforeDay, toMonth })) return;
     const sidePlace = m.kind === MovementKind.WITHDRAWAL
       ? (m.isExternal ? ['outflows', TimelineType.INVESTMENT] : null)
       : PENDING_SIDE_PLACE[m.kind];
@@ -192,24 +212,110 @@ const ACCOUNT_PENDING_SIDE = {
   [MovementKind.WITHDRAWAL]: 'outflows'
 };
 
-/**
- * Movements of the bank account still to be done, as { income, outflows }, each { count, amount }: the late ones
- * (beforeDay, 'yyyy-MM-dd': money date before it) or every one up to a month (toMonth, 'yyyy-MM').
- */
-export function pendingOfAccount({ events = [], timelineTypeMap = new Map(), beforeDay = null, toMonth = null }) {
+// Side of a pending movement as the wallet sees it: income and money taken from the bank come in; expenses, loan
+// payments and deposits into the bank go out (a withdrawal from the bank to the outside never touches it)
+const walletPendingSide = (m) => {
+  if (m.kind === MovementKind.INCOME) return 'income';
+  if (m.kind === MovementKind.WITHDRAWAL) return m.isExternal ? null : 'income';
+  if ([MovementKind.EXPENSE, MovementKind.LOAN_INSTALLMENT, MovementKind.AMORTIZATION, MovementKind.DEPOSIT_INTERNAL].includes(m.kind)) return 'outflows';
+  return null;
+};
+
+// Movements still to be done on one side of a place (sideOf(movement) -> 'income' | 'outflows' | null)
+function pendingOf(sideOf, { events = [], timelineTypeMap = new Map(), beforeDay = null, toMonth = null }) {
   const result = { income: { count: 0, amount: 0 }, outflows: { count: 0, amount: 0 } };
   (events || []).forEach((ev) => {
     if (!ev || !ev.date || !isActiveMovement(ev)) return;
-    const day = moneyDateOf(ev);
-    if (beforeDay && day >= beforeDay) return;
-    if (toMonth && day.substring(0, 7) > toMonth) return;
     const m = classifyMovement(ev, timelineTypeMap);
-    const side = ACCOUNT_PENDING_SIDE[m.kind];
-    if (!side || m.isReference || m.isEffective) return;
+    if (m.isReference || !wasPending(ev, m, { beforeDay, toMonth })) return;
+    const side = sideOf(m);
+    if (!side) return;
     result[side].count += 1;
     result[side].amount = cents(result[side].amount + m.amount);
   });
   return result;
+}
+
+/**
+ * Movements of the bank account still to be done, as { income, outflows }, each { count, amount }: the ones late on a
+ * day (beforeDay, 'yyyy-MM-dd') or every open one up to a month (toMonth, 'yyyy-MM').
+ */
+export function pendingOfAccount(options) {
+  return pendingOf((m) => ACCOUNT_PENDING_SIDE[m.kind] || null, options);
+}
+
+/** The same for the wallet (cash): what still has to come in and go out of it. */
+export function pendingOfWallet(options) {
+  return pendingOf(walletPendingSide, options);
+}
+
+/**
+ * Money in the wallet at the end of a month, as the balance header shows it ("in the wallet"): only what was done
+ * up to it, or everything entered (planned).
+ */
+export function walletBalanceAt({ events = [], timelineTypeMap = new Map(), computeFromMonth, currentMonthStr, horizonMonth, planned = false, walletInitial = 0, ledgerRows = null }) {
+  const totals = computeBalanceTotals({ events, timelineTypeMap, computeFromMonth, currentMonthStr, targetHorizonMonthStr: horizonMonth, ledgerRows });
+  const initials = { walletInitial, accountInitial: 0 };
+  return (planned ? plannedBalances(totals, initials) : settledBalances(totals, initials)).wallet;
+}
+
+const EXPENSE_CATEGORIES = Object.values(ExpenseEventCategory);
+const INCOME_CATEGORIES = Object.values(IncomeEventCategory);
+const categoryOf = (ev, known, other) => {
+  const category = String(ev.category || '').toLowerCase();
+  return known.includes(category) ? category : other;
+};
+const expenseCategoryOf = (ev) => categoryOf(ev, EXPENSE_CATEGORIES, ExpenseEventCategory.OTHER);
+
+// Totals of a year per key (from the calculation start), done or planned; keyOf(movement, event) -> key | null. Biggest first
+function yearTotalsBy(keyOf, { events = [], timelineTypeMap = new Map(), year, fromMonth = null }) {
+  const totals = new Map();
+  (events || []).forEach((ev) => {
+    if (!ev || !ev.date || ev.isNotComputed || !isActiveMovement(ev)) return;
+    if (!ev.date.startsWith(String(year))) return;
+    if (fromMonth && ev.date.substring(0, 7) < fromMonth) return;
+    const m = classifyMovement(ev, timelineTypeMap);
+    if (m.isReference) return;
+    const key = keyOf(m, ev);
+    if (key) totals.set(key, cents((totals.get(key) || 0) + m.amount));
+  });
+  return [...totals].map(([category, amount]) => ({ category, amount })).sort((x, y) => y.amount - x.amount);
+}
+
+/**
+ * What goes out of the wallet in a year, per expense category (from the calculation start), done or planned; loan
+ * payments together under MovementKind.LOAN_INSTALLMENT. Moves to the bank are not spending. Biggest first.
+ */
+export function walletOutflowsByCategory(options) {
+  return yearTotalsBy((m, ev) => {
+    if (m.kind === MovementKind.EXPENSE) return expenseCategoryOf(ev);
+    if (m.kind === MovementKind.LOAN_INSTALLMENT || m.kind === MovementKind.AMORTIZATION) return MovementKind.LOAN_INSTALLMENT;
+    return null;
+  }, options);
+}
+
+/** What the bank account receives from outside in a year, per income category (deposits from the wallet only move). */
+export function accountIncomeByCategory(options) {
+  return yearTotalsBy((m, ev) => (m.kind === MovementKind.DEPOSIT_EXTERNAL ? categoryOf(ev, INCOME_CATEGORIES, IncomeEventCategory.OTHER) : null), options);
+}
+
+/** What leaves the bank account to the outside in a year, per expense category: its expenses and outside withdrawals. */
+export function accountOutflowsByCategory(options) {
+  return yearTotalsBy((m, ev) => (
+    m.kind === MovementKind.SAVINGS_EXPENSE || (m.kind === MovementKind.WITHDRAWAL && m.isExternal) ? expenseCategoryOf(ev) : null
+  ), options);
+}
+
+/**
+ * How much of what the account receives from outside goes out again (expenses and outside withdrawals), over the
+ * months fromMonth..toMonth, done or planned: { income, committed, percent } (percent 100 when it only spends).
+ */
+export function accountConsumption({ events = [], timelineTypeMap = new Map(), fromMonth, toMonth }) {
+  const t = sumMonthlyFlows(computeMonthlyFlows({ events, timelineTypeMap }), { fromMonth, toMonth, side: 'projected' });
+  const income = cents(t.depositsExternal);
+  const committed = cents(t.savingsExpenses + t.allWithdrawals - t.withdrawals);
+  const percent = income > 0 ? Math.round((committed / income) * 100) : (committed > 0 ? 100 : 0);
+  return { income, committed, percent };
 }
 
 /** Running balance of the board at the end of each given month ('yyyy-MM', in order): { income, outflows, result, balance }. */

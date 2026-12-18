@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect } from 'react';
-import { BalanceViewMode, TimelineColor, TimelineType, TimeboardType, isLoanTimelineType, isWalletTimelineType, normalizeTimelineType } from '../enums/index.js';
+import { BalanceViewMode, TimelineType, TimeboardType, isLoanTimelineType, normalizeTimelineType } from '../enums/index.js';
 import BalanceModeSwitch from './timeline-headers/BalanceModeSwitch.jsx';
 import EntityDirectionSwitch from './timeline-headers/EntityDirectionSwitch.jsx';
 import { Headers, preloadHeaders } from './timeline-headers/lazyHeaders.js';
@@ -20,40 +20,14 @@ const {
 } = Headers;
 
 /**
- * Balance header following the selected mode: the balance itself, the income header (money coming in) or
- * the expense header (money going out). The income and expense headers keep their look; they receive the
- * movements listed in that mode and the wallet / outflow colors.
+ * Balance header: always the board's figures. The all / income / outflow switch on it only narrows the list
+ * below (and its categories), never the header.
  */
 function BalanceHeaderByMode(props) {
-  const { timeline, allTimelines = [], balanceMode = BalanceViewMode.ALL, selectedBalanceMode, onChangeBalanceMode } = props;
-  // The switch shows the mode just chosen; the header content follows the (deferred) mode being rendered
+  const { balanceMode = BalanceViewMode.ALL, selectedBalanceMode, onChangeBalanceMode } = props;
   const headerSwitch = onChangeBalanceMode
     ? <BalanceModeSwitch value={selectedBalanceMode || balanceMode} onChange={onChangeBalanceMode} />
     : null;
-  // The mode list only has income (or outflows): the board-wide figures (commitment, accumulation) still
-  // need every movement of the board
-  const allEvents = props.allEvents || timeline.events;
-
-  if (balanceMode === BalanceViewMode.INCOME) {
-    // The wallet provides the color and the starting balance of the available money
-    const wallet = allTimelines.find((tl) => isWalletTimelineType(tl?.type));
-    const incomeTimeline = {
-      ...(wallet || {}),
-      id: timeline.id,
-      name: timeline.name,
-      description: timeline.description,
-      color: wallet?.color || TimelineColor.INCOME,
-      events: timeline.events
-    };
-    return <IncomeTimelineHeader {...props} timeline={incomeTimeline} barTimeline={timeline} allEvents={allEvents} headerSwitch={headerSwitch} />;
-  }
-
-  if (balanceMode === BalanceViewMode.OUTFLOW) {
-    const expenseTimeline = allTimelines.find((tl) => normalizeTimelineType(tl?.type) === TimelineType.EXPENSE);
-    const outflowTimeline = { ...timeline, color: expenseTimeline?.color || TimelineColor.EXPENSE };
-    return <ExpenseTimelineHeader {...props} timeline={outflowTimeline} allEvents={allEvents} headerSwitch={headerSwitch} />;
-  }
-
   return <BalanceTimelineHeader {...props} headerSwitch={headerSwitch} />;
 }
 
@@ -85,7 +59,8 @@ function TimelineHeaderContent(rawProps) {
   // the board total next to them). Instead of the balance modes it offers the entity's sides (owes / has to
   // receive), only when the entity has movements on both.
   const isCondoflow = timeboard?.type === TimeboardType.CONDOFLOW;
-  if (isCondoflow && selectedEntityId) {
+  // The balance keeps its board header in the person view: the person only narrows the list
+  if (isCondoflow && selectedEntityId && normalizeTimelineType(timeline.type) !== TimelineType.BALANCE) {
     const headerSwitch = props.onChangeEntityDirection
       ? <EntityDirectionSwitch value={props.entityDirection} onChange={props.onChangeEntityDirection} />
       : null;

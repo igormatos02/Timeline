@@ -45,7 +45,7 @@ function BalanceHeaderByMode(props) {
       color: wallet?.color || TimelineColor.INCOME,
       events: timeline.events
     };
-    return <IncomeTimelineHeader {...props} timeline={incomeTimeline} allEvents={allEvents} headerSwitch={headerSwitch} />;
+    return <IncomeTimelineHeader {...props} timeline={incomeTimeline} barTimeline={timeline} allEvents={allEvents} headerSwitch={headerSwitch} />;
   }
 
   if (balanceMode === BalanceViewMode.OUTFLOW) {

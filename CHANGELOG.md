@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.40.0](https://github.com/igormatos02/Timeline/compare/v0.39.0...v0.40.0) (2026-12-18)
+
+
+### Features
+
+* all / income / outflow switch in the wallet and account ([9a26e0b](https://github.com/igormatos02/Timeline/commit/9a26e0bb46a1a1a5f6a6c7a26f4a7e79dc6e2e7b))
+
 ## [0.39.0](https://github.com/igormatos02/Timeline/compare/v0.38.0...v0.39.0) (2026-12-18)
 
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.35.1](https://github.com/igormatos02/Timeline/compare/v0.35.0...v0.35.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* the movement form looks like the print report, with the site's income icons and greens ([9d78cb7](https://github.com/igormatos02/Timeline/commit/9d78cb7c6c597f9cccab4594eac1e6b5345382a2))
+
 ## [0.35.0](https://github.com/igormatos02/Timeline/compare/v0.34.2...v0.35.0) (2026-12-18)
 
 

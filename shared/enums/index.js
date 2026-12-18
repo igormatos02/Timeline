@@ -30,6 +30,7 @@ export { ClearanceDocumentType } from './ClearanceDocumentType.js';
 export { HistoryPeriod, HISTORY_PERIOD_MONTHS } from './HistoryPeriod.js';
 export { DiaryPublishStatus } from './DiaryPublishStatus.js';
 export { ReportType, ReportGroupBy, ClosingPeriod, ReceiptPart } from './ReportType.js';
+export { ReportPeriod, REPORT_PERIOD_MONTHS, ReportPlace } from './ReportPeriod.js';
 export { HeaderDefaultState } from './HeaderDefaultState.js';
 export { ProjectionView } from './ProjectionView.js';
 export { MonthProjectionMode } from './MonthProjectionMode.js';

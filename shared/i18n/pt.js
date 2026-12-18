@@ -1253,12 +1253,66 @@ export const pt = {
       types: {
         debtors: "Relatório de Devedores",
         closings: "Fechamentos",
-        receipts: "Registo de recibos"
+        receipts: "Registo de recibos",
+        expenses: "Gastos do período",
+        improvements: "Melhorias no prédio",
+        movements: "Movimentos gerais"
       },
       typesDesc: {
         debtors: "Entradas e depósitos na conta em atraso ainda não liquidados, por timeline, devedor ou data",
         closings: "Entradas, poupança, saídas, balanço e valores pendentes de um mês, de um ano ou até uma data",
-        receipts: "Todos os recibos emitidos num período, por número — para imprimir para o livro do condomínio"
+        receipts: "Todos os recibos emitidos num período, por número — para imprimir para o livro do condomínio",
+        expenses: "Tudo o que foi pago num período, por ano e por categoria, com as entradas e a diferença",
+        improvements: "Obras e melhorias pagas num período, por ano e por entidade, com os serviços feitos",
+        movements: "Extrato do período, mês a mês: entradas, saídas e o saldo no início e no fim de cada mês"
+      },
+      placeLabel: "Onde",
+      yearLabel: "Ano",
+      places: {
+        all: "Tudo",
+        wallet: "Caixa",
+        account: "Conta"
+      },
+      periods: {
+        last_month: "Último mês",
+        last_6_months: "Últimos 6 meses",
+        last_12_months: "Últimos 12 meses",
+        last_5_years: "Últimos 5 anos",
+        year: "Um ano"
+      },
+      spending: {
+        place: "Onde: {{place}}",
+        income: "Entradas",
+        spent: "Gastos",
+        difference: "Diferença",
+        works: "Pagamentos",
+        total: "Total",
+        subtotal: "Subtotal",
+        yearTotal: "Total de {{year}}",
+        byCategory: "Categoria",
+        byEntity: "Entidade",
+        services: "Serviços feitos",
+        colDate: "Data",
+        colDescription: "Descrição",
+        colEntity: "Entidade",
+        colNotes: "Notas",
+        colReceipt: "Nº recibo",
+        colPlace: "Onde",
+        colAmount: "Valor",
+        noEntity: "Sem entidade",
+        empty: "Não há pagamentos neste período.",
+        openingBalance: "Saldo no início",
+        closingBalance: "Saldo no fim",
+        monthOpening: "Saldo no início do mês",
+        monthClosing: "Saldo no fim do mês",
+        monthTotals: "Entradas e saídas do mês",
+        totalIn: "Entradas",
+        totalOut: "Saídas",
+        colCategory: "Categoria",
+        colIn: "Entrada",
+        colOut: "Saída",
+        internal: "Interno",
+        emptyMovements: "Não há movimentos neste período."
       },
       groupBy: {
         timeline: "Timeline",

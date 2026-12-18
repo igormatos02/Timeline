@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.39.0](https://github.com/igormatos02/Timeline/compare/v0.38.0...v0.39.0) (2026-12-18)
+
+
+### Features
+
+* wallet header, account charts and balance filters by category ([9661748](https://github.com/igormatos02/Timeline/commit/966174897947f0ddf630a99f665dff745fbbf943))
+
 ## [0.38.0](https://github.com/igormatos02/Timeline/compare/v0.37.0...v0.38.0) (2026-12-18)
 
 

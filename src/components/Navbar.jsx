@@ -4,7 +4,6 @@ import {
   Sun,
   Moon,
   Settings,
-  BarChart3,
   Users,
   LayoutGrid,
   ChevronDown,
@@ -29,7 +28,6 @@ export default function Navbar({
   onNavigateToHub,
   onLogout,
   onOpenEntities,
-  onOpenReports,
   onOpenSettings,
   // Product being used (/condoflow, /myfinance): its name and color in the header
   product = null
@@ -67,7 +65,7 @@ export default function Navbar({
         {/* Actions & User Profile */}
         <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {/* Active Workspace / Timeboard Quick Actions (Icon-only with rich hints) */}
-          {(onNavigateToHub || onOpenEntities || onOpenReports || onOpenSettings) && (
+          {(onNavigateToHub || onOpenEntities || onOpenSettings) && (
             <div
               className="header-workspace-actions"
               style={{
@@ -148,44 +146,6 @@ export default function Navbar({
                     }}
                   >
                     {isCondominium ? <Home size={18} /> : <Users size={18} />}
-                  </button>
-                </Tooltip>
-              )}
-
-              {onOpenReports && (
-                <Tooltip content={t('header.reportsTooltip')}>
-                  <button
-                    type="button"
-                    className="header-icon-action-btn"
-                    onClick={onOpenReports}
-                    aria-label={t('header.reportsTooltip')}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '9px',
-                      background: 'var(--bg-glass)',
-                      border: '1px solid var(--border-glass)',
-                      color: 'var(--text-main)',
-                      cursor: 'pointer',
-                      transition: 'all 0.18s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = `${TimelineColor.PRIMARY}24`;
-                      e.currentTarget.style.borderColor = 'var(--border-glass-glow)';
-                      e.currentTarget.style.color = 'var(--primary-light)';
-                      e.currentTarget.style.transform = 'translateY(-1px)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = 'var(--bg-glass)';
-                      e.currentTarget.style.borderColor = 'var(--border-glass)';
-                      e.currentTarget.style.color = 'var(--text-main)';
-                      e.currentTarget.style.transform = 'none';
-                    }}
-                  >
-                    <BarChart3 size={18} />
                   </button>
                 </Tooltip>
               )}

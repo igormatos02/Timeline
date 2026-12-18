@@ -4,7 +4,6 @@ export const TimeboardSettingsTab = Object.freeze({
   UNITS: 'units', // condominiums
   ENTITIES: 'entities',
   MEMBERS: 'members', // condominiums
-  REPORTS: 'reports',
   HISTORY: 'history',
   SETTINGS: 'settings'
 });

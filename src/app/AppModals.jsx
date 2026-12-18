@@ -93,7 +93,6 @@ export default function AppModals({
         onSaveTimeboard={handleSaveTimeboard}
         onDeleteTimeboard={handleDeleteTimeboard}
         timelines={activeTimeboardTimelines}
-        events={rawEvents}
         pockets={pockets}
         initialTab={timeboardSettingsInitialTab}
         onInitialValuesSaved={onInitialValuesSaved}

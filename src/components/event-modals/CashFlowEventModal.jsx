@@ -6,10 +6,11 @@ import {
   Sparkles,
   Wallet,
   ExternalLink,
-  ArrowDownLeft,
+  TrendingUp,
   ShoppingCart,
   Banknote,
-  ArrowUpRight
+  TrendingDown,
+  ArrowLeftRight
 } from 'lucide-react';
 import { format, parseISO, addMonths, getDaysInMonth } from 'date-fns';
 import { canChangeFollowing, isSeriesMonth } from '../../../shared/finance/seriesEdits.js';
@@ -33,6 +34,8 @@ import {
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { useModalEscape } from '../../hooks/useModalEscape.js';
 import ModalShell from '../ui/ModalShell.jsx';
+import { getPaletteGradient } from '../../../shared/config/colorPalettes.js';
+import { getTimelineTypeIconComponent } from '../../utils/timelineConfig.jsx';
 import EuroInput from '../ui/EuroInput.jsx';
 import RecurrenceSelector from '../ui/RecurrenceSelector.jsx';
 import PeriodicitySelector from '../ui/PeriodicitySelector.jsx';
@@ -464,6 +467,8 @@ export default function CashFlowEventModal({
       }
       subtitle={timeline?.name || t(config.subtitleKey)}
       accent={ACCENT}
+      barHeader
+      icon={getTimelineTypeIconComponent(timeline?.type) || ArrowLeftRight}
       headerBanner={
         // Temporariamente escondido a pedido do usuário
         /* allowTypeSwitch ? (
@@ -545,8 +550,9 @@ export default function CashFlowEventModal({
               padding: '7px 18px',
               borderRadius: '8px',
               border: 'none',
-              background: ACCENT,
-              color: 'var(--bg-main)',
+              // Darker, as the bottom part of a settled card
+              background: getPaletteGradient(ACCENT),
+              color: 'var(--text-white)',
               fontSize: '0.84rem',
               fontWeight: '700',
               cursor: 'pointer',
@@ -585,7 +591,8 @@ export default function CashFlowEventModal({
                 borderRadius: '8px',
                 background: isOutflow
                   ? `linear-gradient(135deg, ${TimelineColor.EXPENSE}, ${TimelineColor.ROSE})`
-                  : `linear-gradient(135deg, ${TimelineColor.EMERALD}, ${TimelineColor.TEAL})`,
+                  // The green of a received income card's bottom part
+                  : getPaletteGradient(TimelineColor.INCOME),
                 boxShadow: `0 4px 14px ${isOutflow ? TimelineColor.EXPENSE : TimelineColor.EMERALD}55, var(--shadow-xs)`,
                 transform: isOutflow ? 'translateX(calc(100% + 6px))' : 'none',
                 transition: 'transform 0.25s cubic-bezier(0.3, 1.1, 0.4, 1)'
@@ -639,7 +646,7 @@ export default function CashFlowEventModal({
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <ArrowDownLeft size={14} strokeWidth={2.6} />
+                  <TrendingUp size={14} strokeWidth={2.6} />
                 </div>
                 <span>{t('movement.movementInflow')}</span>
               </div>
@@ -693,7 +700,7 @@ export default function CashFlowEventModal({
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <ArrowUpRight size={14} strokeWidth={2.6} />
+                  <TrendingDown size={14} strokeWidth={2.6} />
                 </div>
                 <span>{t('movement.movementOutflow')}</span>
               </div>

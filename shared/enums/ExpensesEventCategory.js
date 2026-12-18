@@ -22,6 +22,8 @@ export const ExpensesEventCategory = Object.freeze({
   // Money sent to someone else that is not a purchase (a donation, settling a debt with a friend)
   TRANSFERS_DONATIONS: 'transfers_donations',
   CLEANING: 'cleaning',
+  // Works that improve the building (condominium): renovations, new equipment
+  BUILDING_IMPROVEMENTS: 'building_improvements',
   CONDOMINIUM: 'condominium',
   RESERVE: 'reserve',
   OTHER: 'other'

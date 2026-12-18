@@ -51,15 +51,8 @@ export const INCOME_CATEGORY_META = {
 export const CONDO_INCOME_CATEGORY_META = {
   [IncomeEventCategory.CONDO_PAYMENT]: { icon: Home, color: TimelineColor.CONDOFLOW, bg: `${TimelineColor.CONDOFLOW}26` },
   [IncomeEventCategory.RESERVE_FUND]: { icon: ShieldCheck, color: TimelineColor.INVESTMENT, bg: `${TimelineColor.INVESTMENT}26` },
+  [IncomeEventCategory.REFUND]: { icon: Undo2, color: TimelineColor.CYAN, bg: `${TimelineColor.CYAN}26` },
   [IncomeEventCategory.OTHER]: { icon: Tag, color: TimelineColor.SLATE, bg: `${TimelineColor.SLATE}26` }
-};
-
-// Condominium (condoflow) account deposit categories (investment / savings timeline), shown as selection boxes
-export const CONDO_INVESTMENT_CATEGORY_META = {
-  [InvestmentEventCategory.CONDO_PAYMENT]: { icon: Home, color: TimelineColor.CONDOFLOW, bg: `${TimelineColor.CONDOFLOW}26` },
-  [InvestmentEventCategory.RESERVE_FUND]: { icon: ShieldCheck, color: TimelineColor.INVESTMENT, bg: `${TimelineColor.INVESTMENT}26` },
-  [InvestmentEventCategory.REFUND]: { icon: Undo2, color: TimelineColor.CYAN, bg: `${TimelineColor.CYAN}26` },
-  [InvestmentEventCategory.OTHER]: { icon: Tag, color: TimelineColor.SLATE, bg: `${TimelineColor.SLATE}26` }
 };
 
 // Condominium (condoflow) expense categories, shown as selection boxes (order matters)
@@ -69,6 +62,7 @@ export const CONDO_EXPENSE_CATEGORY_META = {
   [ExpenseEventCategory.GAS]: { icon: Flame, color: TimelineColor.ROSE, bg: `${TimelineColor.ROSE}26` },
   [ExpenseEventCategory.CLEANING]: { icon: SprayCan, color: TimelineColor.CYAN, bg: `${TimelineColor.CYAN}26` },
   [ExpenseEventCategory.SERVICES]: { icon: Wrench, color: TimelineColor.VIOLET, bg: `${TimelineColor.VIOLET}26` },
+  [ExpenseEventCategory.BUILDING_IMPROVEMENTS]: { icon: Hammer, color: TimelineColor.ORANGE, bg: `${TimelineColor.ORANGE}26` },
   [ExpenseEventCategory.BANK_FEES]: { icon: Receipt, color: TimelineColor.SLATE, bg: `${TimelineColor.SLATE}26` },
   [ExpenseEventCategory.TRANSFERS_DONATIONS]: { icon: Gift, color: TimelineColor.PINK, bg: `${TimelineColor.PINK}26` },
   [ExpenseEventCategory.OTHER]: { icon: Tag, color: TimelineColor.SLATE, bg: `${TimelineColor.SLATE}26` }
@@ -76,8 +70,7 @@ export const CONDO_EXPENSE_CATEGORY_META = {
 
 /**
  * Adjusts a modal config to the active timeboard. On condominium (condoflow) timeboards:
- * - income: Condominium Payment (default), Reserve Fund and Other
- * - account deposits (investment): Condominium Payment (default), Reserve Fund, Refund and Other
+ * - income and account deposits: the same list, Condominium Payment (default), Reserve Fund, Refund and Other
  * - expenses: Electricity, Water, Gas, Cleaning, Services and Other (default)
  * all chosen with selection boxes.
  */
@@ -87,12 +80,13 @@ export function resolveEventModalConfig(config, isCondoflow) {
     return {
       ...config,
       showCategories: true,
-      categoryMeta: CONDO_INVESTMENT_CATEGORY_META,
-      categoryDefault: InvestmentEventCategory.CONDO_PAYMENT,
+      // What comes into the account has the same categories as what comes into the wallet
+      categoryMeta: CONDO_INCOME_CATEGORY_META,
+      categoryDefault: IncomeEventCategory.CONDO_PAYMENT,
       categoryLegacyMap: null,
       useCategoryBoxes: true,
-      translationPrefix: 'condoInvestmentCategories',
-      categoryDescriptionPrefix: 'condoInvestmentCategoryDesc',
+      translationPrefix: 'incomeCategories',
+      categoryDescriptionPrefix: 'condoIncomeCategoryDesc',
       // Condominium account deposits come from outside (owners' payments): external by default
       defaultIsExternal: true,
       // Condominium account deposits are called "entries" (not investments)

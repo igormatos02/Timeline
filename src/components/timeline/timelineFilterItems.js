@@ -1,6 +1,6 @@
-import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Bus, CreditCard, Dog, Gift, Receipt, Droplets, Film, Flame, GraduationCap, Hammer, HeartPulse, Home, Landmark, PiggyBank, Plane, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, Sparkles, Utensils, Wifi, Wrench, Zap } from 'lucide-react';
-import { ExpensesEventCategory, TimelineColor, AccountMovementType, OutflowType } from '../../enums/index.js';
-import { CONDO_EXPENSE_CATEGORY_META, CONDO_INCOME_CATEGORY_META, EXPENSE_CATEGORY_META, INCOME_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
+import { Bus, CreditCard, Dog, Gift, Receipt, Droplets, Film, Flame, GraduationCap, Hammer, HeartPulse, Home, Landmark, PiggyBank, Plane, ShieldCheck, Shirt, ShoppingBag, ShoppingCart, Sparkles, Utensils, Wifi, Wrench, Zap } from 'lucide-react';
+import { ExpensesEventCategory, TimelineColor, OutflowType } from '../../enums/index.js';
+import { CONDO_EXPENSE_CATEGORY_META, CONDO_INCOME_CATEGORY_META, EXPENSE_CATEGORY_META, INCOME_CATEGORY_META, INVESTMENT_CATEGORY_META } from '../event-modals/FinancialEventModalConfig.js';
 
 // Items of the timeline sidebar filters (expense categories, account movements, outflow types)
 export const EXPENSE_CATEGORY_ITEMS = [
@@ -27,14 +27,6 @@ export const EXPENSE_CATEGORY_ITEMS = [
   { id: ExpensesEventCategory.TRANSFERS_DONATIONS, icon: Gift, color: TimelineColor.PINK },
 ];
 
-// Account (savings timeline) movement kinds shown in the movement filter
-export const ACCOUNT_MOVEMENT_ITEMS = [
-  { id: AccountMovementType.INFLOW, icon: ArrowUpRight, color: TimelineColor.INVESTMENT },
-  { id: AccountMovementType.WITHDRAWAL, icon: ArrowDownRight, color: TimelineColor.INCOME },
-  { id: AccountMovementType.EXPENSE, icon: ShoppingCart, color: TimelineColor.EXPENSE },
-  { id: AccountMovementType.TRANSFER, icon: ArrowLeftRight, color: TimelineColor.CYAN }
-];
-
 // Outflow kinds shown in the Outflows timeline filter: its own expenses, via savings (references), installments (references)
 export const OUTFLOW_TYPE_ITEMS = [
   { id: OutflowType.REGULAR, icon: ShoppingCart, color: TimelineColor.EXPENSE },
@@ -46,8 +38,15 @@ export const OUTFLOW_TYPE_ITEMS = [
 export const CONDO_EXPENSE_CATEGORY_ITEMS = Object.entries(CONDO_EXPENSE_CATEGORY_META).map(([id, { icon, color }]) => ({ id, icon, color }));
 export const CONDO_EXPENSE_CATEGORY_IDS = Object.keys(CONDO_EXPENSE_CATEGORY_META);
 
-// Categories the balance filter knows, per side (the board's own lists: a condominium has fewer); the rest are "other"
+// Categories of what comes in, with their icon and color: the wallet's income and the account's deposits (a
+// condominium uses one list for both)
+export const flowIncomeCategoryMeta = (isCondoflow) => (isCondoflow
+  ? CONDO_INCOME_CATEGORY_META
+  : { ...INCOME_CATEGORY_META, ...INVESTMENT_CATEGORY_META });
+
+// Categories the balance, wallet and account filters know, per side (the board's own lists: a condominium has
+// fewer); the rest are "other"
 export const balanceKnownCategories = (isCondoflow) => ({
-  income: Object.keys(isCondoflow ? CONDO_INCOME_CATEGORY_META : INCOME_CATEGORY_META),
+  income: Object.keys(flowIncomeCategoryMeta(isCondoflow)),
   expense: Object.keys(isCondoflow ? CONDO_EXPENSE_CATEGORY_META : EXPENSE_CATEGORY_META)
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ACCOUNT_MOVEMENT_ITEMS, OUTFLOW_TYPE_ITEMS } from './timelineFilterItems.js';
+import { OUTFLOW_TYPE_ITEMS } from './timelineFilterItems.js';
 import { Bell, BookOpen, CheckSquare, ChevronDown, CreditCard, Filter, FolderKanban, Layers, ListTree, Landmark, Plus, ReceiptEuro, Scale, Search, Users, Wallet, X } from 'lucide-react';
 import { EventStatus, TimeboardType, TimelineColor, TimelineType, isWalletTimelineType } from '../../enums/index.js';
 import { getTimelineTypeDescription, getTimelineTypeLabelKey } from '../../utils/timelineConfig.jsx';
@@ -50,7 +50,6 @@ export default function TimelineSidebar({
   selectedBalanceCategories = [],
   setSelectedBalanceCategories,
   toggleWalletCategory,
-  selectedMovementTypes,
   selectedOutflowTypes,
   selectedStatusFilters,
   selectedTimelineIds,
@@ -61,7 +60,6 @@ export default function TimelineSidebar({
   setSelectedCategoryFilter,
   setSelectedEntityId,
   setSelectedExpenseCategories,
-  setSelectedMovementTypes,
   setSelectedOutflowTypes,
   t,
   timeline,
@@ -586,7 +584,7 @@ export default function TimelineSidebar({
             )}
           </div>
         )
-      ) : timeline.type !== TimelineType.BALANCE && (
+      ) : timeline.type !== TimelineType.BALANCE && !isWalletTimelineType(timeline.type) && (
         availableCategoryOptions.length > 1 && (
           <div className="sidebar-section">
             <div
@@ -645,8 +643,8 @@ export default function TimelineSidebar({
         )
       )}
 
-      {/* Balance: categories of the side chosen at the top (income or outflows); hidden when everything is shown */}
-      {timeline.type === TimelineType.BALANCE && balanceCategoryItems.length > 0 && (
+      {/* Balance, wallet and account: categories of the side chosen at the top (income or outflows); hidden in "all" */}
+      {balanceCategoryItems.length > 0 && (
         <SidebarToggleFilter
           title={t('sidebar.categoryType')}
           allLabel={t('sidebar.allCategories')}
@@ -655,20 +653,6 @@ export default function TimelineSidebar({
           onChange={setSelectedBalanceCategories}
           collapsed={Boolean(collapsedSections['categories'])}
           onToggleCollapse={() => toggleSectionCollapse('categories')}
-          onBeforeChange={() => { if (!isListView) window.scrollTo({ top: 0, behavior: 'instant' }); }}
-        />
-      )}
-
-      {/* Account movement filter (savings timeline): inflows, withdrawals, expenses, transfers */}
-      {timeline.type === TimelineType.INVESTMENT && (
-        <SidebarToggleFilter
-          title={t('pocket.movementType')}
-          allLabel={t('pocket.allMovements')}
-          items={ACCOUNT_MOVEMENT_ITEMS.map((item) => ({ ...item, label: t(`pocket.movements.${item.id}`) }))}
-          selected={selectedMovementTypes}
-          onChange={setSelectedMovementTypes}
-          collapsed={Boolean(collapsedSections['movements'])}
-          onToggleCollapse={() => toggleSectionCollapse('movements')}
           onBeforeChange={() => { if (!isListView) window.scrollTo({ top: 0, behavior: 'instant' }); }}
         />
       )}

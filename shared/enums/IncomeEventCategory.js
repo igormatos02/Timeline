@@ -8,5 +8,6 @@ export const IncomeEventCategory = Object.freeze({
   // Condominium (condoflow) income categories
   CONDO_PAYMENT: 'condo_payment',
   RESERVE_FUND: 'reserve_fund',
+  REFUND: 'refund',
   OTHER: 'other'
 });

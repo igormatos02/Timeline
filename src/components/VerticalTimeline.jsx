@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useDeferredValue } from 'react';
-import { EXPENSE_CATEGORY_ITEMS, CONDO_EXPENSE_CATEGORY_ITEMS, CONDO_EXPENSE_CATEGORY_IDS, balanceKnownCategories } from './timeline/timelineFilterItems.js';
+import { EXPENSE_CATEGORY_ITEMS, CONDO_EXPENSE_CATEGORY_ITEMS, CONDO_EXPENSE_CATEGORY_IDS, balanceKnownCategories, flowIncomeCategoryMeta } from './timeline/timelineFilterItems.js';
 import { CONDO_EXPENSE_CATEGORY_META, CONDO_INCOME_CATEGORY_META, EXPENSE_CATEGORY_META, INCOME_CATEGORY_META } from './event-modals/FinancialEventModalConfig.js';
 import { presentBalanceCategories } from '../utils/balanceCategories.js';
 import { openObligationsTotal } from '../utils/personObligations.js';
@@ -71,7 +71,6 @@ import {
 } from '../enums/index.js';
 import { getTimelineDropdownOptions } from '../utils/timelineConfig.jsx';
 
-const BALANCE_MODE_STORAGE_KEY = 'timeboard.balanceViewMode';
 // Future months shown per click on "load future months"
 const FUTURE_MONTHS_STEP = 12;
 // Time given to the newly loaded months to reach their real height
@@ -96,6 +95,7 @@ import TimelineYearView from './timeline/TimelineYearView.jsx';
 import TimelineDayView from './timeline/TimelineDayView.jsx';
 import TimelineWeekView from './timeline/TimelineWeekView.jsx';
 import { useShownFutureMonths } from './timeline/useShownFutureMonths.js';
+import { periodYearsOf } from './timeline/periodYears.js';
 import TimelineFilteredListView from './timeline/TimelineFilteredListView.jsx';
 import { useTimelineReceipts } from './timeline/useTimelineReceipts.js';
 import { useTimelineMonthlyFlows } from './timeline/useTimelineMonthlyFlows.js';
@@ -279,10 +279,14 @@ function VerticalTimeline({
   // Balance: categories of the side shown at the top (income or outflow categories; none in "all")
   const [selectedBalanceCategories, setSelectedBalanceCategories] = useState([]);
 
+  // All / income / outflow mode chosen at the top (balance, wallet, account): kept only for that timeline
+  const [flowChoice, setFlowChoice] = useState({ timelineId: null, mode: BalanceViewMode.ALL });
+
   React.useEffect(() => {
     setSelectedCategoryFilter(EventStatus.ALL);
     setSelectedWalletCategories([]);
     setSelectedBalanceCategories([]);
+    setFlowChoice({ timelineId: null, mode: BalanceViewMode.ALL });
     setSelectedStatusFilters([]);
     setSelectedExpenseCategories([]);
     // The entity filter is intentionally kept when switching timelines.
@@ -453,35 +457,26 @@ function VerticalTimeline({
   // Multi-selection of categories for Expense timeline
   const [selectedExpenseCategories, setSelectedExpenseCategories] = useState([]);
   const [selectedWalletCategories, setSelectedWalletCategories] = useState([]);
-  // Account (savings timeline) movement filter: inflows, withdrawals, costs and expenses (empty = all)
-  const [selectedMovementTypes, setSelectedMovementTypes] = useState([]);
   // Outflows timeline filter: own expenses, expenses via savings and installments (empty = all)
   const [selectedOutflowTypes, setSelectedOutflowTypes] = useState([]);
-  // Balance mode (all / income / outflows): header and list follow it; remembered per browser as a convenience
-  const [balanceMode, setBalanceMode] = useState(() => {
-    try {
-      const saved = localStorage.getItem(BALANCE_MODE_STORAGE_KEY);
-      return Object.values(BalanceViewMode).includes(saved) ? saved : BalanceViewMode.ALL;
-    } catch {
-      return BalanceViewMode.ALL;
-    }
-  });
+  // All / income / outflow mode of the balance, wallet and account (state declared with the filters reset on a
+  // timeline change): it only narrows the list, and every timeline change starts again at "all"
+  const flowMode = flowChoice.timelineId === timeline.id ? flowChoice.mode : BalanceViewMode.ALL;
+  const hasFlowModes = timeline.type === TimelineType.BALANCE || isWalletTimelineType(timeline.type) || timeline.type === TimelineType.INVESTMENT;
   const handleChangeBalanceMode = useCallback((mode) => {
-    setBalanceMode(mode);
     // Income and outflow categories differ: a new side starts with all of them
     setSelectedBalanceCategories([]);
-    try {
-      localStorage.setItem(BALANCE_MODE_STORAGE_KEY, mode);
-    } catch {
-      // Storage unavailable (private window): the mode just isn't remembered
-    }
-  }, []);
+    setFlowChoice({ timelineId: timeline.id, mode });
+  }, [timeline.id]);
   // Condoflow individual view (an entity is filtered). The balance keeps its modes there: the person only
   // narrows the list, the header stays the board's
   const isEntityView = isCondoflow && Boolean(selectedEntityId);
   // (a member locked to their own unit keeps their individual header)
   const isBalancePersonView = timeline.type === TimelineType.BALANCE && isEntityView && !lockedEntityId;
-  const selectedBalanceMode = timeline.type === TimelineType.BALANCE && !(isEntityView && lockedEntityId) ? balanceMode : BalanceViewMode.ALL;
+  // The wallet and the account show everything in the person view (the person's own side switch rules there)
+  const selectedBalanceMode = timeline.type === TimelineType.BALANCE
+    ? (isEntityView && lockedEntityId ? BalanceViewMode.ALL : flowMode)
+    : (hasFlowModes && !isEntityView ? flowMode : BalanceViewMode.ALL);
   // The switch shows the chosen mode at once; the header and the list follow with the deferred value, a
   // render React can interrupt, so the click never freezes the page on large timeboards
   const activeBalanceMode = useDeferredValue(selectedBalanceMode);
@@ -489,7 +484,7 @@ function VerticalTimeline({
   const isCategoryFiltered =
     (timeline.type === TimelineType.EXPENSE && selectedExpenseCategories.length > 0) ||
     selectedWalletCategories.length > 0 ||
-    (timeline.type === TimelineType.BALANCE && selectedBalanceMode !== BalanceViewMode.ALL && selectedBalanceCategories.length > 0) ||
+    (hasFlowModes && selectedBalanceMode !== BalanceViewMode.ALL && selectedBalanceCategories.length > 0) ||
     (timeline.type !== TimelineType.EXPENSE && selectedCategoryFilter !== EventStatus.ALL && selectedCategoryFilter !== 'all' && selectedCategoryFilter !== 'Todos');
 
   const isSearchActive = Boolean(searchQuery && searchQuery.trim().length > 0);
@@ -665,18 +660,24 @@ function VerticalTimeline({
     return { hasOpenDebt: openObligationsTotal(entityBoardEvents, timelineTypeMap, entityDirectionToBalanceMode(entityDirection)) > 0 };
   }, [isBalancePersonView, timeline.boardTimelines, timeline.timelines, entityBoardEvents, entityDirection]);
 
-  // Balance category filter: the categories of the side chosen at the top that its movements have (none in "all")
+  // Category filter of the balance, wallet and account: the categories of the side chosen at the top that their
+  // movements have (none in "all")
   const balanceCategoryItems = useMemo(() => {
-    if (timeline.type !== TimelineType.BALANCE || selectedBalanceMode === BalanceViewMode.ALL) return [];
+    if (!hasFlowModes || selectedBalanceMode === BalanceViewMode.ALL) return [];
     const timelineTypeMap = new Map((timeline.boardTimelines || timeline.timelines || []).map((tl) => [String(tl.id), tl.type]));
-    // In the person view only that person's categories
-    const source = selectedEntityId ? entityEvents : timelineEvents;
+    // In the person view only that person's categories; the wallet and the account only their own movements
+    const source = selectedEntityId
+      ? entityEvents
+      : (timeline.type === TimelineType.BALANCE ? timelineEvents : timelineEvents.filter((ev) => isEventBelongingToCurrentTimeline(ev)));
     const present = presentBalanceCategories(source, { timelineTypeMap, mode: selectedBalanceMode, known: balanceKnownCategories(isCondoflow) });
     const isIncome = selectedBalanceMode === BalanceViewMode.INCOME;
-    const meta = isIncome
-      ? (isCondoflow ? CONDO_INCOME_CATEGORY_META : INCOME_CATEGORY_META)
-      : (isCondoflow ? CONDO_EXPENSE_CATEGORY_META : EXPENSE_CATEGORY_META);
-    const labelOf = (id) => (isIncome ? t(`incomeCategories.${id}`) : t(`${isCondoflow ? 'condoExpenseCategories' : 'expenseCategories'}.${id}`));
+    const incomeMeta = isCondoflow ? CONDO_INCOME_CATEGORY_META : INCOME_CATEGORY_META;
+    const meta = isIncome ? flowIncomeCategoryMeta(isCondoflow) : (isCondoflow ? CONDO_EXPENSE_CATEGORY_META : EXPENSE_CATEGORY_META);
+    // The account's own deposit categories (a refund) are named as the account names them
+    const labelOf = (id) => {
+      if (!isIncome) return t(`${isCondoflow ? 'condoExpenseCategories' : 'expenseCategories'}.${id}`);
+      return incomeMeta[id] ? t(`incomeCategories.${id}`) : t(`investmentCategories.${id}`);
+    };
     const items = Object.entries(meta)
       .filter(([id]) => present.has(id))
       .map(([id, { icon, color }]) => ({ id, icon, color, label: labelOf(id) }));
@@ -684,7 +685,7 @@ function VerticalTimeline({
       items.push({ id: MovementKind.LOAN_INSTALLMENT, icon: CreditCard, color: TimelineColor.LOAN, label: t('incomeHeader.loansSlice') });
     }
     return items;
-  }, [timeline.type, timeline.boardTimelines, timeline.timelines, selectedBalanceMode, timelineEvents, selectedEntityId, entityEvents, isCondoflow, t]);
+  }, [hasFlowModes, timeline.type, timeline.boardTimelines, timeline.timelines, selectedBalanceMode, timelineEvents, isEventBelongingToCurrentTimeline, selectedEntityId, entityEvents, isCondoflow, t]);
 
   const availableCategoryOptions = useMemo(() => {
     if (timeline.type === TimelineType.INVESTMENT) {
@@ -863,25 +864,19 @@ function VerticalTimeline({
     return { start, end, startStr: format(start, 'yyyy-MM-dd'), endStr: format(end, 'yyyy-MM-dd') };
   }, [periodYear, periodMonth]);
 
-  // Years available in the period filter: from the timeboard's calculation start (or the earliest event
-  // of this timeline, whichever comes first) up to the current year
-  const periodYearOptions = useMemo(() => {
-    const currentYear = todayDate.getFullYear();
-    const years = new Set([currentYear]);
-    if (computeFromMonth) years.add(Number(computeFromMonth.substring(0, 4)));
-    timelineEvents.forEach((ev) => {
-      if (ev?.date && isEventBelongingToCurrentTimeline(ev)) years.add(Number(ev.date.substring(0, 4)));
-    });
-    const list = [...years].filter((y) => y && y <= currentYear);
-    const min = Math.min(...list);
-    const max = currentYear;
-    return Array.from({ length: max - min + 1 }, (_, i) => max - i);
-  }, [timelineEvents, isEventBelongingToCurrentTimeline, computeFromMonth]);
-
   // Future months are only rendered on demand: the timeline opens on the current month and each click on
   // "load future months" shows 12 more. The data keeps being loaded ahead (header projections need it);
   // when the months shown go past the loaded horizon, more data is loaded too.
   const [shownFutureMonths, setShownFutureMonths] = useShownFutureMonths(timeline.id);
+  // Years available in the period filter: from the calculation start (or the earliest event of this timeline)
+  // up to the last month shown, so a year of future months loaded can be chosen too
+  const lastShownYear = addMonths(todayDate, shownFutureMonths).getFullYear();
+  const periodYearOptions = useMemo(() => periodYearsOf({
+    currentYear: todayDate.getFullYear(),
+    computeFromMonth,
+    eventDates: timelineEvents.filter((ev) => ev?.date && isEventBelongingToCurrentTimeline(ev)).map((ev) => ev.date),
+    lastShownYear
+  }), [timelineEvents, isEventBelongingToCurrentTimeline, computeFromMonth, lastShownYear]); // eslint-disable-line react-hooks/exhaustive-deps
   // Month right below the button and its place on the screen when the button was clicked
   const loadMoreAnchorRef = React.useRef(null);
   const handleShowMoreFuture = useCallback(() => {
@@ -971,7 +966,6 @@ function VerticalTimeline({
     selectedWalletCategories,
     selectedBalanceCategories,
     selectedLabelFilter,
-    selectedMovementTypes,
     selectedOutflowTypes,
     selectedStatusFilters,
     selectedTimelineIds,
@@ -1175,7 +1169,6 @@ function VerticalTimeline({
           balanceCategoryItems={balanceCategoryItems}
           selectedBalanceCategories={selectedBalanceCategories}
           setSelectedBalanceCategories={setSelectedBalanceCategories}
-          selectedMovementTypes={selectedMovementTypes}
           selectedOutflowTypes={selectedOutflowTypes}
           selectedStatusFilters={selectedStatusFilters}
           selectedTimelineIds={selectedTimelineIds}
@@ -1186,7 +1179,6 @@ function VerticalTimeline({
           setSelectedCategoryFilter={setSelectedCategoryFilter}
           setSelectedEntityId={setSelectedEntityId}
           setSelectedExpenseCategories={setSelectedExpenseCategories}
-          setSelectedMovementTypes={setSelectedMovementTypes}
           setSelectedOutflowTypes={setSelectedOutflowTypes}
           t={t}
           timeline={timeline}
@@ -1208,7 +1200,8 @@ function VerticalTimeline({
             ? React.cloneElement(headerComponent, {
               balanceMode: activeBalanceMode,
               selectedBalanceMode,
-              onChangeBalanceMode: timeline.type === TimelineType.BALANCE ? handleChangeBalanceMode : undefined,
+              // The balance always has its switch; the wallet and the account outside the person view
+              onChangeBalanceMode: timeline.type === TimelineType.BALANCE || (hasFlowModes && !isEntityView) ? handleChangeBalanceMode : undefined,
               // Individual view: the entity's side (owes / has to receive) and its switch
               entityDirection,
               entityDirectionMode,

@@ -11,6 +11,7 @@ import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import { useHeaderCollapsed } from '../../context/TimeboardContext.jsx';
 import { isOpenObligation } from '../../utils/personObligations.js';
 import PersonDocumentButtons from './PersonDocumentButtons.jsx';
+import HeaderEditButton from './HeaderEditButton.jsx';
 
 
 export default function IndividualTimelineHeader({
@@ -28,6 +29,8 @@ export default function IndividualTimelineHeader({
   headerSwitch = null,
   onOpenClearance,
   onOpenHistory,
+  // Editing the timeline stays available while a person is chosen
+  onEdit,
   timeboardSummary = null
 }) {
   const { t } = useTranslation();
@@ -152,6 +155,7 @@ export default function IndividualTimelineHeader({
             <PersonDocumentButtons onOpenHistory={onOpenHistory} onOpenClearance={onOpenClearance} hasOpenDebt={hasBoardDebt} />
           )}
           {headerSwitch}
+          {onEdit && <HeaderEditButton onClick={onEdit} />}
         </div>
       }
     >

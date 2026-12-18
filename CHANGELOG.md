@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.42.0](https://github.com/igormatos02/Timeline/compare/v0.41.0...v0.42.0) (2026-12-18)
+
+
+### Features
+
+* period reports: spending, building improvements and all movements ([285d074](https://github.com/igormatos02/Timeline/commit/285d074a760002a17f802d16ab8edfa9aa54ff58))
+
+
+### Bug Fixes
+
+* the print window covers the whole screen when opened from the balance header ([dc52d28](https://github.com/igormatos02/Timeline/commit/dc52d28afb599b5b578bdaaa52009cf856d55817))
+
 ## [0.41.0](https://github.com/igormatos02/Timeline/compare/v0.40.0...v0.41.0) (2026-12-18)
 
 

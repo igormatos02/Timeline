@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, Layers, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Clock, TrendingDown, TrendingUp, PiggyBank, Landmark, Scale, Layers, Wallet } from 'lucide-react';
 import { formatCurrency as defaultFormatCurrency } from '../utils/formatCurrency.js';
 import {
   MonthProjectionMode,
@@ -222,6 +222,13 @@ export default function MonthProjectionBadges({
               <TrendingDown size={12} />
               <span>-{formatCurrency(flows.outflows)}</span>
             </span>
+            {/* Account: what went into its pockets and came back, apart from the income and outflows */}
+            {flows.reserveParts?.length > 0 && (
+              <span style={itemStyle('var(--text-muted)')} title={partsTitle('monthFlows.reservesTitle', flows.reserveParts)}>
+                <ArrowLeftRight size={12} />
+                <span>{t('monthFlows.reserves')}: {flows.reserves > 0 ? '+' : ''}{formatCurrency(flows.reserves)}</span>
+              </span>
+            )}
             {showBalance && (
               <span
                 style={{

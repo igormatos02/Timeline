@@ -106,7 +106,10 @@ const emptyMonth = () => ({
   depositsExternal: 0,
   installments: 0,
   amortizations: 0,
-  allWithdrawals: 0
+  allWithdrawals: 0,
+  // Inside the account: from the current account into a pocket, and back (they change no total)
+  reserveContributions: 0,
+  reserveWithdrawals: 0
 });
 
 /**
@@ -149,6 +152,10 @@ function computeMonthlyFlowsUncached({ events = [], timelineTypeMap = new Map(),
       if (m.kind === MovementKind.WITHDRAWAL) {
         totals.allWithdrawals += m.amount;
         if (!m.isExternal) totals.withdrawals += m.amount;
+      } else if (m.kind === MovementKind.SAVINGS_TRANSFER) {
+        // Between two pockets the current account does not move
+        if (!m.pocketId && m.targetPocketId) totals.reserveContributions += m.amount;
+        else if (m.pocketId && !m.targetPocketId) totals.reserveWithdrawals += m.amount;
       } else if (field) {
         totals[field] += m.amount;
       }
@@ -222,12 +229,18 @@ export function getMonthRowFlows(totals, view = MonthFlowView.WALLET) {
   const nonZero = (parts) => parts.filter(([, value]) => Math.abs(Number(value) || 0) > 0.004);
   const totalIncome = sum(income);
   const totalOutflows = sum(outflows);
+  // The account's current account also gives money to its pockets and takes it back: shown apart, in no total
+  const reserveParts = view === MonthFlowView.ACCOUNT
+    ? nonZero([['reserveContributions', -m.reserveContributions], ['reserveWithdrawals', m.reserveWithdrawals]])
+    : [];
   return {
     income: totalIncome,
     outflows: totalOutflows,
     result: totalIncome - totalOutflows,
     incomeParts: nonZero(income),
-    outflowParts: nonZero(outflows)
+    outflowParts: nonZero(outflows),
+    reserves: reserveParts.reduce((acc, [, value]) => acc + value, 0),
+    reserveParts
   };
 }
 

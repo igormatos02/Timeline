@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { groupEventsByDate } from '../../utils/eventSorting.js';
-import { EventStatus, EventType, InvestmentEventCategory, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
+import { EventStatus, EventType, LoanEventCategory, MovementKind, PocketTransferKind, TimelineColor, TimelineType, isLoanTimelineType, normalizeTimelineType } from '../../enums/index.js';
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
@@ -498,14 +498,6 @@ export default function TimelineMonthView({
                     spaceFilter={selectedCategoryFilter}
                     color={timeline.color || TimelineColor.INVESTMENT}
                     palette={paletteTheme}
-                    onAddMovement={onAddEventForDate ? (dateStr, pocketId) => {
-                      const pocket = (pockets || []).find((p) => p.id === pocketId);
-                      onAddEventForDate(dateStr, EventType.INVESTMENT, {
-                        pocketId: pocketId || null,
-                        pocketName: pocket?.name || null,
-                        category: InvestmentEventCategory.SAVINGS
-                      });
-                    } : undefined}
                     // Pockets only move money to / from the current account (a transfer with both ends fixed)
                     onContribute={onOpenWithdrawModal ? (dateStr, pocketId) => onOpenWithdrawModal(dateStr, null, {
                       eventType: EventType.POCKET_TRANSFER,

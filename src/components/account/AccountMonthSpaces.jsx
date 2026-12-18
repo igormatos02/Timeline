@@ -21,7 +21,6 @@ const ALL_SPACES_FILTERS = [EventStatus.ALL, 'all', 'Todos'];
  *   generalInitial     - opening balance of the account's General space
  *   spaceFilter        - pocket filter of the sidebar: all, GENERAL_SPACE_KEY or a pocket id
  *   color, palette     - timeline color and palette theme
- *   onAddMovement(dateStr, null)       - movement of the current account
  *   onContribute(dateStr, pocketId), onWithdraw(dateStr, pocketId) - pocket contribution / withdrawal
  *   onEditPocket(pocket), onDeletePocket(pocket)
  *   renderEvents(events) - renders the movement cards of a space
@@ -38,8 +37,6 @@ export default function AccountMonthSpaces({
   spaceFilter = EventStatus.ALL,
   color = TimelineColor.INVESTMENT,
   palette,
-  onAddMovement,
-  onAddInflow,
   onContribute,
   onWithdraw,
   onEditPocket,
@@ -49,10 +46,10 @@ export default function AccountMonthSpaces({
   t
 }) {
   const isAllSpaces = ALL_SPACES_FILTERS.includes(spaceFilter);
-  const handleAddMovement = onAddMovement || onAddInflow;
 
-  // Pockets open in this month (and matching the sidebar filter)
-  const visiblePockets = (pockets || []).filter((pocket) => {
+  // The month is the current account's statement: the reserves live in "Manage reserves". A pocket still shows when
+  // it is the one picked in the sidebar filter (open in this month)
+  const visiblePockets = isAllSpaces ? [] : (pockets || []).filter((pocket) => {
     if (!isAllSpaces && String(pocket.id) !== String(spaceFilter)) return false;
     const createdMonth = (pocket.date_created || pocket.dateCreated || '').substring(0, 7) || '1900-01';
     const closedMonth = (pocket.date_closed || pocket.dateClosed || '').substring(0, 7) || null;
@@ -69,6 +66,11 @@ export default function AccountMonthSpaces({
     upToMonth: monthKey,
     generalInitial
   })), [ledgerRows, allEvents, pockets, isFutureMonth, monthKey, generalInitial]);
+
+  // Total in the reserves at the end of the month (those already created by then), next to the current account
+  const reservesTotal = (pockets || [])
+    .filter((pocket) => ((pocket.date_created || pocket.dateCreated || '').substring(0, 7) || '1900-01') <= monthKey)
+    .reduce((acc, pocket) => acc + (balances.get(String(pocket.id)) || 0), 0);
 
   const activeMonthEvents = (monthEvents || []).filter(
     (ev) => ev && !ev.isDeleted && !isCancelledStatus(ev.status) && ev.status !== EventStatus.DELETED
@@ -87,13 +89,15 @@ export default function AccountMonthSpaces({
           subtitle={t('account.generalHint')}
           isGeneral
           balance={isNotComputedMonth ? null : balances.get(GENERAL_SPACE_KEY) || 0}
+          reservesBalance={(pockets || []).length === 0 ? undefined : (isNotComputedMonth ? null : reservesTotal)}
           isFutureMonth={isFutureMonth}
           color={color}
           palette={palette}
-          onAddMovement={handleAddMovement ? () => handleAddMovement(monthStartStr, null) : undefined}
           t={t}
         >
-          {renderSpaceEvents(null)}
+          {isAllSpaces
+            ? (activeMonthEvents.length > 0 ? renderEvents(activeMonthEvents) : null)
+            : renderSpaceEvents(null)}
         </AccountSpaceCard>
       )}
 

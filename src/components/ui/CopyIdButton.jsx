@@ -26,6 +26,7 @@ export default function CopyIdButton({
   return (
     <button
       type="button"
+      className="copy-id-btn"
       onClick={handleCopy}
       title={copied ? finalCopiedLabel : finalCopyLabel}
       style={{

@@ -183,23 +183,33 @@ export function pendingByPlace({ events = [], timelineTypeMap = new Map(), befor
   return result;
 }
 
+// Side of the account a pending movement is on: deposits come in (from the wallet or from outside); expenses paid by the
+// account and withdrawals (to the wallet or outside) go out. Moves between its reserves stay inside it
+const ACCOUNT_PENDING_SIDE = {
+  [MovementKind.DEPOSIT_EXTERNAL]: 'income',
+  [MovementKind.DEPOSIT_INTERNAL]: 'income',
+  [MovementKind.SAVINGS_EXPENSE]: 'outflows',
+  [MovementKind.WITHDRAWAL]: 'outflows'
+};
+
 /**
- * What came in between two months (inclusive) and where it went, for the whole board (wallet and account): spent, paid
- * on loans and what is left. Every movement of the period counts, settled or pending.
- * - excludedTimelineIds: timelines left out (inactive loans); loanEstimate: yearly cost of the loans, used when there is one
+ * Movements of the bank account still to be done, as { income, outflows }, each { count, amount }: the late ones
+ * (beforeDay, 'yyyy-MM-dd': money date before it) or every one up to a month (toMonth, 'yyyy-MM').
  */
-export function periodBreakdown({ events = [], timelineTypeMap = new Map(), fromMonth = null, toMonth = null, excludedTimelineIds = new Set(), loanEstimate = 0 }) {
-  const flows = computeMonthlyFlows({
-    events,
-    timelineTypeMap,
-    include: excludedTimelineIds.size > 0 ? (ev) => !excludedTimelineIds.has(String(ev.timelineId || ev.timeline_id || '')) : null
+export function pendingOfAccount({ events = [], timelineTypeMap = new Map(), beforeDay = null, toMonth = null }) {
+  const result = { income: { count: 0, amount: 0 }, outflows: { count: 0, amount: 0 } };
+  (events || []).forEach((ev) => {
+    if (!ev || !ev.date || !isActiveMovement(ev)) return;
+    const day = moneyDateOf(ev);
+    if (beforeDay && day >= beforeDay) return;
+    if (toMonth && day.substring(0, 7) > toMonth) return;
+    const m = classifyMovement(ev, timelineTypeMap);
+    const side = ACCOUNT_PENDING_SIDE[m.kind];
+    if (!side || m.isReference || m.isEffective) return;
+    result[side].count += 1;
+    result[side].amount = cents(result[side].amount + m.amount);
   });
-  const totals = sumMonthlyFlows(flows, { fromMonth, toMonth, side: 'projected' });
-  const { income, outflows } = getMonthRowFlows(totals, MonthFlowView.BOARD);
-  const loanPayments = totals.installments + totals.amortizations;
-  const spent = outflows - loanPayments;
-  const loans = loanEstimate > 0 ? loanEstimate : loanPayments;
-  return { income, spent, loans, left: income - spent - loans };
+  return result;
 }
 
 /** Running balance of the board at the end of each given month ('yyyy-MM', in order): { income, outflows, result, balance }. */

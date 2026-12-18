@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EventStatus, EventType, MovementKind, TimelineType } from '../enums/index.js';
-import { spaceHistory } from './savingsSpaces.js';
+import { computeSpaceBalances, spaceHistory, splitAccountSpaces } from './savingsSpaces.js';
 
 // Invented account with a Roof pocket and a Lift pocket
 const typeMap = new Map([['bank', TimelineType.INVESTMENT]]);
@@ -29,5 +29,21 @@ describe('history of a reserve', () => {
   it('sees a transfer between two pockets from each side', () => {
     const lift = spaceHistory({ events, pocketId: 'lift', timelineTypeMap: typeMap });
     expect(lift.map((row) => [row.event.id, row.amount])).toEqual([['other', 999], ['swap', 50]]);
+  });
+});
+
+describe('balance of the account header', () => {
+  const events = [
+    move('fees', '2026-02-10', 1000, EventType.INVESTMENT, EventStatus.COMPLETED, { isExternal: true }),
+    move('in', '2026-03-31', 300, EventType.POCKET_TRANSFER, EventStatus.COMPLETED, { targetPocketId: 'roof' }),
+    move('out', '2026-05-02', 100, EventType.POCKET_TRANSFER, EventStatus.PENDING, { pocketId: 'roof' })
+  ];
+  const pockets = [{ id: 'roof', initial_value: 50 }];
+
+  it('splits the account into current account and reserves, the moves between them leaving the total alone', () => {
+    const settled = splitAccountSpaces(computeSpaceBalances({ events, pockets, timelineTypeMap: typeMap, side: 'realized', generalInitial: 20 }));
+    expect(settled).toEqual({ current: 720, reserves: 350, total: 1070 });
+    const planned = splitAccountSpaces(computeSpaceBalances({ events, pockets, timelineTypeMap: typeMap, side: 'projected', upToMonth: '2026-05', generalInitial: 20 }));
+    expect(planned).toEqual({ current: 820, reserves: 250, total: 1070 });
   });
 });

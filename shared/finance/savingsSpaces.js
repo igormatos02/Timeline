@@ -111,3 +111,14 @@ export function spaceHistory({ events = [], pocketId, timelineTypeMap = new Map(
   });
   return rows.sort((a, b) => b.day.localeCompare(a.day));
 }
+
+/** Balances of the spaces (computeSpaceBalances) as the account sees them: current account, reserves and total. */
+export function splitAccountSpaces(balances) {
+  const current = (balances && balances.get(GENERAL_SPACE_KEY)) || 0;
+  let reserves = 0;
+  (balances || new Map()).forEach((value, key) => {
+    if (key !== GENERAL_SPACE_KEY) reserves += value || 0;
+  });
+  const round = (value) => Math.round(value * 100) / 100;
+  return { current: round(current), reserves: round(reserves), total: round(current + reserves) };
+}

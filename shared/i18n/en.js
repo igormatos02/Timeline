@@ -1878,6 +1878,14 @@ export const en = {
     noPayable: "Nothing to pay."
   },
 
+  accountHeader: {
+    balanceUntil: "Account balance up to {month}",
+    currentAccount: "In the current account",
+    inReserves: "In reserves",
+    movementsCount: "{count} movement(s)",
+    nothingLate: "Nothing late",
+    nothingPending: "Nothing pending",
+  },
   reserves: {
     monthEndTotal: "Total in the reserves at the end of the month",
     monthEndTotalForecast: "Forecast total in the reserves at the end of the month",
@@ -2201,7 +2209,7 @@ export const en = {
   balanceHeader: {
     accumulatedUntil: "Balance up to {month}",
     chartsView: "Charts",
-    distributionView: "Distribution",
+    netWorthHint: "Money in the wallet and at the bank minus the capital owed on the loans",
     realizedViewHint: "Settled: only what was paid or received, up to today",
     plannedViewHint: "Planned: everything entered up to the end of the projection, paid or not",
     lateIncome: "Late income",

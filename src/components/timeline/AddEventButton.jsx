@@ -3,6 +3,7 @@ import { EventType, InvestmentEventCategory, TimeboardType, TimelineColor, Timel
 import { makeDiaryT } from '../../utils/diaryLabels.js';
 import { readableShade } from '../../utils/readableShade.js';
 import { hasLightHeaderBar } from '../../utils/timelineConfig.jsx';
+import { getPaletteTheme } from '../../../shared/config/colorPalettes.js';
 import { Plus } from 'lucide-react';
 
 // Extracted from VerticalTimeline.jsx (VerticalTimeline): receives every value it uses as a prop.
@@ -57,11 +58,11 @@ export default function AddEventButton({
   };
 
   // Wallet and account are accounts: money comes in and goes out of the same timeline, in one "Add movement"
-  const movementButton = (eventType, presetData) => (
+  const movementButton = (eventType, presetData, style = buttonStyle) => (
     <button
       type="button"
       className="btn btn-primary btn-sm"
-      style={buttonStyle}
+      style={style}
       onClick={(e) => {
         e.stopPropagation();
         onAddEventForDate?.(targetDayStr, eventType, presetData);
@@ -78,9 +79,14 @@ export default function AddEventButton({
 
   if (isInvestment) {
     // The account's movements go to its current account (its reserves are managed in "Manage reserves")
-    return timeline.type === TimelineType.INVESTMENT
-      ? movementButton(EventType.INVESTMENT, { pocketId: null, pocketName: null, category: InvestmentEventCategory.SAVINGS })
-      : null;
+    if (timeline.type !== TimelineType.INVESTMENT) return null;
+    // In the shades of the account's header bar (the color chosen for it), as dark as the bar
+    const barTheme = getPaletteTheme(timeline.barColor || paletteTheme.primary);
+    return movementButton(EventType.INVESTMENT, { pocketId: null, pocketName: null, category: InvestmentEventCategory.SAVINGS }, {
+      ...buttonStyle,
+      background: `linear-gradient(135deg, ${readableShade(barTheme.primary)} 0%, ${readableShade(barTheme.secondary)} 100%)`,
+      borderColor: readableShade(barTheme.primary)
+    });
   }
 
   return (

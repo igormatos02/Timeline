@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.41.0](https://github.com/igormatos02/Timeline/compare/v0.40.0...v0.41.0) (2026-12-18)
+
+
+### Features
+
+* change the category of a paid movement, recorded in the history ([a499aea](https://github.com/igormatos02/Timeline/commit/a499aea1b46e91e471f77c2fc442902f97827be0))
+* reports tab in the balance header ([489c284](https://github.com/igormatos02/Timeline/commit/489c28435c21a9eb5c1c87d8722a76d50cc0ba8b))
+
+
+### Bug Fixes
+
+* an empty amortization strategy no longer turns a movement into an amortization ([2861b95](https://github.com/igormatos02/Timeline/commit/2861b95c144b09f3e8209ab49d3717c6921d7cb4))
+
 ## [0.40.0](https://github.com/igormatos02/Timeline/compare/v0.39.0...v0.40.0) (2026-12-18)
 
 

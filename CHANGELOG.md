@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.35.0](https://github.com/igormatos02/Timeline/compare/v0.34.2...v0.35.0) (2026-12-18)
+
+
+### Features
+
+* a simpler balance header, with the pending ones per place and one settled / planned switch ([bd0c5c9](https://github.com/igormatos02/Timeline/commit/bd0c5c9981db1d343358edcb68121b8f8f421233))
+
 ### [0.34.2](https://github.com/igormatos02/Timeline/compare/v0.34.1...v0.34.2) (2026-12-18)
 
 

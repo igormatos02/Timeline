@@ -216,7 +216,8 @@ export default function TimelineSidebar({
             <div className="sidebar-btn-group">
             {((timelines && timelines.length > 0) ? timelines : (timeline?.timelines || [])).map((tl, tlIdx) => {
               const isActive = activeFinancialTab === tl.id || timeline?.id === tl.id;
-              const tlColor = tl.color;
+              // The color chosen for the timeline (its header bar); the cards may keep a fixed one
+              const tlColor = tl.barColor || tl.color;
               // The name is the user's; the type is the system's: its short description under the name,
               // its label in the tooltip
               const typeLabel = makeDiaryT(t, activeTimeboard?.type === TimeboardType.CONDOFLOW)(getTimelineTypeLabelKey(tl.type));

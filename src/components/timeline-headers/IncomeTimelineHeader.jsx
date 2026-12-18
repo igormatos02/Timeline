@@ -48,6 +48,8 @@ export default function IncomeTimelineHeader({
   // Extra control shown next to the header actions (the balance mode switch)
   headerSwitch = null,
   timeline,
+  // The timeline whose bar (color, icon) the header shows: the balance when it lists its income
+  barTimeline = null,
   timeboard = null,
   allTimelines = [],
   events = [],
@@ -95,7 +97,7 @@ export default function IncomeTimelineHeader({
   // Header frame (title, actions, switches); the body below is only computed and rendered when it is open
   const renderShell = (body) => (
       <HeaderShell
-        timeline={timeline}
+        timeline={barTimeline || timeline}
         collapsed={collapsed}
         onToggle={() => setIsCollapsed(!collapsed)}
         headerColor={headerColor}

@@ -144,9 +144,9 @@ export const pt = {
     allPreviousPaid: "Todas as prestações anteriores já estão pagas.",
     payUpToSuccess: "{count} prestações marcadas como pagas com sucesso!",
     payUpToError: "Erro ao atualizar prestações na base de dados.",
-    pocketCreatedSuccess: "Cofrinho criado com sucesso!",
-    pocketUpdatedSuccess: "Cofrinho atualizado com sucesso!",
-    pocketDeletedSuccess: "Cofrinho eliminado com sucesso!"
+    pocketCreatedSuccess: "Reserva criada com sucesso!",
+    pocketUpdatedSuccess: "Reserva atualizada com sucesso!",
+    pocketDeletedSuccess: "Reserva eliminada com sucesso!"
   },
 
   flow: {
@@ -900,7 +900,7 @@ export const pt = {
       title: "Termos e Condições",
       intro: "Estes termos regulam a utilização do {{product}}, um produto {{platform}} ({{domain}}), prestado por {{entityName}}, NIF {{taxId}}, {{entityAddress}} («nós»). Ao criar uma conta ou utilizar o serviço, aceita estes termos.",
       s1Title: "1. O serviço",
-      s1Body: "O {{product}} é um software de gestão de condomínios: quotas e pagamentos, caixa e conta bancária, cofrinhos, recibos, comunicados e lembretes, através da web e das aplicações CondoFlow e CondoFlow Gestão.\n\nO serviço é uma ferramenta. Não prestamos serviços de administração de condomínios, contabilidade ou aconselhamento jurídico: as decisões e as obrigações legais do condomínio são da responsabilidade do seu administrador.",
+      s1Body: "O {{product}} é um software de gestão de condomínios: quotas e pagamentos, caixa e conta bancária, reservas, recibos, comunicados e lembretes, através da web e das aplicações CondoFlow e CondoFlow Gestão.\n\nO serviço é uma ferramenta. Não prestamos serviços de administração de condomínios, contabilidade ou aconselhamento jurídico: as decisões e as obrigações legais do condomínio são da responsabilidade do seu administrador.",
       s2Title: "2. Conta e acesso",
       s2Body: "Deve indicar dados verdadeiros, manter as suas credenciais em segurança e é responsável pelo que for feito com a sua conta. Os administradores de um condomínio convidam as pessoas e definem o seu papel (administrador, colaborador ou individual); cada condómino vê apenas os seus próprios dados e os avisos do condomínio.",
       s3Title: "3. Planos e licenças",
@@ -1257,7 +1257,9 @@ export const pt = {
         receipts: "Registo de recibos",
         expenses: "Gastos do período",
         improvements: "Melhorias no prédio",
-        movements: "Movimentos gerais"
+        movements: "Movimentos gerais",
+        reserves: "Estado das reservas",
+        unit_fees: "Quotas por fração"
       },
       typesDesc: {
         debtors: "Entradas e depósitos na conta em atraso ainda não liquidados, por timeline, devedor ou data",
@@ -1265,7 +1267,9 @@ export const pt = {
         receipts: "Todos os recibos emitidos num período, por número — para imprimir para o livro do condomínio",
         expenses: "Tudo o que foi pago num período, por ano e por categoria, com as entradas e a diferença",
         improvements: "Obras e melhorias pagas num período, por ano e por entidade, com os serviços feitos",
-        movements: "Extrato do período, mês a mês: entradas, saídas e o saldo no início e no fim de cada mês"
+        movements: "Extrato do período, mês a mês: entradas, saídas e o saldo no início e no fim de cada mês",
+        reserves: "Quanto há em cada reserva, o que entrou e o que saiu no período",
+        unit_fees: "O que cada fração pagou e deve no ano, mês a mês"
       },
       placeLabel: "Onde",
       yearLabel: "Ano",
@@ -1313,7 +1317,18 @@ export const pt = {
         colIn: "Entrada",
         colOut: "Saída",
         internal: "Interno",
-        emptyMovements: "Não há movimentos neste período."
+        emptyMovements: "Não há movimentos neste período.",
+        colType: "Tipo",
+        colReserve: "Reserva",
+        colStart: "Início",
+        colEnd: "Fim",
+        emptyReserves: "Não há reservas com movimentos ou dinheiro neste período.",
+        colUnit: "Fração",
+        colOwner: "Condómino",
+        paid: "Pago",
+        owed: "Em dívida",
+        owedNote: "Entre parênteses: em dívida (vencido e por pagar). Cada valor está no mês do vencimento.",
+        emptyUnits: "Não há frações registadas."
       },
       groupBy: {
         timeline: "Timeline",
@@ -1341,7 +1356,11 @@ export const pt = {
         colAmount: "Valor",
         subtotal: "Subtotal",
         total: "Total em dívida",
-        empty: "Sem devedores no período selecionado."
+        empty: "Sem devedores no período selecionado.",
+        showLabel: "Mostrar",
+        display: { name: "Nome", unit: "Só a fração" },
+        unitName: "Fração {{unit}}",
+        noUnit: "Sem fração"
       },
       closings: {
         typeLabel: "Fechamento",
@@ -1709,6 +1728,7 @@ export const pt = {
     annualProjectionTitle: "PROJEÇÃO ANUAL",
     incomeConsumptionTitle: "CONSUMO DA ENTRADA (12M+)",
     committedLabel: "Comprometido (12m)",
+    depositedLabel: "Depositado no banco (12m)",
     projectedIncomeLabel: "Renda Projetada (12m):",
     freeAvailableLabel: "Disponível Livre (12m)",
     availablePercentLabel: "{percent}% disponível livre",
@@ -1954,7 +1974,7 @@ export const pt = {
   },
   monthFlows: {
     reserves: "Reservas",
-    reservesTitle: "Reservas: aportes e retiradas dos cofrinhos, que não são entradas nem saídas",
+    reservesTitle: "Reservas: aportes e retiradas das reservas, que não são entradas nem saídas",
     reserveContributions: "Aportes",
     reserveWithdrawals: "Retiradas",
     incomeTitle: "Entradas do mês",
@@ -1993,15 +2013,16 @@ export const pt = {
 
   // Pocket / Cofrinho
   pocket: {
+    fallbackName: "Reserva",
     addInflow: "Adicionar Entrada",
     addOutflow: "Adicionar Saída",
     hasTarget: "Definir meta",
-    hasTargetHint: "Desligue se este cofrinho não tiver um valor objetivo",
-    pockets: "Cofrinhos & Metas",
-    addPocket: "Adicionar Cofrinho",
-    newPocket: "Novo Cofrinho",
-    editPocket: "Editar Cofrinho",
-    name: "Nome do Cofrinho",
+    hasTargetHint: "Desligue se esta reserva não tiver um valor objetivo",
+    pockets: "Reservas & Metas",
+    addPocket: "Adicionar Reserva",
+    newPocket: "Nova Reserva",
+    editPocket: "Editar Reserva",
+    name: "Nome da Reserva",
     namePlaceholder: "ex.: Reserva de Emergência, Férias 2027",
     initialValue: "Valor Inicial (€)",
     initialValuePlaceholder: "ex.: 1000.00",
@@ -2016,12 +2037,12 @@ export const pt = {
     initial: "Inicial:",
     statusActive: "Ativo",
     statusClosed: "Encerrado",
-    noPockets: "Nenhum cofrinho criado ainda",
-    noPocketsHint: "Crie cofrinhos para organizar e acompanhar objetivos específicos de poupança.",
-    deleteConfirm: "Tem certeza de que deseja excluir este cofrinho?",
-    closePocket: "Encerrar Cofrinho",
-    reopenPocket: "Reabrir Cofrinho",
-    closeMovesBalanceHint: "Ao encerrar, o dinheiro que estiver no cofrinho passa para a Conta Corrente.",
+    noPockets: "Nenhuma reserva criada ainda",
+    noPocketsHint: "Crie reservas para organizar e acompanhar objetivos específicos de poupança.",
+    deleteConfirm: "Tem certeza de que deseja excluir esta reserva?",
+    closePocket: "Encerrar Reserva",
+    reopenPocket: "Reabrir Reserva",
+    closeMovesBalanceHint: "Ao encerrar, o dinheiro que estiver na reserva passa para a Conta Corrente.",
     closingTransferTitle: "Encerramento de {{name}}",
     goalProgress: "Progresso da Meta ({accumulated} de {target})",
     goalProgressForecast: "Previsão de Progresso da Meta ({accumulated} de {target})",
@@ -2030,7 +2051,7 @@ export const pt = {
     reachedPercent: "{percent}% alcançado",
     forecastPercent: "{percent}% previsto",
     initialContributionNote: "Aporte Inicial: {amount}",
-    filterByPockets: "Filtrar por Cofrinhos",
+    filterByPockets: "Filtrar por Reservas",
     movementType: "Tipo de movimento",
     allMovements: "Todos os movimentos",
     movements: {
@@ -2039,21 +2060,21 @@ export const pt = {
       pocket_transfer: "Transferências",
       pocket_expense: "Gastos"
     },
-    allPockets: "Todos os Cofrinhos",
+    allPockets: "Todas as Reservas",
     startingMonth: "Mês de Início"
   },
 
   // Delete Pocket Modal
   deletePocketModal: {
-    title: "Eliminar Cofrinho",
-    subtitle: "Confirmar eliminação do cofrinho",
-    confirmMessage: "Tem certeza de que deseja eliminar este cofrinho?",
-    warningNote: "Atenção: Ao excluir este cofrinho, todos os eventos, aportes e estados associados a ele serão permanentemente eliminados da base de dados.",
+    title: "Eliminar Reserva",
+    subtitle: "Confirmar eliminação da reserva",
+    confirmMessage: "Tem certeza de que deseja eliminar esta reserva?",
+    warningNote: "Atenção: Ao excluir esta reserva, todos os eventos, aportes e estados associados a ela serão permanentemente eliminados da base de dados.",
     eventsCount: "Eventos associados:",
     initialValue: "Valor inicial:",
     targetValue: "Meta:",
     cancel: "Cancelar",
-    confirm: "Eliminar Cofrinho"
+    confirm: "Eliminar Reserva"
   },
 
   // Withdrawal Modal
@@ -2156,10 +2177,10 @@ export const pt = {
     withdrawPlaceholder: "Ex: Levantamento no multibanco",
     walletInsufficientForDeposit: "Não existe crédito suficiente na carteira para efetuar o depósito",
     contribution: "Aporte",
-    contributionHint: "Passar dinheiro da conta corrente para este cofrinho",
+    contributionHint: "Passar dinheiro da conta corrente para esta reserva",
     contributionTitle: "Aporte em {{pocket}}",
     pocketWithdrawal: "Retirada",
-    pocketWithdrawalHint: "Devolver dinheiro deste cofrinho à conta corrente",
+    pocketWithdrawalHint: "Devolver dinheiro desta reserva à conta corrente",
     pocketWithdrawalTitle: "Retirada de {{pocket}}",
     where: "Onde",
     to: "Para",
@@ -2178,11 +2199,11 @@ export const pt = {
   },
 
   withdrawalModal: {
-    title: "Retirada de Cofrinho",
+    title: "Retirada de Reserva",
     editTitle: "Editar Retirada",
-    subtitle: "Resgate de saldo do cofrinho",
-    pocketLabel: "Cofrinho *",
-    pocketSelectPlaceholder: "Selecione o cofrinho",
+    subtitle: "Resgate de saldo da reserva",
+    pocketLabel: "Reserva *",
+    pocketSelectPlaceholder: "Selecione a reserva",
     amountLabel: "Valor da Retirada (€) *",
     maxAvailable: "Máximo disponível: {{amount}}",
     outflowTitle: "Adicionar Saída",
@@ -2197,9 +2218,9 @@ export const pt = {
       pocket_transfer: "Transferir"
     },
     typesDesc: {
-      withdrawal: "Move o dinheiro do cofrinho para a timeline de entradas",
+      withdrawal: "Move o dinheiro da reserva para a timeline de entradas",
       pocket_expense: "Um gasto pago pela Conta, com as categorias das despesas (inclui custos bancários)",
-      pocket_transfer: "Move dinheiro entre a Conta Corrente e os cofrinhos (o total da Conta não muda)"
+      pocket_transfer: "Move dinheiro entre a Conta Corrente e as reservas (o total da Conta não muda)"
     },
     titlePlaceholders: {
       withdrawal: "Ex: Retirada de emergência, compra planejada...",
@@ -2213,8 +2234,8 @@ export const pt = {
     titlePlaceholder: "Ex: Resgate de emergência, compra planejada...",
     confirmButton: "Confirmar Retirada",
     saveButton: "Salvar Retirada",
-    amountExceedsError: "O valor da retirada não pode ser superior ao saldo acumulado no cofrinho ({{max}}).",
-    noBalanceError: "Este cofrinho não tem saldo disponível para retirada.",
+    amountExceedsError: "O valor da retirada não pode ser superior ao saldo acumulado na reserva ({{max}}).",
+    noBalanceError: "Esta reserva não tem saldo disponível para retirada.",
     badge: "Retirada",
     depositBadge: "DEPÓSITO",
     savingsWithdrawalTitle: "Retirada da Poupança",
@@ -2231,9 +2252,9 @@ export const pt = {
     resetTitle: "Limpar todos os movimentos desta timeline",
     settingsTitle: "Definições da Timeline",
     deleteTitle: "Excluir esta timeline",
-    categoriesTitle: "POUPANÇA POR COFRINHOS",
-    noPockets: "Sem cofrinhos registados",
-    noPocketsHint: "Crie cofrinhos para visualizar o gráfico por cofrinhos.",
+    categoriesTitle: "POUPANÇA POR RESERVAS",
+    noPockets: "Sem reservas registadas",
+    noPocketsHint: "Crie reservas para visualizar o gráfico por reservas.",
     noInvestments: "Sem entradas registadas",
     noInvestmentsHint: "Adicione aportes para visualizar o gráfico por categoria.",
     annualProjectionTitle: "PROJEÇÃO ANUAL DE APORTES",
@@ -2965,7 +2986,7 @@ export const pt = {
       expenses: "Gastos / Despesas",
       expensesDescription: "Gestão de despesas fixas, recorrentes e variáveis",
       savings: "Conta Bancária",
-      savingsDescription: "Movimentos da conta no banco, com a conta corrente e os cofrinhos",
+      savingsDescription: "Movimentos da conta no banco, com a conta corrente e as reservas",
       projects: "Meus Projetos",
       projectsDescription: "Planejamento de projetos, marcos e cronograma de tarefas",
       reminders: "Meus Lembretes",
@@ -2977,7 +2998,7 @@ export const pt = {
       condoflowExpenses: "Gastos",
       condoflowExpensesDescription: "Gestão de despesas do condomínio",
       condoflowSavings: "Conta Bancária",
-      condoflowSavingsDescription: "Conta bancária do condomínio, com o fundo de reserva em cofrinhos",
+      condoflowSavingsDescription: "Conta bancária do condomínio, com o fundo de reserva e as outras reservas",
       condoflowDiary: "Diário",
       condoflowDiaryDescription: "Notas e ocorrências diárias",
       condoflowReminder: "Lembretes",

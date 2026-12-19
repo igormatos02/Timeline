@@ -11,7 +11,7 @@ import {
 } from '../../enums/index.js';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { classifyMovement } from '../../../shared/finance/movements.js';
-import { collectBoardEvents, computeMonthlyFlows, sumMonthlyFlows } from '../../../shared/finance/financialPosition.js';
+import { collectBoardEvents } from '../../../shared/finance/financialPosition.js';
 import HeaderTitleBlock from '../ui/HeaderTitleBlock.jsx';
 import HeaderShell from '../ui/HeaderShell.jsx';
 import { PieDonut, DonutLegend } from '../ui/DonutChart.jsx';
@@ -22,7 +22,7 @@ import { useLedgerRows } from '../../context/LedgerContext.jsx';
 import HeaderEditButton, { EditButtonTone } from './HeaderEditButton.jsx';
 import MoneyHeaderSummary from './MoneyHeaderSummary.jsx';
 import { CategoryDonutCard, ConsumptionDonutCard } from './HeaderChartCards.jsx';
-import { pendingOfWallet, walletBalanceAt, walletOutflowsByCategory } from '../../utils/balanceMetrics.js';
+import { pendingOfWallet, walletBalanceAt, walletConsumption, walletOutflowsByCategory } from '../../utils/balanceMetrics.js';
 
 // 'yyyy-MM' of the month before `monthKey`
 const prevMonthKey = (monthKey) => {
@@ -138,21 +138,9 @@ export default function IncomeTimelineHeader({
   // Unique events of the whole board (cached per input arrays, so the board figures below are computed once)
   const allBoardEvents = collectBoardEvents(allTimelines, allEvents, eventsList);
 
-  // Month-by-month flows of the whole board from the shared financial engine: references (e.g. the
-  // withdrawal shown in this timeline) never count twice, and savings expenses / costs stay in the savings
-  const boardFlows = computeMonthlyFlows({ events: allBoardEvents, timelineTypeMap });
-
-  // Next 12 months (all planned movements): money coming into the available money vs what it is committed to
-  const next12 = sumMonthlyFlows(boardFlows, { fromMonth: startMonthKey, toMonth: prevMonthKey(endMonthKey), side: 'projected' });
-  const annualTotalIncome = next12.income + next12.allWithdrawals;
-  const annualLoans = next12.installments + next12.amortizations;
-  const annualExpenses = next12.expensesFromAvailable;
-  const annualInvestments = next12.depositsInternal;
-
-  const annualCommitted = annualLoans + annualExpenses + annualInvestments;
-  const commitmentPercent = annualTotalIncome > 0
-    ? Math.round((annualCommitted / annualTotalIncome) * 100)
-    : (annualCommitted > 0 ? 100 : 0);
+  // Next 12 months (all planned movements of the board): what comes into the wallet, what is spent and what goes to
+  // the bank (apart: it is not spent)
+  const consumption = walletConsumption({ events: allBoardEvents, timelineTypeMap, fromMonth: startMonthKey, toMonth: prevMonthKey(endMonthKey) });
 
   // 3. ACUMULAÇÃO ATUAL & PROJETADA (Soma dos Balanços mensais desde computeFrom do Timeboard até o final do ano corrente + Valor Inicial da Timeline)
   const balanceTimeline = (allTimelines || []).find((tl) => tl && tl.type === TimelineType.BALANCE);
@@ -274,7 +262,9 @@ export default function IncomeTimelineHeader({
       {/* Quadrante 2: CONSUMO DA ENTRADA */}
       <ConsumptionDonutCard
         title={t('incomeHeader.incomeConsumptionTitle')}
-        percent={commitmentPercent}
+        percent={consumption.percent}
+        movedPercent={consumption.depositedPercent}
+        movedLabel={t('incomeHeader.depositedLabel')}
         committedLabel={t('incomeHeader.committedLabel')}
         freeLabel={t('incomeHeader.freeAvailableLabel')}
       />

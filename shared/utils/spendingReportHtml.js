@@ -28,7 +28,7 @@ const tilesHtml = (tiles) => `
 
 // Page of a period report, with the compact head of the month closing: condominium and issuer on one line, then the
 // title with the period and the place, then the body
-function documentShell({ timeboard, currentUser, title, from, to, placeLabel, body, language, t }) {
+function documentShell({ timeboard, currentUser, title, from, to, placeLabel, body, language, t, landscape = false }) {
   const isPt = language === 'pt';
   const dateLocale = isPt ? pt : enUS;
   const longDateFormat = isPt ? "dd 'de' MMMM 'de' yyyy" : 'MMMM dd, yyyy';
@@ -75,9 +75,13 @@ ${DOCUMENT_TABLE_STYLES}
         .charges-table .subtotal-row td { font-weight: 700; font-style: italic; }
         .charges-table .total-row td { font-weight: 800; border-top: 2px solid ${PrintTheme.ink}; }
         .charges-table .internal td { font-style: italic; color: ${PrintTheme.inkMuted}; }
+        .history .owed { font-style: italic; }
+        .history .note { font-size: 9.5px; color: ${PrintTheme.inkMuted}; margin-top: 4px; }
+        .fees-table th, .fees-table td { white-space: nowrap; font-size: 9.5px; }
         @media print {
           .container { max-width: none; }
           .history.receipt-section { border: none; padding: 8mm; }
+          ${landscape ? '@page { size: A4 landscape; margin: 0; }' : ''}
         }
       </style>
     </head>
@@ -104,17 +108,17 @@ ${DOCUMENT_TABLE_STYLES}
 }
 
 /**
- * Printable spending report (spending of a period, building improvements...): the period totals, then one section
- * per year with its totals per key, the services done (optional) and the payments per key, by date.
+ * Printable spending report (spending of a period, building improvements...): the figures and the totals per key of
+ * the whole period, then one section per year with the services done (optional), the payments per key by date and the
+ * year's total.
  * - report: groupSpending() result; keyLabel(key): name of a key (category, entity...); keyHeader: its column title
  * - detailHeader / detailOf(row): the third column (entity of an expense, notes of a work...)
  * - summary: [{ label, value, note }] figures shown first in boxes (what came in, spent, difference...)
- * - yearTotals: the totals per key again at the start of each year (off: only the totals of the whole period)
  * - placeLabel: where the money was ('' for everywhere); placeName(row): the place column (only when showPlace)
  */
 export function buildSpendingReportHtml({
   timeboard, currentUser, title, from, to, placeLabel = '', summary = [], report,
-  keyLabel, keyHeader, detailHeader, detailOf, showServices = false, showPlace = false, placeName = () => '', yearTotals = true,
+  keyLabel, keyHeader, detailHeader, detailOf, showServices = false, showPlace = false, placeName = () => '',
   language = 'pt', t
 }) {
   const hasReceipts = report.years.some((year) => year.groups.some((group) => group.rows.some((row) => row.receiptNumber)));
@@ -123,7 +127,6 @@ export function buildSpendingReportHtml({
 
   const yearHtml = (year) => `
           <h3 class="year-title">${escapeHtml(year.year)}</h3>
-          ${yearTotals ? totalsTable({ header: keyHeader, items: labelled(year.byKey), total: year.total, t }) : ''}
           ${showServices && year.services.length > 0 ? `
           <div class="services"><strong>${t(`${K}.services`)}:</strong> ${year.services.map(escapeHtml).join(' · ')}</div>` : ''}
           <table class="charges-table">
@@ -216,4 +219,87 @@ export function buildMovementsReportHtml({
             </tbody>
           </table>`}`;
   return documentShell({ timeboard, currentUser, title, from, to, placeLabel, body, language, t });
+}
+
+/**
+ * Printable state of the reserves: the balance at the start and at the end of all of them, a line per reserve, then
+ * each reserve with its movements by date. kindOf(row): what a movement is (transfer, payment...).
+ */
+export function buildReservesReportHtml({ timeboard, currentUser, title, from, to, report, kindOf, language = 'pt', t }) {
+  const money = (value) => (value ? formatCurrency(value) : '');
+  const tiles = [
+    [t(`${K}.openingBalance`), report.opening],
+    [t(`${K}.totalIn`), report.totalIn],
+    [t(`${K}.totalOut`), report.totalOut],
+    [t(`${K}.closingBalance`), report.closing]
+  ].map(([label, value]) => ({ label, value: formatCurrency(value) }));
+  const reserveHtml = (reserve) => `
+          <div class="block-title">${escapeHtml(reserve.name)}</div>
+          <table class="charges-table">
+            <thead><tr><th>${t(`${K}.colDate`)}</th><th>${t(`${K}.colDescription`)}</th><th>${t(`${K}.colType`)}</th><th class="num">${t(`${K}.colIn`)}</th><th class="num">${t(`${K}.colOut`)}</th></tr></thead>
+            <tbody>
+              <tr class="subtotal-row"><td colspan="3">${t(`${K}.openingBalance`)}</td><td colspan="2" class="num">${formatCurrency(reserve.opening)}</td></tr>
+              ${reserve.rows.length === 0 ? `<tr><td colspan="5" class="empty">${t(`${K}.emptyMovements`)}</td></tr>` : reserve.rows.map((row) => `
+              <tr>
+                <td>${format(parseISO(row.day), 'dd/MM/yyyy')}</td><td>${escapeHtml(row.title) || '—'}</td><td>${escapeHtml(kindOf(row)) || '—'}</td>
+                <td class="num">${money(row.in)}</td><td class="num">${money(row.out)}</td>
+              </tr>`).join('')}
+              <tr class="total-row"><td colspan="3">${t(`${K}.closingBalance`)}</td><td colspan="2" class="num">${formatCurrency(reserve.closing)}</td></tr>
+            </tbody>
+          </table>`;
+  const body = report.reserves.length === 0 ? `<p class="empty">${t(`${K}.emptyReserves`)}</p>` : `
+          ${tilesHtml(tiles)}
+          <table class="charges-table">
+            <thead><tr><th>${t(`${K}.colReserve`)}</th><th class="num">${t(`${K}.colStart`)}</th><th class="num">${t(`${K}.totalIn`)}</th><th class="num">${t(`${K}.totalOut`)}</th><th class="num">${t(`${K}.colEnd`)}</th></tr></thead>
+            <tbody>
+              ${report.reserves.map((reserve) => `<tr><td>${escapeHtml(reserve.name)}</td><td class="num">${formatCurrency(reserve.opening)}</td><td class="num">${formatCurrency(reserve.totalIn)}</td><td class="num">${formatCurrency(reserve.totalOut)}</td><td class="num">${formatCurrency(reserve.closing)}</td></tr>`).join('')}
+              <tr class="total-row"><td>${t(`${K}.total`)}</td><td class="num">${formatCurrency(report.opening)}</td><td class="num">${formatCurrency(report.totalIn)}</td><td class="num">${formatCurrency(report.totalOut)}</td><td class="num">${formatCurrency(report.closing)}</td></tr>
+            </tbody>
+          </table>
+          ${report.reserves.map(reserveHtml).join('')}`;
+  return documentShell({ timeboard, currentUser, title, from, to, placeLabel: '', body, language, t });
+}
+
+/**
+ * Printable fees per unit in a year (A4 landscape): a line per unit with what it paid and owes in each month, by the
+ * due date. ownerOf(unit): the owner's name, or '' to show only the unit (the list is shown to the whole building).
+ */
+export function buildUnitFeesReportHtml({ timeboard, currentUser, title, year, report, ownerOf = null, language = 'pt', t }) {
+  const dateLocale = language === 'pt' ? pt : enUS;
+  const monthNames = Array.from({ length: 12 }, (_, index) => format(new Date(Number(year), index, 1), 'MMM', { locale: dateLocale }));
+  const cell = ({ paid, owed }) => [
+    paid ? formatCurrency(paid) : '',
+    owed ? `<span class="owed">(${formatCurrency(owed)})</span>` : ''
+  ].filter(Boolean).join('<br>');
+  const tiles = [
+    { label: t(`${K}.owed`), value: formatCurrency(report.owed) },
+    { label: t(`${K}.paid`), value: formatCurrency(report.paid) }
+  ];
+  const lead = ownerOf ? 2 : 1;
+  const body = report.units.length === 0 ? `<p class="empty">${t(`${K}.emptyUnits`)}</p>` : `
+          ${tilesHtml(tiles)}
+          <table class="charges-table fees-table">
+            <thead><tr>
+              <th>${t(`${K}.colUnit`)}</th>${ownerOf ? `<th>${t(`${K}.colOwner`)}</th>` : ''}
+              ${monthNames.map((name) => `<th class="num">${escapeHtml(name)}</th>`).join('')}
+              <th class="num">${t(`${K}.paid`)}</th><th class="num">${t(`${K}.owed`)}</th>
+            </tr></thead>
+            <tbody>
+              ${report.units.map((unit) => `
+              <tr>
+                <td>${escapeHtml(unit.unit)}</td>${ownerOf ? `<td>${escapeHtml(ownerOf(unit)) || '—'}</td>` : ''}
+                ${unit.months.map((month) => `<td class="num">${cell(month)}</td>`).join('')}
+                <td class="num">${formatCurrency(unit.paid)}</td><td class="num">${unit.owed ? `<span class="owed">${formatCurrency(unit.owed)}</span>` : ''}</td>
+              </tr>`).join('')}
+              <tr class="total-row">
+                <td colspan="${lead}">${t(`${K}.total`)}</td>
+                ${report.months.map((month) => `<td class="num">${cell(month)}</td>`).join('')}
+                <td class="num">${formatCurrency(report.paid)}</td><td class="num">${formatCurrency(report.owed)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note">${t(`${K}.owedNote`)}</div>`;
+  return documentShell({
+    timeboard, currentUser, title, from: `${year}-01-01`, to: `${year}-12-31`, placeLabel: '', body, language, t, landscape: true
+  });
 }

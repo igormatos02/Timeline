@@ -186,10 +186,10 @@ export function usePocketActions({
     if (typeof pocketOrId === 'object') {
       setDeletingPocket(pocketOrId);
     } else {
-      const found = pockets.find((p) => p.id === pocketOrId) || { id: pocketOrId, name: 'Cofrinho' };
+      const found = pockets.find((p) => p.id === pocketOrId) || { id: pocketOrId, name: t('pocket.fallbackName') };
       setDeletingPocket(found);
     }
-  }, [pockets]);
+  }, [pockets, t]);
 
   const handleConfirmDeletePocket = async (pocketId) => {
     try {

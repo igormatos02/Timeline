@@ -96,7 +96,6 @@ export default function CashFlowEventModal({
     () => resolveEventModalConfig(EVENT_MODAL_CONFIG[currentEventType] || EVENT_MODAL_CONFIG[EventType.INCOME], isCondoflow),
     [currentEventType, isCondoflow]
   );
-  const ACCENT = config.accent;
   const { t, dateLocale } = useTranslation();
   const titleInputRef = useRef(null);
 
@@ -118,6 +117,10 @@ export default function CashFlowEventModal({
   const isOutflow = isAccountMode
     ? isAccountOutflowOperation(accountOperation)
     : (currentEventType === EventType.EXPENSE || currentEventType === EventType.WITHDRAWAL);
+  // Account: green for what comes in and red for what goes out, as the income and expense forms (not the account's color)
+  const ACCENT = isAccountMode
+    ? EVENT_MODAL_CONFIG[isInflow ? EventType.INCOME : EventType.EXPENSE].accent
+    : config.accent;
 
   const handleTypeSwitch = (nextType) => {
     const targetType = isInvestmentTimeline && (nextType === EventType.INCOME || nextType === EventType.INVESTMENT)

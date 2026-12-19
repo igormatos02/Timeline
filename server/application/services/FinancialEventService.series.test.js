@@ -135,6 +135,13 @@ describe('updateEvent on a recurring series', () => {
     expect(month('2027-01')).toMatchObject({ title: 'Quota', amount: 60 });
   });
 
+  it('a month takes a category that the month before it already took on its own', async () => {
+    await save('2026-06', { category: 'reserve', updateScope: EventUpdateMode.SINGLE });
+    await save('2026-07', { category: 'reserve', updateScope: EventUpdateMode.SINGLE });
+
+    expect(['2026-05', '2026-06', '2026-07', '2026-08'].map((key) => month(key).category)).toEqual(['fees', 'reserve', 'reserve', 'fees']);
+  });
+
   it('a paid month can change its category (it moves no money), recorded in the history', async () => {
     pay(2027, 1);
 

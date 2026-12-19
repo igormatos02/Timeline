@@ -58,12 +58,18 @@ export const consumptionColor = (percent) => {
   return TimelineColor.DANGER;
 };
 
-/** How much of the income is committed (percent) and how much is left free, in a donut. */
-export function ConsumptionDonutCard({ title, percent, committedLabel, freeLabel }) {
+/**
+ * How much of the income is committed (percent) and how much is left free, in a donut. `movedPercent` / `movedLabel`:
+ * a part that is neither spent nor free (the wallet's deposits in the bank), shown apart.
+ */
+export function ConsumptionDonutCard({ title, percent, committedLabel, freeLabel, movedPercent = 0, movedLabel = '' }) {
   const color = consumptionColor(percent);
+  const committed = Math.min(100, percent);
+  const moved = Math.min(Math.max(0, movedPercent), 100 - committed);
   const items = [
-    { name: committedLabel, percent: Math.min(100, percent), color },
-    { name: freeLabel, percent: Math.max(0, 100 - percent), color: TimelineColor.SUCCESS }
+    { name: committedLabel, percent: committed, color },
+    ...(moved > 0 ? [{ name: movedLabel, percent: moved, color: TimelineColor.INFO }] : []),
+    { name: freeLabel, percent: Math.max(0, 100 - committed - moved), color: TimelineColor.SUCCESS }
   ];
   return (
     <ChartCard title={title}>

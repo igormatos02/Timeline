@@ -4,7 +4,7 @@ import { computeMonthClosing } from '../../shared/finance/monthClosing.js';
 import { GENERAL_SPACE_KEY, accountInitialValue, computeSpaceBalances } from '../../shared/finance/savingsSpaces.js';
 import { ledgerEntriesFor } from '../../shared/finance/ledgerEntries.js';
 import { groupLedgerEntries } from '../../shared/finance/ledgerTotals.js';
-import { accumulatedBalances, balanceByMonth, computeBalanceTotals, computePocketsInitialTotal, pendingByPlace, pendingOfAccount, pendingOfWallet, plannedBalances, settledBalances, accountConsumption, lateCutoffDay, accountIncomeByCategory, accountOutflowsByCategory, walletBalanceAt, walletOutflowsByCategory } from './balanceMetrics.js';
+import { accumulatedBalances, balanceByMonth, computeBalanceTotals, computePocketsInitialTotal, pendingByPlace, pendingOfAccount, pendingOfWallet, plannedBalances, settledBalances, accountConsumption, walletConsumption, lateCutoffDay, accountIncomeByCategory, accountOutflowsByCategory, walletBalanceAt, walletOutflowsByCategory } from './balanceMetrics.js';
 
 const account = { id: 'account', type: TimelineType.INVESTMENT, initialValue: 1000 };
 const wallet = { id: 'wallet', type: TimelineType.WALLET, initialValue: 70 };
@@ -270,6 +270,16 @@ describe('charts of the account header', () => {
 
   it('gives how much of the account income goes out again', () => {
     expect(accountConsumption({ events, timelineTypeMap: typeMap, fromMonth: '2026-01', toMonth: '2026-12' })).toEqual({ income: 1100, committed: 450, percent: 41 });
+  });
+
+  it('wallet: a deposit in the bank is apart from what is spent, and only the withdrawals to the wallet come in', () => {
+    const walletEvents = [
+      ...events,
+      move('quotas', '2026-03-01', 1000, EventType.INCOME, { timelineId: 'cash', status: EventStatus.RECEIVED }),
+      move('cleaning', '2026-03-10', 300, EventType.EXPENSE, { timelineId: 'cash', status: EventStatus.PAID })
+    ];
+    expect(walletConsumption({ events: walletEvents, timelineTypeMap: typeMap, fromMonth: '2026-01', toMonth: '2026-12' }))
+      .toEqual({ income: 1070, committed: 300, deposited: 300, percent: 28, depositedPercent: 28 });
   });
 });
 

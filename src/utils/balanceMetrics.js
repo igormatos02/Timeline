@@ -318,6 +318,20 @@ export function accountConsumption({ events = [], timelineTypeMap = new Map(), f
   return { income, committed, percent };
 }
 
+/**
+ * How the money that comes into the wallet (income and withdrawals from the bank) is used: spent (expenses and loans)
+ * or deposited in the bank. A deposit is not spent: the money is still the board's, in the account. Payments the
+ * account makes straight to the outside never pass through the wallet.
+ */
+export function walletConsumption({ events = [], timelineTypeMap = new Map(), fromMonth, toMonth }) {
+  const t = sumMonthlyFlows(computeMonthlyFlows({ events, timelineTypeMap }), { fromMonth, toMonth, side: 'projected' });
+  const income = cents(t.income + t.withdrawals);
+  const committed = cents(t.installments + t.amortizations + t.expensesFromAvailable);
+  const deposited = cents(t.depositsInternal);
+  const share = (amount) => (income > 0 ? Math.round((amount / income) * 100) : (amount > 0 ? 100 : 0));
+  return { income, committed, deposited, percent: share(committed), depositedPercent: share(deposited) };
+}
+
 /** Running balance of the board at the end of each given month ('yyyy-MM', in order): { income, outflows, result, balance }. */
 export function balanceByMonth({ events = [], timelineTypeMap = new Map(), months = [], initial = 0, side = 'projected' }) {
   const flows = computeMonthlyFlows({ events, timelineTypeMap });

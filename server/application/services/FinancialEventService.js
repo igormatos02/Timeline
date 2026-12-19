@@ -299,15 +299,13 @@ export class FinancialEventService {
     }
 
     // Changes are compared with the occurrence being edited, not with the first row of the series:
-    // a projected occurrence ("seriesId_yyyy-MM-dd") uses the version active on its date.
-    const versionOf = (v) => Number(v?.version !== undefined ? v.version : (v?.eventVersion !== undefined ? v.eventVersion : (v?.event_version || 0)));
+    // a projected occurrence ("seriesId_yyyy-MM-dd") uses the segment of the series in force on its date. Never
+    // another month's own change: when that month already has the new value, the change would look like nothing
+    // and only the fields of the whole series would be saved.
     const occurrenceDate = String(id).includes('_') ? String(id).split('_')[1] : (existingDirect?.date || existing?.date);
     let referenceEvent = existingDirect || existing;
     if (!existingDirect && String(id).includes('_') && occurrenceDate) {
-      const activeSegments = seriesVersions
-        .filter((v) => !v.sobrepositionOver && v.date && v.date <= occurrenceDate)
-        .sort((a, b) => (a.date === b.date ? versionOf(a) - versionOf(b) : (a.date > b.date ? 1 : -1)));
-      if (activeSegments.length > 0) referenceEvent = activeSegments[activeSegments.length - 1];
+      referenceEvent = activeSegment(seriesVersions, occurrenceDate) || referenceEvent;
     }
 
     // Only a change of amount creates a new version; any other change (title, category, notes,

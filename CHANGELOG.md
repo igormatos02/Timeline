@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.43.0](https://github.com/igormatos02/Timeline/compare/v0.42.0...v0.43.0) (2026-12-19)
+
+
+### Features
+
+* a paid movement can be renamed, with a confirmation message ([02f6fe0](https://github.com/igormatos02/Timeline/commit/02f6fe0b02b140ac7619b837ad8c9949c96bddee))
+* the month line shows the previous month's result in the planned and done modes ([19876a5](https://github.com/igormatos02/Timeline/commit/19876a568355fde84cc9aa843c3e6521040b08b5))
+
+
+### Bug Fixes
+
+* the left menu no longer moves up at the bottom of the page ([d874f6a](https://github.com/igormatos02/Timeline/commit/d874f6a8833daa8d3cbff2c4f0dc06e1d2197679))
+
 ## [0.42.0](https://github.com/igormatos02/Timeline/compare/v0.41.0...v0.42.0) (2026-12-18)
 
 

@@ -1,27 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FileWarning, Printer, Check, CalendarCheck, ReceiptText, HandCoins, Hammer, ScrollText } from 'lucide-react';
+import { FileWarning, Printer, Check, CalendarCheck, ReceiptText, HandCoins, Hammer, ScrollText, PiggyBank, LayoutGrid } from 'lucide-react';
 import { format, parseISO, subMonths, endOfMonth, setMonth } from 'date-fns';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import {
-  EventType,
-  EventStatus,
   HistoryPeriod,
   HISTORY_PERIOD_MONTHS,
   ReportType,
   ReportGroupBy,
   ClosingPeriod,
   TimelineType,
-  AccountMovementType,
-  getAccountMovementType,
   normalizeTimelineType,
   getDefaultTimelineColor,
-  isCancelledStatus,
   isPositiveStatus,
   isLoanTimelineType,
   ExpenseEventCategory,
   MovementKind,
   ReportPeriod,
   ReportPlace,
+  DebtorDisplay,
   TimeboardType,
   isWalletTimelineType
 } from '../../enums/index.js';
@@ -35,7 +31,9 @@ import { closingMonthLabel } from '../../../shared/utils/monthClosingReport.js';
 import ReceiptModal from '../modals/ReceiptModal.jsx';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { groupSpending, reportRange, spendingRows } from '../../utils/spendingReport.js';
-import { buildMovementsReportHtml, buildSpendingReportHtml } from '../../../shared/utils/spendingReportHtml.js';
+import { buildMovementsReportHtml, buildReservesReportHtml, buildSpendingReportHtml, buildUnitFeesReportHtml } from '../../../shared/utils/spendingReportHtml.js';
+import { reservesReport } from '../../utils/reservesReport.js';
+import { isOwedEvent, unitFeesReport } from '../../utils/unitFeesReport.js';
 import { movementsReport } from '../../utils/movementsReport.js';
 import { computePocketsInitialTotal } from '../../utils/balanceMetrics.js';
 import { balanceKnownCategories } from '../timeline/timelineFilterItems.js';
@@ -47,7 +45,9 @@ const REPORTS = [
   { id: ReportType.RECEIPTS, icon: ReceiptText },
   { id: ReportType.EXPENSES, icon: HandCoins },
   { id: ReportType.IMPROVEMENTS, icon: Hammer },
-  { id: ReportType.MOVEMENTS, icon: ScrollText }
+  { id: ReportType.MOVEMENTS, icon: ScrollText },
+  { id: ReportType.RESERVES, icon: PiggyBank },
+  { id: ReportType.UNIT_FEES, icon: LayoutGrid, condoOnly: true }
 ];
 // Filters of the spending reports
 const SPENDING_PERIOD_OPTIONS = [ReportPeriod.LAST_MONTH, ReportPeriod.LAST_6_MONTHS, ReportPeriod.LAST_12_MONTHS, ReportPeriod.LAST_5_YEARS, ReportPeriod.YEAR];
@@ -68,17 +68,6 @@ const GROUP_BY_OPTIONS = [ReportGroupBy.TIMELINE, ReportGroupBy.DEBTOR, ReportGr
 // Timelines that can have debtors: income and account (owners' deposits into the account)
 const DEBTOR_TIMELINE_TYPES = [TimelineType.INCOME, TimelineType.WALLET, TimelineType.INVESTMENT];
 
-// An obligation is owed when it is overdue and not settled, cancelled or deleted:
-// income events and account inflows (not withdrawals, costs or expenses of the account)
-const isOwedEvent = (ev, todayStr) => {
-  if (!ev || !ev.date || ev.isNotComputed || ev.isDeleted || ev.isVirtual || ev.isSharedNotice) return false;
-  if (ev.status === EventStatus.DELETED || isCancelledStatus(ev.status)) return false;
-  if (isPositiveStatus(ev.status) || ev.isCompleted) return false;
-  const isIncome = ev.eventType === EventType.INCOME || Boolean(ev.isIncome);
-  const isAccountInflow = ev.eventType === EventType.INVESTMENT && getAccountMovementType(ev) === AccountMovementType.INFLOW;
-  if (!isIncome && !isAccountInflow) return false;
-  return ev.date < todayStr;
-};
 
 
 /**
@@ -201,6 +190,8 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     ));
   };
 
+  // Debtors by name, or only by unit (the list is shown to the whole building)
+  const [debtorDisplay, setDebtorDisplay] = useState(DebtorDisplay.NAME);
   const buildDebtorsHtml = () => {
     const months = HISTORY_PERIOD_MONTHS[period] || HISTORY_PERIOD_MONTHS[HistoryPeriod.LAST_6_MONTHS];
     const fromDate = format(subMonths(new Date(), months), 'yyyy-MM-dd');
@@ -214,16 +205,20 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
       .map((ev) => {
         const timelineId = String(ev.timelineId || ev.timelineOriginId || ev.timeline_id || '');
         const personId = ev.obligationPersonId || ev.obligation_person_id;
-        const debtorName = getPersonName(personId ? personById.get(String(personId)) : null)
+        const person = personId ? personById.get(String(personId)) : null;
+        const debtorName = getPersonName(person)
           || getPersonName(ev.obligationPerson)
           || ev.obligationPersonName
           || ev.obligation_person_name
           || '';
+        // Only by unit: the name never shows, not even when the debtor has no unit
+        const unit = person?.obligatorIdentification || person?.obligator_identification || ev.obligatorIdentification || '';
+        const unitName = unit ? t('timeboardSettings.reports.debtors.unitName', { unit }) : t('timeboardSettings.reports.debtors.noUnit');
         return {
           timelineId,
           timelineName: timelineById.get(timelineId)?.name || '',
           date: ev.date,
-          debtorName,
+          debtorName: debtorName && debtorDisplay === DebtorDisplay.UNIT ? unitName : debtorName,
           eventName: ev.title || ev.name || '',
           amount: Math.abs(Number(ev.amount || 0))
         };
@@ -331,8 +326,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
       keyHeader: t(isImprovements ? `${K}.byEntity` : `${K}.byCategory`),
       detailHeader: t(isImprovements ? `${K}.colNotes` : `${K}.colEntity`),
       detailOf: isImprovements ? (row) => row.notes : (row) => entityName(row.entityId),
-      showServices: isImprovements,
-      yearTotals: !isImprovements
+      showServices: isImprovements
     });
   };
 
@@ -372,7 +366,43 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
     });
   };
 
+  // What a movement of a reserve is: a transfer, a deposit or withdrawal, or the category of what it paid / received
+  const reserveKindOf = (row) => {
+    const isCondoflow = timeboard?.type === TimeboardType.CONDOFLOW;
+    const expenseName = (category) => {
+      if (!category) return '';
+      return isCondoflow && CONDO_EXPENSE_CATEGORY_META[category] ? t(`condoExpenseCategories.${category}`) : t(`expenseCategories.${category}`);
+    };
+    if (row.kind === MovementKind.SAVINGS_TRANSFER) return t('account.reserveTransfer');
+    if (row.kind === MovementKind.DEPOSIT_INTERNAL) return t('account.opDeposit');
+    if (row.kind === MovementKind.DEPOSIT_EXTERNAL) return row.category ? t(`incomeCategories.${row.category}`) : '';
+    if (row.kind === MovementKind.WITHDRAWAL && !row.isExternal) return t('account.opWithdraw');
+    return expenseName(row.category);
+  };
+
+  const buildReservesHtml = () => {
+    const timelineTypeMap = new Map(boardTimelines.map((tl) => [String(tl.id), tl.type]));
+    const { from, to } = reportRange({ period: spendPeriod, year: spendYear });
+    const report = reservesReport({ events, pockets, timelineTypeMap, from, to });
+    return buildReservesReportHtml({
+      timeboard, currentUser, from, to, report, language, t, kindOf: reserveKindOf,
+      title: t(`timeboardSettings.reports.types.${ReportType.RESERVES}`)
+    });
+  };
+
+  // Fees per unit: the owner's name only when the debtors are shown by name
+  const buildUnitFeesHtml = () => {
+    const report = unitFeesReport(events, { persons, year: String(spendYear), today: todayStr });
+    return buildUnitFeesReportHtml({
+      timeboard, currentUser, year: spendYear, report, language, t,
+      title: t(`timeboardSettings.reports.types.${ReportType.UNIT_FEES}`),
+      ownerOf: debtorDisplay === DebtorDisplay.NAME ? (unit) => getPersonName(unit.person) : null
+    });
+  };
+
   const handlePrint = async () => {
+    if (selectedReport === ReportType.RESERVES) setPrintHtml(buildReservesHtml());
+    if (selectedReport === ReportType.UNIT_FEES) setPrintHtml(buildUnitFeesHtml());
     if (selectedReport === ReportType.MOVEMENTS) setPrintHtml(buildMovementsHtml());
     if (selectedReport === ReportType.EXPENSES || selectedReport === ReportType.IMPROVEMENTS) setPrintHtml(buildSpendingHtml(selectedReport));
     if (selectedReport === ReportType.DEBTORS) setPrintHtml(buildDebtorsHtml());
@@ -502,7 +532,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
       </span>
 
       <div role="listbox" aria-label={t('timeboardSettings.reports.listLabel')} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        {REPORTS.map(({ id, icon: Icon }) => {
+        {REPORTS.filter(({ condoOnly }) => !condoOnly || timeboard?.type === TimeboardType.CONDOFLOW).map(({ id, icon: Icon }) => {
           const isSelected = selectedReport === id;
           return (
             <div key={id} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -566,10 +596,23 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
                     <>
                       {renderSegmented(t('timeboardSettings.reports.periodLabel'), PERIOD_OPTIONS, period, setPeriod, (opt) => t(`history.periods.${opt}`))}
                       {renderSegmented(t('timeboardSettings.reports.groupByLabel'), GROUP_BY_OPTIONS, groupBy, setGroupBy, (opt) => t(`timeboardSettings.reports.groupBy.${opt}`))}
+                      {timeboard?.type === TimeboardType.CONDOFLOW && renderSegmented(t('timeboardSettings.reports.debtors.showLabel'), Object.values(DebtorDisplay), debtorDisplay, setDebtorDisplay, (opt) => t(`timeboardSettings.reports.debtors.display.${opt}`))}
                       {renderTimelinePicker()}
                     </>
                   )}
                   {(id === ReportType.CLOSINGS || id === ReportType.RECEIPTS) && renderClosingFilters(id === ReportType.RECEIPTS)}
+                  {id === ReportType.RESERVES && (
+                    <>
+                      {renderSegmented(t('timeboardSettings.reports.periodLabel'), SPENDING_PERIOD_OPTIONS, spendPeriod, setSpendPeriod, (opt) => t(`timeboardSettings.reports.periods.${opt}`))}
+                      {spendPeriod === ReportPeriod.YEAR && renderSegmented(t('timeboardSettings.reports.yearLabel'), closingYears.filter((year) => year <= new Date().getFullYear()), spendYear, setSpendYear, String)}
+                    </>
+                  )}
+                  {id === ReportType.UNIT_FEES && (
+                    <>
+                      {renderSegmented(t('timeboardSettings.reports.yearLabel'), closingYears, spendYear, setSpendYear, String)}
+                      {renderSegmented(t('timeboardSettings.reports.debtors.showLabel'), Object.values(DebtorDisplay), debtorDisplay, setDebtorDisplay, (opt) => t(`timeboardSettings.reports.debtors.display.${opt}`))}
+                    </>
+                  )}
                   {(id === ReportType.EXPENSES || id === ReportType.IMPROVEMENTS || id === ReportType.MOVEMENTS) && (
                     <>
                       {renderSegmented(t('timeboardSettings.reports.periodLabel'), SPENDING_PERIOD_OPTIONS, spendPeriod, setSpendPeriod, (opt) => t(`timeboardSettings.reports.periods.${opt}`))}

@@ -146,9 +146,9 @@ export const en = {
     allPreviousPaid: "All previous installments are already marked as paid.",
     payUpToSuccess: "{count} installment(s) successfully marked as paid!",
     payUpToError: "Error updating installments in the database.",
-    pocketCreatedSuccess: "Pocket created successfully!",
-    pocketUpdatedSuccess: "Pocket updated successfully!",
-    pocketDeletedSuccess: "Pocket deleted successfully!"
+    pocketCreatedSuccess: "Reserve created successfully!",
+    pocketUpdatedSuccess: "Reserve updated successfully!",
+    pocketDeletedSuccess: "Reserve deleted successfully!"
   },
 
   flow: {
@@ -866,7 +866,7 @@ export const en = {
       },
       investments: {
         title: "Investments & Savings Tracking",
-        desc: "Pockets, contributions, returns, internal/external classification, performance metrics."
+        desc: "Reserves, contributions, returns, internal/external classification, performance metrics."
       },
       projections: {
         title: "Projections & Scenarios",
@@ -975,7 +975,7 @@ export const en = {
       title: "Terms and Conditions",
       intro: "These terms govern the use of {{product}}, a {{platform}} product ({{domain}}), provided by {{entityName}}, tax number {{taxId}}, {{entityAddress}} (“we”). By creating an account or using the service, you accept these terms.",
       s1Title: "1. The service",
-      s1Body: "{{product}} is condominium management software: fees and payments, cash and bank account, savings pockets, receipts, posts and reminders, on the web and in the CondoFlow and CondoFlow Gestão apps.\n\nThe service is a tool. We do not provide condominium administration, accounting or legal advice: the condominium's decisions and legal obligations are the responsibility of its administrator.",
+      s1Body: "{{product}} is condominium management software: fees and payments, cash and bank account, savings reserves, receipts, posts and reminders, on the web and in the CondoFlow and CondoFlow Gestão apps.\n\nThe service is a tool. We do not provide condominium administration, accounting or legal advice: the condominium's decisions and legal obligations are the responsibility of its administrator.",
       s2Title: "2. Account and access",
       s2Body: "You must provide accurate information, keep your credentials safe and you are responsible for what is done with your account. A condominium's administrators invite people and set their role (administrator, contributor or individual); each owner only sees their own data and the condominium's notices.",
       s3Title: "3. Plans and licenses",
@@ -1332,7 +1332,9 @@ export const en = {
         receipts: "Register of receipts",
         expenses: "Spending of the period",
         improvements: "Building improvements",
-        movements: "All movements"
+        movements: "All movements",
+        reserves: "State of the reserves",
+        unit_fees: "Fees per unit"
       },
       typesDesc: {
         debtors: "Overdue income and account deposits not yet settled, by timeline, debtor or date",
@@ -1340,7 +1342,9 @@ export const en = {
         receipts: "Every receipt issued in a period, by number — to print for the condominium's book",
         expenses: "Everything paid in a period, by year and category, with what came in and the difference",
         improvements: "Works and improvements paid in a period, by year and entity, with the services done",
-        movements: "Statement of the period, month by month: income, outflows and the balance at the start and end of each month"
+        movements: "Statement of the period, month by month: income, outflows and the balance at the start and end of each month",
+        reserves: "How much is in each reserve, what came in and went out in the period",
+        unit_fees: "What each unit paid and owes in the year, month by month"
       },
       placeLabel: "Where",
       yearLabel: "Year",
@@ -1388,7 +1392,18 @@ export const en = {
         colIn: "In",
         colOut: "Out",
         internal: "Internal",
-        emptyMovements: "No movements in this period."
+        emptyMovements: "No movements in this period.",
+        colType: "Type",
+        colReserve: "Reserve",
+        colStart: "Start",
+        colEnd: "End",
+        emptyReserves: "No reserves with movements or money in this period.",
+        colUnit: "Unit",
+        colOwner: "Owner",
+        paid: "Paid",
+        owed: "Owed",
+        owedNote: "In brackets: owed (overdue and unpaid). Each amount is in the month it is due.",
+        emptyUnits: "No units registered."
       },
       groupBy: {
         timeline: "Timeline",
@@ -1416,7 +1431,11 @@ export const en = {
         colAmount: "Amount",
         subtotal: "Subtotal",
         total: "Total owed",
-        empty: "No debtors in the selected period."
+        empty: "No debtors in the selected period.",
+        showLabel: "Show",
+        display: { name: "Name", unit: "Unit only" },
+        unitName: "Unit {{unit}}",
+        noUnit: "No unit"
       },
       closings: {
         typeLabel: "Closing",
@@ -1711,6 +1730,7 @@ export const en = {
     annualProjectionTitle: "ANNUAL PROJECTION",
     incomeConsumptionTitle: "12+ MONTH INCOME CONSUMPTION",
     committedLabel: "Committed (12m)",
+    depositedLabel: "Deposited in the bank (12m)",
     projectedIncomeLabel: "Projected Income (12m):",
     freeAvailableLabel: "Free Available (12m)",
     availablePercentLabel: "{percent}% free available",
@@ -1956,7 +1976,7 @@ export const en = {
   },
   monthFlows: {
     reserves: "Reserves",
-    reservesTitle: "Reserves: contributions to and withdrawals from the pockets, neither income nor outflows",
+    reservesTitle: "Reserves: contributions to and withdrawals from the reserves, neither income nor outflows",
     reserveContributions: "Contributions",
     reserveWithdrawals: "Withdrawals",
     incomeTitle: "Income of the month",
@@ -1995,15 +2015,16 @@ export const en = {
 
   // Pocket / Cofrinho
   pocket: {
+    fallbackName: "Reserve",
     addInflow: "Add Inflow",
     addOutflow: "Add Outflow",
     hasTarget: "Set a target",
-    hasTargetHint: "Turn off if this pocket has no target amount",
-    pockets: "Pockets & Goals",
-    addPocket: "Add Pocket",
-    newPocket: "New Pocket",
-    editPocket: "Edit Pocket",
-    name: "Pocket Name",
+    hasTargetHint: "Turn off if this reserve has no target amount",
+    pockets: "Reserves & Goals",
+    addPocket: "Add Reserve",
+    newPocket: "New Reserve",
+    editPocket: "Edit Reserve",
+    name: "Reserve Name",
     namePlaceholder: "e.g. Emergency Fund, Vacation 2027",
     initialValue: "Initial Value (€)",
     initialValuePlaceholder: "e.g. 1000.00",
@@ -2018,12 +2039,12 @@ export const en = {
     initial: "Initial:",
     statusActive: "Active",
     statusClosed: "Closed",
-    noPockets: "No savings pockets created yet",
-    noPocketsHint: "Create pockets to organize and track specific savings objectives.",
-    deleteConfirm: "Are you sure you want to delete this pocket?",
-    closePocket: "Close Pocket",
-    reopenPocket: "Reopen Pocket",
-    closeMovesBalanceHint: "On closing, the money left in the pocket goes to the current account.",
+    noPockets: "No savings reserves created yet",
+    noPocketsHint: "Create reserves to organize and track specific savings objectives.",
+    deleteConfirm: "Are you sure you want to delete this reserve?",
+    closePocket: "Close Reserve",
+    reopenPocket: "Reopen Reserve",
+    closeMovesBalanceHint: "On closing, the money left in the reserve goes to the current account.",
     closingTransferTitle: "Closing of {{name}}",
     goalProgress: "Goal Progress ({accumulated} of {target})",
     goalProgressForecast: "Goal Forecast ({accumulated} of {target})",
@@ -2032,7 +2053,7 @@ export const en = {
     reachedPercent: "{percent}% reached",
     forecastPercent: "{percent}% forecast",
     initialContributionNote: "Initial: {amount}",
-    filterByPockets: "Filter by Pockets",
+    filterByPockets: "Filter by Reserves",
     movementType: "Movement type",
     allMovements: "All movements",
     movements: {
@@ -2041,21 +2062,21 @@ export const en = {
       pocket_transfer: "Transfers",
       pocket_expense: "Expenses"
     },
-    allPockets: "All Pockets",
+    allPockets: "All Reserves",
     startingMonth: "Starting Month"
   },
 
   // Delete Pocket Modal
   deletePocketModal: {
-    title: "Delete Pocket",
-    subtitle: "Confirm deletion of savings pocket",
-    confirmMessage: "Are you sure you want to delete this pocket?",
-    warningNote: "Warning: Deleting this pocket will permanently delete all associated events, contributions and statuses from the database.",
+    title: "Delete Reserve",
+    subtitle: "Confirm deletion of savings reserve",
+    confirmMessage: "Are you sure you want to delete this reserve?",
+    warningNote: "Warning: Deleting this reserve will permanently delete all associated events, contributions and statuses from the database.",
     eventsCount: "Associated events:",
     initialValue: "Initial value:",
     targetValue: "Target:",
     cancel: "Cancel",
-    confirm: "Delete Pocket"
+    confirm: "Delete Reserve"
   },
 
   // Withdrawal Modal
@@ -2158,11 +2179,11 @@ export const en = {
     withdrawPlaceholder: "e.g. ATM withdrawal",
     walletInsufficientForDeposit: "There is not enough money in the wallet to make the deposit",
     contribution: "Contribution",
-    contributionHint: "Move money from the current account into this pocket",
-    contributionTitle: "Contribution to {{pocket}}",
+    contributionHint: "Move money from the current account into this reserve",
+    contributionTitle: "Contribution to {{reserve}}",
     pocketWithdrawal: "Withdrawal",
-    pocketWithdrawalHint: "Move money from this pocket back to the current account",
-    pocketWithdrawalTitle: "Withdrawal from {{pocket}}",
+    pocketWithdrawalHint: "Move money from this reserve back to the current account",
+    pocketWithdrawalTitle: "Withdrawal from {{reserve}}",
     where: "Where",
     to: "To",
     transferRoute: "Transfer: {{from}} → {{to}}",
@@ -2180,11 +2201,11 @@ export const en = {
   },
 
   withdrawalModal: {
-    title: "Withdraw from Pocket",
+    title: "Withdraw from Reserve",
     editTitle: "Edit Withdrawal",
-    subtitle: "Pocket balance withdrawal",
-    pocketLabel: "Pocket *",
-    pocketSelectPlaceholder: "Select a pocket",
+    subtitle: "Reserve balance withdrawal",
+    pocketLabel: "Reserve *",
+    pocketSelectPlaceholder: "Select a reserve",
     amountLabel: "Withdrawal Amount (€) *",
     maxAvailable: "Max available: {{amount}}",
     outflowTitle: "Add Outflow",
@@ -2199,9 +2220,9 @@ export const en = {
       pocket_transfer: "Transfer"
     },
     typesDesc: {
-      withdrawal: "Moves money from the pocket to the income timeline",
+      withdrawal: "Moves money from the reserve to the income timeline",
       pocket_expense: "An expense paid by the account, with the expense categories (bank fees included)",
-      pocket_transfer: "Moves money between the current account and the pockets (the account total does not change)"
+      pocket_transfer: "Moves money between the current account and the reserves (the account total does not change)"
     },
     titlePlaceholders: {
       withdrawal: "Ex: Emergency withdrawal, planned purchase...",
@@ -2215,8 +2236,8 @@ export const en = {
     titlePlaceholder: "Ex: Emergency withdrawal, planned purchase...",
     confirmButton: "Confirm Withdrawal",
     saveButton: "Save Withdrawal",
-    amountExceedsError: "Withdrawal amount cannot exceed available pocket balance ({{max}}).",
-    noBalanceError: "This pocket has no available balance to withdraw.",
+    amountExceedsError: "Withdrawal amount cannot exceed available reserve balance ({{max}}).",
+    noBalanceError: "This reserve has no available balance to withdraw.",
     badge: "Withdrawal",
     depositBadge: "DEPOSIT",
     savingsWithdrawalTitle: "Savings Withdrawal",
@@ -2234,8 +2255,8 @@ export const en = {
     settingsTitle: "Timeline Settings",
     deleteTitle: "Delete this timeline",
     categoriesTitle: "SAVINGS BY POCKET",
-    noPockets: "No pockets recorded",
-    noPocketsHint: "Create pockets to view the savings breakdown.",
+    noPockets: "No reserves recorded",
+    noPocketsHint: "Create reserves to view the savings breakdown.",
     noInvestments: "No inflows recorded",
     noInvestmentsHint: "Add contributions to view the category breakdown.",
     annualProjectionTitle: "ANNUAL CONTRIBUTION PROJECTION",
@@ -2944,16 +2965,16 @@ export const en = {
       breakdownNameRequired: "Breakdown name is required",
       breakdownAmountRequired: "Valid breakdown amount is required",
       timeboardIdQueryParamRequired: "timeboardId query parameter is required",
-      pocketNameRequired: "Pocket name is required",
-      pocketTimelineIdRequired: "timelineId is required for pocket",
-      pocketTimeboardIdRequired: "timeboardId is required for pocket",
-      pocketNotFound: "Pocket not found",
+      pocketNameRequired: "Reserve name is required",
+      pocketTimelineIdRequired: "timelineId is required for reserve",
+      pocketTimeboardIdRequired: "timeboardId is required for reserve",
+      pocketNotFound: "Reserve not found",
       condoflowTimelineNotAllowed: "Condoflow timeboards only allow Diary, Reminder, and Loan timelines.",
       condoflowTimelineLimit: "Condoflow timeboards allow only one {type} timeline.",
       condoflowLoanLimit: "Condoflow timeboards allow a maximum of 5 Loan timelines."
     },
     pocket: {
-      defaultName: "New Pocket"
+      defaultName: "New Reserve"
     },
     service: {
       googleUserFallback: "Google User",
@@ -2967,7 +2988,7 @@ export const en = {
       expenses: "Expenses / Expenditures",
       expensesDescription: "Management of fixed, recurring, and variable expenses",
       savings: "Bank Account",
-      savingsDescription: "Bank account movements, with the current account and the pockets",
+      savingsDescription: "Bank account movements, with the current account and the reserves",
       projects: "My Projects",
       projectsDescription: "Project planning, milestones and tasks timeline",
       reminders: "My Reminders",
@@ -2979,7 +3000,7 @@ export const en = {
       condoflowExpenses: "Expenses",
       condoflowExpensesDescription: "Management of condominium expenses",
       condoflowSavings: "Bank Account",
-      condoflowSavingsDescription: "Condominium bank account, with the reserve fund in pockets",
+      condoflowSavingsDescription: "Condominium bank account, with the reserve fund and the other reserves",
       condoflowDiary: "Diary",
       condoflowDiaryDescription: "Daily notes and occurrences",
       condoflowReminder: "Reminders",

@@ -21,3 +21,9 @@ export const ReportPlace = Object.freeze({
   WALLET: 'wallet',
   ACCOUNT: 'account'
 });
+
+/** How the debtors report names each debtor: by name, or only by unit (a list shown to the whole building). */
+export const DebtorDisplay = Object.freeze({
+  NAME: 'name',
+  UNIT: 'unit'
+});

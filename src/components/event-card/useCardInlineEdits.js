@@ -8,7 +8,7 @@ import { generateUUID } from '../../utils/uuid';
  * Changes made right on the card: the amount, the title and the breakdown of the amount into parts
  * (a draft until saved). Recurring events change the following months too when allowed.
  */
-export function useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventDirect, normRec }) {
+export function useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventDirect, normRec, t }) {
   const [isEditingAmount, setIsEditingAmount] = useState(false);
   // Pocket outflows are stored as negative amounts but edited as positive values
   const editableAmount = event.amount !== undefined ? (isPocketOutflowEvent ? Math.abs(Number(event.amount)) : event.amount) : '';
@@ -80,7 +80,7 @@ export function useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventD
         name: trimmed,
         title: trimmed,
         updateScope: isRecurring ? EventUpdateMode.SUBSEQUENT : EventUpdateMode.SINGLE
-      });
+      }, { successMessage: t('toast.titleChanged', { title: trimmed }) });
     }
     setIsEditingTitle(false);
   };

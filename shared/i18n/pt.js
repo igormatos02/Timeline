@@ -123,6 +123,7 @@ export const pt = {
   // Toast Notifications
   toast: {
     categoryChanged: "Categoria alterada para {{category}}",
+    titleChanged: "Nome alterado para {{title}}",
     loanInstallmentDeleteBlocked: "As parcelas de empréstimo não podem ser eliminadas individualmente. Edite ou elimine o contrato.",
     eventSavedSuccess: "Evento guardado com sucesso na base de dados!",
     eventCreatedSuccess: "Evento adicionado com sucesso na base de dados!",
@@ -1961,6 +1962,8 @@ export const pt = {
     resultTitle: "Saldo do mês = Entradas - Saídas",
     opening: "Anterior",
     openingTitle: "Saldo no fim do mês anterior",
+    previousPlannedTitle: "Planejado no mês anterior: o resultado que estava lançado para ele",
+    previousRealizedTitle: "Efetivado no mês anterior: o resultado do que foi recebido e pago nele",
     accumulatedTitle: "Saldo no fim do mês = Anterior + Entradas - Saídas (só o que já foi pago ou recebido)",
     boardHint: "Timeboard inteiro: só o dinheiro que vem de fora ou sai de vez (o que passa entre {{wallet}} e o banco não conta)",
     walletHint: "Dinheiro em {{wallet}}",

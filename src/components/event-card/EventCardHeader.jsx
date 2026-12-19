@@ -29,7 +29,6 @@ export default function EventCardHeader() {
     paletteTheme,
     isFollowupEvent,
     isLoanInstallment,
-    isLockedPositive,
     isObligationEvent,
     isOutflowReference,
     isRecurring,
@@ -140,8 +139,8 @@ export default function EventCardHeader() {
                 </button>
               )}
 
-              {/* Título do evento limpo e editável ao clicar */}
-              {isEditingTitle && !isLockedPositive && !isCancelled ? (
+              {/* Event name, editable on click: also once paid, the name moves no money */}
+              {isEditingTitle && !isCancelled ? (
                 <form
                   onSubmit={handleSaveTitle}
                   onClick={(e) => e.stopPropagation()}
@@ -195,7 +194,7 @@ export default function EventCardHeader() {
                       openOutflowReferenceOrigin();
                       return;
                     }
-                    if (isAmortized || isAnchorCard || isVirtual || isLockedPositive || isCancelled) return;
+                    if (isAmortized || isAnchorCard || isVirtual || isCancelled) return;
                     if (isLoanInstallment && originInfo && onNavigateToTimeline) {
                       onNavigateToTimeline(originInfo.id);
                     } else if (canEdit) {
@@ -203,9 +202,7 @@ export default function EventCardHeader() {
                     }
                   }}
                   title={
-                    isLockedPositive
-                      ? t('timeline.lockedPositiveNotice')
-                      : isVirtualWithdrawal
+                    isVirtualWithdrawal
                         ? virtualWithdrawalDisplayTitle
                         : outflowReferenceInfo
                           ? t('outflowReference.goToOrigin', { origin: outflowReferenceInfo.originName })
@@ -225,7 +222,7 @@ export default function EventCardHeader() {
                     fontWeight: '700',
                     color: isFlatPositive ? TimelineColor.WHITE : ((isAmortized || isCancelled) ? 'var(--text-dim)' : 'var(--text-main)'),
                     textDecoration: (isAmortized || isCancelled) ? 'line-through' : 'none',
-                    cursor: isOutflowReference ? 'pointer' : ((isAmortized || isAnchorCard || isVirtual || isLockedPositive || isCancelled) ? 'default' : 'pointer')
+                    cursor: isOutflowReference ? 'pointer' : ((isAmortized || isAnchorCard || isVirtual || isCancelled) ? 'default' : 'pointer')
                   }}
                 >
                   {isVirtualWithdrawal

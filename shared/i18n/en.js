@@ -125,6 +125,7 @@ export const en = {
   // Toast Notifications
   toast: {
     categoryChanged: "Category changed to {{category}}",
+    titleChanged: "Name changed to {{title}}",
     loanInstallmentDeleteBlocked: "Loan installments cannot be deleted one by one. Edit or delete the loan contract.",
     eventSavedSuccess: "Event saved successfully to database!",
     eventCreatedSuccess: "Event created successfully in database!",
@@ -1963,6 +1964,8 @@ export const en = {
     resultTitle: "Month result = Income - Outflows",
     opening: "Before",
     openingTitle: "Balance at the end of the previous month",
+    previousPlannedTitle: "Planned in the previous month: the result that was scheduled for it",
+    previousRealizedTitle: "Done in the previous month: the result of what was received and paid in it",
     accumulatedTitle: "Balance at the end of the month = Before + Income - Outflows (only what was already paid or received)",
     boardHint: "Whole board: only money coming from or leaving to the outside (moves between {{wallet}} and the bank do not count)",
     walletHint: "Money in {{wallet}}",

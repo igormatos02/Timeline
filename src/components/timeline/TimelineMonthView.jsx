@@ -4,7 +4,7 @@ import { EventStatus, EventType, LoanEventCategory, MovementKind, PocketTransfer
 import { classifyMovement } from '../../../shared/finance/movements.js';
 import { savingsEffect } from '../../../shared/finance/savingsSpaces.js';
 import { getMonthRowFlows, MonthFlowView } from '../../../shared/finance/financialPosition.js';
-import { differenceInCalendarMonths, format } from 'date-fns';
+import { differenceInCalendarMonths, format, parseISO, subMonths } from 'date-fns';
 import FutureHorizonButton from './FutureHorizonButton.jsx';
 import TimelineSpine, { SPINE_THEME } from './TimelineSpine.jsx';
 import { Calendar, EyeOff, Printer, TrendingDown } from 'lucide-react';
@@ -222,12 +222,18 @@ export default function TimelineMonthView({
         const mMonthRealizedSaldo = mMonthRealizedIncome - (mMonthRealizedExpense + mMonthRealizedLoan + mMonthRealizedInvestmentDeduction);
 
         const monthFlowsEntry = monthlyFlows?.get(monthKeyStr);
+        // The same figures of the month before, to compare (planned with planned, done with done)
+        const previousFlowsEntry = monthlyFlows?.get(format(subMonths(parseISO(`${monthKeyStr}-01`), 1), 'yyyy-MM'));
         const monthRowFlows = {
           view: monthFlowView,
           projected: getMonthRowFlows(monthFlowsEntry?.scheduled, monthFlowView),
           settled: getMonthRowFlows(monthFlowsEntry?.settled, monthFlowView),
           realized: getMonthRowFlows(monthFlowsEntry?.realized, monthFlowView),
-          accumulated: accumulatedMonths?.get(monthKeyStr) || null
+          accumulated: accumulatedMonths?.get(monthKeyStr) || null,
+          previous: previousFlowsEntry ? {
+            projected: getMonthRowFlows(previousFlowsEntry.scheduled, monthFlowView).result,
+            realized: getMonthRowFlows(previousFlowsEntry.realized, monthFlowView).result
+          } : null
         };
 
         const collapseKey = `${activeTimeboard?.id}:${monthKeyStr}`;

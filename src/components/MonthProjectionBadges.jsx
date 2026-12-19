@@ -204,6 +204,8 @@ export default function MonthProjectionBadges({
           cursor: 'help'
         });
         const accumulated = isAccumulatedMode ? rowFlows.accumulated : null;
+        // Planned / done: the result of the month before in the same mode
+        const previous = !accumulated && rowFlows.previous ? rowFlows.previous[isRealizedMode ? 'realized' : 'projected'] : null;
         const result = accumulated ? accumulated.balance : flows.result;
         const resultColor = result >= 0 ? TimelineColor.SUCCESS : TimelineColor.EXPENSE;
         return (
@@ -212,6 +214,12 @@ export default function MonthProjectionBadges({
               <span style={itemStyle('var(--text-muted)')} title={t('monthFlows.openingTitle')}>
                 <Wallet size={12} />
                 <span>{t('monthFlows.opening')}: {formatCurrency(accumulated.opening)}</span>
+              </span>
+            )}
+            {previous !== null && (
+              <span style={itemStyle('var(--text-muted)')} title={t(isRealizedMode ? 'monthFlows.previousRealizedTitle' : 'monthFlows.previousPlannedTitle')}>
+                <Wallet size={12} />
+                <span>{t('monthFlows.opening')}: {previous > 0 ? '+' : ''}{formatCurrency(previous)}</span>
               </span>
             )}
             <span style={itemStyle(flows.income > 0 ? TimelineColor.SUCCESS : 'var(--text-dim)')} title={partsTitle('monthFlows.incomeTitle', flows.incomeParts)}>

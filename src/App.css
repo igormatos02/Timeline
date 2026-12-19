@@ -319,6 +319,13 @@
   width: 100%;
   display: flex;
   flex-direction: column;
+  padding-bottom: 60px;
+}
+
+/* The left menu sticks inside the timeline layout: the space at the end of the page goes inside the timeline
+   column (above), so at the bottom of the page the layout still reaches the menu's end and the menu stays put */
+.main-layout:has(.timeline-workspace-layout) {
+  padding-bottom: 20px;
 }
 
 .sticky-header-dock {

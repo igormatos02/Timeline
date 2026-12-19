@@ -789,7 +789,7 @@ const TimelineEventInnerItem = React.memo(function TimelineEventInnerItem({
     setTempTitle,
     tempAmount,
     tempTitle
-  } = useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventDirect, normRec });
+  } = useCardInlineEdits({ event, isPocketOutflowEvent, onUpdateEventDirect, normRec, t });
 
 
   const isMemoryCard = isRegisterEvent || event.category === 'memoria' || event.category === 'memory' || event.category === 'note';

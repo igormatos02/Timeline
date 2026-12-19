@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.44.0](https://github.com/igormatos02/Timeline/compare/v0.43.0...v0.44.0) (2026-12-19)
+
+
+### Features
+
+* reports of the reserves and fees per unit, debtors by unit, cofrinho renamed Reserva ([e510899](https://github.com/igormatos02/Timeline/commit/e510899234b078d8ce843c86b1c1cb16f6fecf3c))
+
+
+### Bug Fixes
+
+* a series month keeps a category that another month already took on its own ([6259b35](https://github.com/igormatos02/Timeline/commit/6259b35ddba6b8864b9e496d2d815199f1aad7af))
+* the account movement form is green for inflows and red for outflows ([92fe84c](https://github.com/igormatos02/Timeline/commit/92fe84c16b77550238e615e30bcbabb96e5f6240))
+* the wallet's income consumption shows the bank deposits apart from what is spent ([f2392fa](https://github.com/igormatos02/Timeline/commit/f2392fa219154b72f649472b6b44f5371c61e974))
+
 ## [0.43.0](https://github.com/igormatos02/Timeline/compare/v0.42.0...v0.43.0) (2026-12-19)
 
 

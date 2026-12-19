@@ -46,8 +46,9 @@ const REPORTS = [
   { id: ReportType.EXPENSES, icon: HandCoins },
   { id: ReportType.IMPROVEMENTS, icon: Hammer },
   { id: ReportType.MOVEMENTS, icon: ScrollText },
-  { id: ReportType.RESERVES, icon: PiggyBank },
-  { id: ReportType.UNIT_FEES, icon: LayoutGrid, condoOnly: true }
+  // Hidden for now, at the user's request (ready: reservesReport / unitFeesReport)
+  { id: ReportType.RESERVES, icon: PiggyBank, hidden: true },
+  { id: ReportType.UNIT_FEES, icon: LayoutGrid, condoOnly: true, hidden: true }
 ];
 // Filters of the spending reports
 const SPENDING_PERIOD_OPTIONS = [ReportPeriod.LAST_MONTH, ReportPeriod.LAST_6_MONTHS, ReportPeriod.LAST_12_MONTHS, ReportPeriod.LAST_5_YEARS, ReportPeriod.YEAR];
@@ -532,7 +533,7 @@ export default function TimeboardReportsTab({ timeboard, timelines = [], events 
       </span>
 
       <div role="listbox" aria-label={t('timeboardSettings.reports.listLabel')} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        {REPORTS.filter(({ condoOnly }) => !condoOnly || timeboard?.type === TimeboardType.CONDOFLOW).map(({ id, icon: Icon }) => {
+        {REPORTS.filter(({ condoOnly, hidden }) => !hidden && (!condoOnly || timeboard?.type === TimeboardType.CONDOFLOW)).map(({ id, icon: Icon }) => {
           const isSelected = selectedReport === id;
           return (
             <div key={id} style={{ display: 'flex', flexDirection: 'column' }}>
